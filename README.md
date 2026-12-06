@@ -8,6 +8,7 @@ Trang web luyện tập trắc nghiệm 120 câu hỏi Python (100 câu Python H
 - **Mở tab ra là bài tập**: hỗ trợ cả thanh tab ngay trên trang và mở tab trình duyệt mới (`?bai=...`) có đồng bộ trạng thái thời gian thực.
 - **Nộp sai không tính lượt nộp**: chỉ ghi nhận số lần nộp hợp lệ khi làm đúng.
 - **Làm xong mới được nhìn đáp án**: đáp án và giải thích chi tiết bị khóa cho tới khi hoàn thành chính xác bài tập.
+- **Kiểm tra ngẫu nhiên 20 câu & Lịch sử kiểm tra**: tự động bốc ngẫu nhiên 20 câu hỏi, tính giờ, chấm điểm theo thang 10, xem chi tiết câu đúng/sai kèm lời giải và lưu toàn bộ lịch sử thi.
 
 ## Cách sử dụng
 - **Chạy trực tiếp trên GitHub Pages**: Vào *Settings → Pages → Source: Deploy from a branch (`main` / `/root`)* để luyện tập online mọi lúc mọi nơi.

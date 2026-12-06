@@ -1,14 +1,12 @@
-# 120 Bài Tập Luyện Python (Tư Duy Tính Toán UET & Python Senior Hardcore)
+# Luyện Tập Tư Duy Tính Toán & Python UET
 
-Trang web luyện tập trắc nghiệm 120 câu hỏi Python (100 câu Python Hardcore Senior Level + 20 câu Code & Lỗi Hệ Thống).
+Hệ thống luyện tập và thi thử học phần Tư duy tính toán (COM1050 - UET) & Python Senior Hardcore:
 
-## Tính năng chính
-- **Danh sách 120 tiêu đề bài tập** có tìm kiếm, lọc theo chủ đề và trạng thái hoàn thành.
-- **Ô tích xanh (`✓`)** tự động đánh dấu bài đã hoàn thành và lưu tiến độ vào trình duyệt (`localStorage`).
-- **Mở tab ra là bài tập**: hỗ trợ cả thanh tab ngay trên trang và mở tab trình duyệt mới (`?bai=...`) có đồng bộ trạng thái thời gian thực.
-- **Nộp sai không tính lượt nộp**: chỉ ghi nhận số lần nộp hợp lệ khi làm đúng.
-- **Làm xong mới được nhìn đáp án**: đáp án và giải thích chi tiết bị khóa cho tới khi hoàn thành chính xác bài tập.
-- **Kiểm tra ngẫu nhiên 20 câu & Lịch sử kiểm tra**: tự động bốc ngẫu nhiên 20 câu hỏi, tính giờ, chấm điểm theo thang 10, xem chi tiết câu đúng/sai kèm lời giải và lưu toàn bộ lịch sử thi.
+## Các Tab chính
+1. **📋 120 Bài Python**: 100 câu Python Hardcore Senior Level + 20 câu Code & Lỗi Hệ Thống.
+2. **📘 100 Câu CT UET**: Bộ 100 câu Tư duy tính toán & Python UET (gồm câu hỏi gốc + biên soạn mới chuẩn khung đề thi cuối kỳ, không trùng lặp), giao diện danh sách có ô tích xanh hoàn thành, nộp sai không tính lượt nộp và khóa đáp án cho tới khi làm xong.
+3. **🎓 Đề CK UET - File 1**: Đề kiểm tra cuối kỳ 20 câu chuẩn cấu trúc đề thi UET (20 điểm, giới hạn đếm ngược 24 phút hoặc tự do), chấm điểm tự động và lưu lịch sử làm đề.
+4. **🎲 Thi ngẫu nhiên 20 câu**: Bốc ngẫu nhiên 20 câu hỏi từ ngân hàng 220 bài, chấm điểm thang 10 và lưu lịch sử kiểm tra.
 
 ## Cách sử dụng
 - **Chạy trực tiếp trên GitHub Pages**: Vào *Settings → Pages → Source: Deploy from a branch (`main` / `/root`)* để luyện tập online mọi lúc mọi nơi.

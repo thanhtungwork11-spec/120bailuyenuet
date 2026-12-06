@@ -3,37 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luyện Bài Tập Python — 120 Bài Tập Chọn Lọc</title>
+  <title>Luyện Tập &amp; Thi Thử Python UET</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Thanh Tab Bar (Hỗ trợ mở nhiều bài tập cùng lúc theo dạng Tab + Đồng bộ Tab trình duyệt) -->
   <header class="top-shell">
     <div class="brand-row">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">Py</div>
         <div>
-          <h1 class="brand-title">Luyện Tập Python</h1>
-          <p class="brand-subtitle">120 Bài Tập Tư Duy Tính Toán &amp; Python Senior Hardcore</p>
+          <h1 class="brand-title">Luyện Tập Tư Duy Tính Toán &amp; Python UET</h1>
+          <p class="brand-subtitle">120 Bài Hardcore • 100 Câu CT UET • Đề Kiểm Tra CK &amp; Thi Ngẫu Nhiên</p>
         </div>
       </div>
 
       <div class="header-stats">
-        <div class="stat-pill" title="Số bài tập đã hoàn thành">
+        <div class="stat-pill" title="Tiến độ bộ 120 bài Python">
           <span class="stat-check-dot"></span>
-          <span>Hoàn thành: <strong id="statCompleted">0/120</strong></span>
+          <span>120 Bài: <strong id="statCompleted">0/120</strong></span>
         </div>
-        <div class="stat-pill" title="Chỉ tính các lần nộp bài đúng (làm sai không tính lượt nộp)">
-          <span>Lượt nộp hợp lệ: <strong id="statSubmissions">0</strong></span>
+        <div class="stat-pill" title="Tiến độ bộ 100 câu Tư duy tính toán UET">
+          <span class="stat-check-dot"></span>
+          <span>100 CT: <strong id="statCtCompleted">0/100</strong></span>
+        </div>
+        <div class="stat-pill" title="Tổng số lần nộp bài đúng (làm sai không tính lượt nộp)">
+          <span>Nộp hợp lệ: <strong id="statSubmissions">0</strong></span>
         </div>
         <label class="open-mode-toggle" title="Chọn cách mở bài tập khi bấm vào tiêu đề">
           <input type="checkbox" id="newBrowserTabToggle" />
-          <span>Mở bằng tab trình duyệt mới ↗</span>
+          <span>Mở tab trình duyệt mới ↗</span>
         </label>
-        <button type="button" id="resetAllBtn" class="btn-ghost-danger" title="Đặt lại toàn bộ tiến độ làm bài">
+        <button type="button" id="resetAllBtn" class="btn-ghost-danger" title="Đặt lại tiến độ của tab danh sách đang xem">
           Đặt lại tiến độ
         </button>
       </div>
@@ -46,13 +49,13 @@
   </header>
 
   <main class="main-container">
-    <!-- VIEW 1: DANH SÁCH TIÊU ĐỀ BÀI TẬP -->
+    <!-- VIEW 1: DANH SÁCH BÀI TẬP (Dùng chung UI chuẩn cho cả Tab 120 câu & Tab 100 câu CT UET) -->
     <section id="listView" class="view-section">
       <div class="progress-banner">
         <div class="progress-info">
           <div>
-            <h2 class="progress-heading">Danh sách bài tập</h2>
-            <p class="progress-desc">
+            <h2 class="progress-heading" id="listBannerHeading">Danh sách 120 bài tập Python</h2>
+            <p class="progress-desc" id="listBannerDesc">
               Bấm vào tiêu đề để mở tab làm bài. Nộp sai <strong>không tính</strong> lượt nộp. Hoàn thành bài mới mở khóa đáp án và đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.
             </p>
           </div>
@@ -73,7 +76,7 @@
             type="search"
             id="searchInput"
             class="search-input"
-            placeholder="Tìm theo số bài hoặc tiêu đề (VD: Bài 12, MRO, Closure, KeyError...)"
+            placeholder="Tìm theo số bài hoặc tiêu đề..."
           />
         </div>
 
@@ -84,20 +87,11 @@
         </div>
 
         <select id="sectionSelect" class="section-select" aria-label="Lọc theo chủ đề">
-          <option value="all">Tất cả chủ đề (120 bài)</option>
-          <option value="part1">Phần 1: Python Hardcore (Bài 1–100)</option>
-          <option value="part2">Phần 2: Code &amp; Lỗi Hệ Thống (Bài 101–120)</option>
-          <option value="Hardcore — Control Flow & Logic">• Control Flow &amp; Logic</option>
-          <option value="Hardcore — Functions, Scope & Closures">• Functions, Scope &amp; Closures</option>
-          <option value="Hardcore — Memory, Data Structures & Mutability">• Memory &amp; Data Structures</option>
-          <option value="Hardcore — Built-ins & Iterators">• Built-ins &amp; Iterators</option>
-          <option value="Hardcore — OOP & Data Model">• OOP &amp; Data Model</option>
-          <option value="Hardcore — Algorithms & Complexity">• Algorithms &amp; Complexity</option>
-          <option value="Hardcore — Python Internals & Edge Cases">• Python Internals &amp; Edge Cases</option>
+          <!-- Render động theo bộ bài tập đang mở -->
         </select>
       </div>
 
-      <div class="list-meta" id="listMeta">Hiển thị 120 bài tập</div>
+      <div class="list-meta" id="listMeta">Hiển thị bài tập</div>
 
       <!-- Danh sách các tiêu đề bài tập -->
       <div class="exercise-list" id="exerciseList" role="list">
@@ -105,14 +99,14 @@
       </div>
     </section>
 
-    <!-- VIEW 2: NỘI DUNG BÀI TẬP TRONG TAB -->
+    <!-- VIEW 2: NỘI DUNG BÀI TẬP ĐƠN LẺ TRONG TAB -->
     <section id="exerciseView" class="view-section hidden">
       <div id="exerciseWorkspace">
         <!-- Render bởi app.js -->
       </div>
     </section>
 
-    <!-- VIEW 3: KIỂM TRA NGẪU NHIÊN 20 CÂU & LỊCH SỬ -->
+    <!-- VIEW 3: ĐỀ KIỂM TRA CK FILE 1 & KIỂM TRA NGẪU NHIÊN 20 CÂU -->
     <section id="examView" class="view-section hidden">
       <div id="examWorkspace">
         <!-- Render bởi app.js -->
@@ -121,6 +115,7 @@
   </main>
 
   <script src="questions.js"></script>
+  <script src="uet_data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

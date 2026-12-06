@@ -1,39 +1,66 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "py_practice_progress_v1";
-  const EXAM_HISTORY_KEY = "py_practice_exam_history_v1";
+  // Giữ nguyên các khóa cũ để bảo toàn 100% dữ liệu người dùng trên Vercel
+  const STORAGE_KEY = "py_practice_progress_v1"; // Tiến độ 120 bài Python
+  const CT_STORAGE_KEY = "py_ct_uet_progress_v1"; // Tiến độ 100 câu CT UET
+  const EXAM_HISTORY_KEY = "py_practice_exam_history_v1"; // Lịch sử thi ngẫu nhiên 20 câu
+  const CK_HISTORY_KEY = "py_ck_exam_history_v1"; // Lịch sử làm Đề CK File 1 (20 câu)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
-  const OPEN_TABS_KEY = "py_practice_open_tabs_v1";
+  const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
   const EXAM_QUESTION_COUNT = 20;
+  const CK_TIME_LIMIT_SEC = 24 * 60; // 24 phút chuẩn đề CK UET File 1
 
-  const exercises = window.EXERCISES || [];
-  const exerciseMap = new Map(exercises.map((ex) => [ex.id, ex]));
-  const LETTERS = ["A", "B", "C", "D"];
+  const pyExercises = window.EXERCISES || [];
+  const ctExercises = window.CT_EXERCISES || [];
+  const ckQuestions = window.CK_EXAM_QUESTIONS || [];
 
-  // Trạng thái lưu trữ tiến độ luyện tập: { [id]: { completed, validSubmissions, completedAt } }
-  let progress = loadProgress();
-  // Lịch sử kiểm tra 20 câu: Array<{ id, timestamp, poolLabel, durationSec, total, correct, score10, items }>
-  let examHistory = loadExamHistory();
-  let openTabs = loadOpenTabs(); // Danh sách ID bài tập đang mở trên thanh tab
-  let activeTab = "list"; // "list" | "exam" | number (ID bài tập)
+  const pyMap = new Map(pyExercises.map((ex) => [ex.id, ex]));
+  const ctMap = new Map(ctExercises.map((ex) => [ex.id, ex]));
+  const ckMap = new Map(ckQuestions.map((q) => [q.id, q]));
 
-  // Trạng thái phiên làm bài tạm thời cho từng bài tập đơn lẻ
+  const LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+  // Dữ liệu lưu trữ
+  let pyProgress = loadJson(STORAGE_KEY, {});
+  let ctProgress = loadJson(CT_STORAGE_KEY, {});
+  let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
+  let ckExamHistory = loadArray(CK_HISTORY_KEY);
+
+  // Danh sách tab bài tập đang mở: dạng "py:1", "ct:5"
+  let openTabs = loadOpenTabs();
+  // activeTab: "list" | "ct-list" | "ck-exam" | "exam" | "py:<id>" | "ct:<id>"
+  let activeTab = "list";
+  let lastListTab = "list"; // Nhớ tab danh sách gần nhất để nút "Quay lại danh sách" mở đúng tab
+
+  // Trạng thái phiên làm từng bài đơn lẻ: key = "py:1" | "ct:1"
   const sessionState = {};
 
-  // Trạng thái chế độ Kiểm tra 20 câu
-  let examPool = "all"; // all | part1 | part2 | todo
-  let activeExam = null; // { poolLabel, startedAt, questionIds, answers }
+  // Bộ lọc riêng cho 2 tab danh sách
+  const listFilters = {
+    list: { status: "all", section: "all", search: "" },
+    "ct-list": { status: "all", section: "all", search: "" },
+  };
+
+  // Trạng thái cho 2 tab Kiểm tra ("ck-exam" và "exam")
+  const examModes = {
+    "ck-exam": {
+      timed24m: true,
+      shuffleOrder: false,
+      active: null, // { mode, titleLabel, startedAt, limitSec, items: [{ key, ex }], answers: { [key]: optIdx } }
+      reviewId: null,
+      reviewFilter: "all",
+    },
+    exam: {
+      pool: "all220", // all220 | py120 | ct100 | part1 | part2 | todo
+      active: null,
+      reviewId: null,
+      reviewFilter: "all",
+    },
+  };
+
   let examTimerId = null;
-  let reviewRecordId = null;
-  let reviewFilter = "all"; // all | wrong | correct
 
-  // Bộ lọc danh sách
-  let filterStatus = "all"; // all | todo | done
-  let filterSection = "all";
-  let searchQuery = "";
-
-  // Kênh đồng bộ thời gian thực giữa nhiều tab trình duyệt
   const syncChannel =
     typeof BroadcastChannel !== "undefined"
       ? new BroadcastChannel("py_practice_sync")
@@ -41,7 +68,9 @@
 
   // DOM Elements
   const statCompletedEl = document.getElementById("statCompleted");
+  const statCtCompletedEl = document.getElementById("statCtCompleted");
   const statSubmissionsEl = document.getElementById("statSubmissions");
+  const listBannerHeadingEl = document.getElementById("listBannerHeading");
   const progressPercentEl = document.getElementById("progressPercent");
   const progressBarFillEl = document.getElementById("progressBarFill");
   const progressBarTrackEl = document.getElementById("progressBarTrack");
@@ -58,41 +87,56 @@
   const newBrowserTabToggleEl = document.getElementById("newBrowserTabToggle");
   const resetAllBtnEl = document.getElementById("resetAllBtn");
 
-  function loadProgress() {
+  // ==================== STORAGE HELPERS ====================
+  function loadJson(key, fallback) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
     } catch (_) {
-      return {};
+      return fallback;
     }
   }
 
-  function saveProgress() {
+  function loadArray(key) {
+    const val = loadJson(key, []);
+    return Array.isArray(val) ? val : [];
+  }
+
+  function saveBankProgress(bank) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      if (bank === "ct") {
+        localStorage.setItem(CT_STORAGE_KEY, JSON.stringify(ctProgress));
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pyProgress));
+      }
       if (syncChannel) {
-        syncChannel.postMessage({ type: "PROGRESS_UPDATED" });
+        syncChannel.postMessage({ type: "SYNC_STORAGE" });
       }
     } catch (_) {}
   }
 
-  function loadExamHistory() {
+  function saveHistoryByMode(mode) {
     try {
-      const raw = localStorage.getItem(EXAM_HISTORY_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function saveExamHistory() {
-    try {
-      localStorage.setItem(EXAM_HISTORY_KEY, JSON.stringify(examHistory));
+      if (mode === "ck-exam") {
+        localStorage.setItem(CK_HISTORY_KEY, JSON.stringify(ckExamHistory));
+      } else {
+        localStorage.setItem(
+          EXAM_HISTORY_KEY,
+          JSON.stringify(randomExamHistory)
+        );
+      }
       if (syncChannel) {
-        syncChannel.postMessage({ type: "EXAM_HISTORY_UPDATED" });
+        syncChannel.postMessage({ type: "SYNC_STORAGE" });
       }
     } catch (_) {}
+  }
+
+  function isValidExerciseTabKey(tabKey) {
+    const parsed = parseExerciseTabKey(tabKey);
+    if (!parsed) return false;
+    return parsed.bank === "ct"
+      ? ctMap.has(parsed.id)
+      : pyMap.has(parsed.id);
   }
 
   function loadOpenTabs() {
@@ -100,7 +144,7 @@
       const raw = sessionStorage.getItem(OPEN_TABS_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed)
-        ? parsed.filter((id) => exerciseMap.has(id))
+        ? parsed.filter((k) => typeof k === "string" && isValidExerciseTabKey(k))
         : [];
     } catch (_) {
       return [];
@@ -113,26 +157,56 @@
     } catch (_) {}
   }
 
-  function getItemProgress(id) {
-    return progress[id] || { completed: false, validSubmissions: 0 };
+  function parseExerciseTabKey(tabKey) {
+    if (typeof tabKey !== "string") return null;
+    const m = /^(py|ct):(\d+)$/.exec(tabKey);
+    if (!m) return null;
+    return { bank: m[1], id: Number(m[2]) };
   }
 
-  function getSession(id) {
-    if (!sessionState[id]) {
-      const itemProg = getItemProgress(id);
-      sessionState[id] = {
-        selectedIndex: itemProg.completed
-          ? exerciseMap.get(id).correctIndex
-          : null,
+  function getBankExercise(bank, id) {
+    return bank === "ct" ? ctMap.get(id) : pyMap.get(id);
+  }
+
+  function getBankList(bank) {
+    return bank === "ct" ? ctExercises : pyExercises;
+  }
+
+  function getItemProgress(bank, id) {
+    const store = bank === "ct" ? ctProgress : pyProgress;
+    return store[id] || { completed: false, validSubmissions: 0 };
+  }
+
+  function setItemProgress(bank, id, val) {
+    if (bank === "ct") {
+      ctProgress[id] = val;
+    } else {
+      pyProgress[id] = val;
+    }
+    saveBankProgress(bank);
+  }
+
+  function getSession(bank, id) {
+    const key = `${bank}:${id}`;
+    if (!sessionState[key]) {
+      const itemProg = getItemProgress(bank, id);
+      const ex = getBankExercise(bank, id);
+      sessionState[key] = {
+        selectedIndex:
+          itemProg.completed && ex ? ex.correctIndex : null,
         feedback: null,
         showAnswer: itemProg.completed,
       };
     }
-    return sessionState[id];
+    return sessionState[key];
   }
 
   function formatNum(id) {
     return String(id).padStart(3, "0");
+  }
+
+  function formatPrefix(bank, id) {
+    return bank === "ct" ? `CT ${formatNum(id)}` : `Bài ${formatNum(id)}`;
   }
 
   function formatDuration(sec) {
@@ -190,22 +264,35 @@
     return copy;
   }
 
-  // ==================== ĐỒNG BỘ URL (?bai=ID | ?tab=exam) ====================
+  // ==================== ĐỒNG BỘ URL ====================
   function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const baiParam = Number(params.get("bai"));
+    const ctParam = Number(params.get("ct"));
     const tabParam = params.get("tab");
 
-    if (tabParam === "exam") {
-      activeTab = "exam";
-    } else if (baiParam && exerciseMap.has(baiParam)) {
-      if (!openTabs.includes(baiParam)) {
-        openTabs.push(baiParam);
+    if (tabParam === "ct-list" || tabParam === "ck-exam" || tabParam === "exam") {
+      activeTab = tabParam;
+      if (tabParam === "ct-list") lastListTab = "ct-list";
+    } else if (ctParam && ctMap.has(ctParam)) {
+      const key = `ct:${ctParam}`;
+      if (!openTabs.includes(key)) {
+        openTabs.push(key);
         saveOpenTabs();
       }
-      activeTab = baiParam;
+      activeTab = key;
+      lastListTab = "ct-list";
+    } else if (baiParam && pyMap.has(baiParam)) {
+      const key = `py:${baiParam}`;
+      if (!openTabs.includes(key)) {
+        openTabs.push(key);
+        saveOpenTabs();
+      }
+      activeTab = key;
+      lastListTab = "list";
     } else {
       activeTab = "list";
+      lastListTab = "list";
     }
 
     try {
@@ -217,18 +304,30 @@
   function syncUrl(replace) {
     const url = new URL(window.location.href);
     url.searchParams.delete("bai");
+    url.searchParams.delete("ct");
     url.searchParams.delete("tab");
 
+    const parsedEx = parseExerciseTabKey(activeTab);
     if (activeTab === "list") {
-      document.title = "Luyện Bài Tập Python — 120 Bài Tập Chọn Lọc";
+      document.title = "120 Bài Tập Python — Luyện Tập UET";
+    } else if (activeTab === "ct-list") {
+      url.searchParams.set("tab", "ct-list");
+      document.title = "100 Câu Tư Duy Tính Toán & Python UET";
+    } else if (activeTab === "ck-exam") {
+      url.searchParams.set("tab", "ck-exam");
+      document.title = "Đề Kiểm Tra CK Tư Duy Tính Toán UET (20 Câu)";
     } else if (activeTab === "exam") {
       url.searchParams.set("tab", "exam");
-      document.title = "Kiểm Tra 20 Câu — Luyện Tập Python";
-    } else {
-      const ex = exerciseMap.get(activeTab);
-      url.searchParams.set("bai", String(activeTab));
+      document.title = "Thi Thử Ngẫu Nhiên 20 Câu — Python UET";
+    } else if (parsedEx) {
+      const ex = getBankExercise(parsedEx.bank, parsedEx.id);
+      if (parsedEx.bank === "ct") {
+        url.searchParams.set("ct", String(parsedEx.id));
+      } else {
+        url.searchParams.set("bai", String(parsedEx.id));
+      }
       if (ex) {
-        document.title = `Bài ${formatNum(ex.id)}: ${ex.title} — Luyện Tập Python`;
+        document.title = `${formatPrefix(parsedEx.bank, parsedEx.id)}: ${ex.title}`;
       }
     }
 
@@ -241,61 +340,76 @@
     } catch (_) {}
   }
 
-  // ==================== RENDER THỐNG KÊ & TIẾN ĐỘ ====================
-  function renderStats() {
-    let completedCount = 0;
-    let totalValidSubmissions = 0;
-
-    for (const ex of exercises) {
-      const p = getItemProgress(ex.id);
-      if (p.completed) completedCount++;
-      totalValidSubmissions += p.validSubmissions || 0;
+  // ==================== HEADER STATS & TAB BAR ====================
+  function countBankStats(bank) {
+    const list = getBankList(bank);
+    let completed = 0;
+    let submissions = 0;
+    for (const ex of list) {
+      const p = getItemProgress(bank, ex.id);
+      if (p.completed) completed++;
+      submissions += p.validSubmissions || 0;
     }
-
-    const total = exercises.length;
-    const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
-
-    statCompletedEl.textContent = `${completedCount}/${total}`;
-    statSubmissionsEl.textContent = String(totalValidSubmissions);
-    progressPercentEl.textContent = `${pct}%`;
-    progressBarFillEl.style.width = `${pct}%`;
-    progressBarTrackEl.setAttribute("aria-valuenow", String(completedCount));
+    return { completed, total: list.length, submissions };
   }
 
-  // ==================== RENDER THANH TAB ====================
-  function renderTabBar() {
-    let completedCount = 0;
-    for (const ex of exercises) {
-      if (getItemProgress(ex.id).completed) completedCount++;
-    }
+  function renderHeaderStats() {
+    const pyStats = countBankStats("py");
+    const ctStats = countBankStats("ct");
+    statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
+    statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
+    statSubmissionsEl.textContent = String(
+      pyStats.submissions + ctStats.submissions
+    );
+  }
 
-    const examBadge = activeExam
+  function renderTabBar() {
+    const pyStats = countBankStats("py");
+    const ctStats = countBankStats("ct");
+
+    const ckBadge = examModes["ck-exam"].active
+      ? " (Đang thi)"
+      : ckExamHistory.length > 0
+      ? ` (${ckExamHistory.length})`
+      : "";
+
+    const randBadge = examModes.exam.active
       ? " (Đang làm)"
-      : examHistory.length > 0
-      ? ` (${examHistory.length})`
+      : randomExamHistory.length > 0
+      ? ` (${randomExamHistory.length})`
       : "";
 
     let html = `
       <button type="button" class="tab-item ${activeTab === "list" ? "active" : ""}" data-tab="list">
         <span>📋</span>
-        <span class="tab-label">Danh sách bài tập (${completedCount}/${exercises.length})</span>
+        <span class="tab-label">120 Bài Python (${pyStats.completed}/${pyStats.total})</span>
+      </button>
+      <button type="button" class="tab-item ${activeTab === "ct-list" ? "active" : ""}" data-tab="ct-list">
+        <span>📘</span>
+        <span class="tab-label">100 Câu CT UET (${ctStats.completed}/${ctStats.total})</span>
+      </button>
+      <button type="button" class="tab-item ${activeTab === "ck-exam" ? "active" : ""}" data-tab="ck-exam">
+        <span>🎓</span>
+        <span class="tab-label">Đề CK UET - File 1${ckBadge}</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "exam" ? "active" : ""}" data-tab="exam">
-        <span>📝</span>
-        <span class="tab-label">Kiểm tra 20 câu${examBadge}</span>
+        <span>🎲</span>
+        <span class="tab-label">Thi ngẫu nhiên 20 câu${randBadge}</span>
       </button>
     `;
 
-    for (const id of openTabs) {
-      const ex = exerciseMap.get(id);
+    for (const tabKey of openTabs) {
+      const parsed = parseExerciseTabKey(tabKey);
+      if (!parsed) continue;
+      const ex = getBankExercise(parsed.bank, parsed.id);
       if (!ex) continue;
-      const done = getItemProgress(id).completed;
-      const isActive = activeTab === id;
+      const done = getItemProgress(parsed.bank, parsed.id).completed;
+      const isActive = activeTab === tabKey;
       html += `
-        <div class="tab-item ${isActive ? "active" : ""} ${done ? "completed-tab" : ""}" data-tab="${id}" role="button" tabindex="0">
+        <div class="tab-item ${isActive ? "active" : ""} ${done ? "completed-tab" : ""}" data-tab="${tabKey}" role="button" tabindex="0">
           <span class="tab-mini-check" aria-hidden="true">${done ? "✓" : ""}</span>
-          <span class="tab-label">Bài ${formatNum(id)}: ${escapeHtml(ex.title)}</span>
-          <button type="button" class="tab-close" data-close-tab="${id}" title="Đóng tab bài này" aria-label="Đóng Bài ${id}">×</button>
+          <span class="tab-label">${formatPrefix(parsed.bank, parsed.id)}: ${escapeHtml(ex.title)}</span>
+          <button type="button" class="tab-close" data-close-tab="${tabKey}" title="Đóng tab bài này" aria-label="Đóng tab">×</button>
         </div>
       `;
     }
@@ -303,38 +417,108 @@
     tabBarEl.innerHTML = html;
   }
 
-  // ==================== RENDER DANH SÁCH BÀI TẬP ====================
-  function getFilteredExercises() {
-    const q = searchQuery.trim().toLowerCase();
-    return exercises.filter((ex) => {
-      const done = getItemProgress(ex.id).completed;
-      if (filterStatus === "todo" && done) return false;
-      if (filterStatus === "done" && !done) return false;
+  // ==================== DANH SÁCH BÀI TẬP (TAB 120 CÂU & TAB 100 CÂU CT UET) ====================
+  function populateSectionOptions(listTabName) {
+    const f = listFilters[listTabName];
+    if (listTabName === "ct-list") {
+      const sections = [];
+      for (const ex of ctExercises) {
+        if (!sections.includes(ex.section)) sections.push(ex.section);
+      }
+      let optsHtml = `<option value="all">Tất cả chủ đề (${ctExercises.length} câu)</option>`;
+      for (const sec of sections) {
+        optsHtml += `<option value="${escapeHtml(sec)}">• ${escapeHtml(sec)}</option>`;
+      }
+      sectionSelectEl.innerHTML = optsHtml;
+    } else {
+      sectionSelectEl.innerHTML = `
+        <option value="all">Tất cả chủ đề (120 bài)</option>
+        <option value="part1">Phần 1: Python Hardcore (Bài 1–100)</option>
+        <option value="part2">Phần 2: Code &amp; Lỗi Hệ Thống (Bài 101–120)</option>
+        <option value="Hardcore — Control Flow & Logic">• Control Flow &amp; Logic</option>
+        <option value="Hardcore — Functions, Scope & Closures">• Functions, Scope &amp; Closures</option>
+        <option value="Hardcore — Memory, Data Structures & Mutability">• Memory &amp; Data Structures</option>
+        <option value="Hardcore — Built-ins & Iterators">• Built-ins &amp; Iterators</option>
+        <option value="Hardcore — OOP & Data Model">• OOP &amp; Data Model</option>
+        <option value="Hardcore — Algorithms & Complexity">• Algorithms &amp; Complexity</option>
+        <option value="Hardcore — Python Internals & Edge Cases">• Python Internals &amp; Edge Cases</option>
+      `;
+    }
 
-      if (filterSection === "part1" && ex.part !== 1) return false;
-      if (filterSection === "part2" && ex.part !== 2) return false;
+    sectionSelectEl.value = f.section;
+    if (sectionSelectEl.value !== f.section) {
+      f.section = "all";
+      sectionSelectEl.value = "all";
+    }
+  }
+
+  function renderListView(listTabName) {
+    const isCt = listTabName === "ct-list";
+    const bank = isCt ? "ct" : "py";
+    const list = getBankList(bank);
+    const stats = countBankStats(bank);
+    const f = listFilters[listTabName];
+
+    listBannerHeadingEl.textContent = isCt
+      ? "Bộ 100 câu Tư duy tính toán & Python UET (Ôn thi GK / CK)"
+      : "Danh sách 120 bài tập Python (Hardcore & Lỗi hệ thống)";
+
+    const pct =
+      stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
+    progressPercentEl.textContent = `${pct}%`;
+    progressBarFillEl.style.width = `${pct}%`;
+    progressBarTrackEl.setAttribute("aria-valuemax", String(stats.total));
+    progressBarTrackEl.setAttribute("aria-valuenow", String(stats.completed));
+
+    searchInputEl.value = f.search;
+    searchInputEl.placeholder = isCt
+      ? "Tìm theo số câu hoặc chủ đề (VD: CT 015, Decomposition, File I/O, assert...)"
+      : "Tìm theo số bài hoặc tiêu đề (VD: Bài 12, MRO, Closure, KeyError...)";
+
+    document.querySelectorAll(".filter-chip[data-status]").forEach((chip) => {
+      chip.classList.toggle(
+        "active",
+        chip.getAttribute("data-status") === f.status
+      );
+    });
+
+    populateSectionOptions(listTabName);
+    renderFilteredRows(listTabName);
+  }
+
+  function renderFilteredRows(listTabName) {
+    const isCt = listTabName === "ct-list";
+    const bank = isCt ? "ct" : "py";
+    const list = getBankList(bank);
+    const f = listFilters[listTabName];
+    const q = f.search.trim().toLowerCase();
+
+    const filtered = list.filter((ex) => {
+      const done = getItemProgress(bank, ex.id).completed;
+      if (f.status === "todo" && done) return false;
+      if (f.status === "done" && !done) return false;
+
+      if (!isCt && f.section === "part1" && ex.part !== 1) return false;
+      if (!isCt && f.section === "part2" && ex.part !== 2) return false;
       if (
-        filterSection !== "all" &&
-        filterSection !== "part1" &&
-        filterSection !== "part2" &&
-        ex.section !== filterSection
+        f.section !== "all" &&
+        f.section !== "part1" &&
+        f.section !== "part2" &&
+        ex.section !== f.section
       ) {
         return false;
       }
 
       if (q) {
-        const numStr = `bài ${ex.id} bai ${ex.id} ${formatNum(ex.id)}`;
-        const hay = `${numStr} ${ex.title} ${ex.section}`.toLowerCase();
+        const prefixStr = `${formatPrefix(bank, ex.id)} bài ${ex.id} câu ${ex.id} ${formatNum(ex.id)}`;
+        const hay = `${prefixStr} ${ex.title} ${ex.section}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
 
       return true;
     });
-  }
 
-  function renderList() {
-    const filtered = getFilteredExercises();
-    listMetaEl.textContent = `Hiển thị ${filtered.length} / ${exercises.length} bài tập`;
+    listMetaEl.textContent = `Hiển thị ${filtered.length} / ${list.length} bài tập`;
 
     if (filtered.length === 0) {
       exerciseListEl.innerHTML = `
@@ -345,22 +529,23 @@
       return;
     }
 
-    const rowsHtml = filtered
+    exerciseListEl.innerHTML = filtered
       .map((ex) => {
-        const p = getItemProgress(ex.id);
+        const p = getItemProgress(bank, ex.id);
         const done = p.completed;
         const subs = p.validSubmissions || 0;
-        const href = `?bai=${ex.id}`;
+        const href = isCt ? `?ct=${ex.id}` : `?bai=${ex.id}`;
+        const tabKey = `${bank}:${ex.id}`;
 
         return `
-          <div class="exercise-row ${done ? "is-completed" : ""}" data-open-id="${ex.id}" role="listitem" tabindex="0">
+          <div class="exercise-row ${done ? "is-completed" : ""}" data-open-key="${tabKey}" data-open-href="${href}" role="listitem" tabindex="0">
             <div class="row-left">
               <span class="status-checkbox ${done ? "checked" : ""}" title="${done ? "Đã hoàn thành" : "Chưa hoàn thành"}" aria-hidden="true">
                 <svg viewBox="0 0 20 20" fill="none">
                   <path d="M4.5 10.5L8.25 14.25L15.5 6.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </span>
-              <span class="exercise-num">Bài ${formatNum(ex.id)}</span>
+              <span class="exercise-num">${formatPrefix(bank, ex.id)}</span>
               <div class="row-title-group">
                 <div class="exercise-title">${escapeHtml(ex.title)}</div>
                 <div class="exercise-sub">${escapeHtml(ex.section)}</div>
@@ -375,22 +560,28 @@
         `;
       })
       .join("");
-
-    exerciseListEl.innerHTML = rowsHtml;
   }
 
-  // ==================== RENDER BÀI TẬP ĐƠN LẺ TRONG TAB ====================
-  function renderExerciseWorkspace(id) {
-    const ex = exerciseMap.get(id);
+  // ==================== BÀI TẬP ĐƠN LẺ TRONG TAB ====================
+  function renderExerciseWorkspace(tabKey) {
+    const parsed = parseExerciseTabKey(tabKey);
+    if (!parsed) return;
+    const { bank, id } = parsed;
+    const list = getBankList(bank);
+    const ex = getBankExercise(bank, id);
     if (!ex) return;
 
-    const p = getItemProgress(id);
-    const sess = getSession(id);
+    const p = getItemProgress(bank, id);
+    const sess = getSession(bank, id);
     const done = p.completed;
     const subs = p.validSubmissions || 0;
 
-    const prevId = id > 1 ? id - 1 : null;
-    const nextId = id < exercises.length ? id + 1 : null;
+    const prevKey = id > 1 ? `${bank}:${id - 1}` : "";
+    const nextKey = id < list.length ? `${bank}:${id + 1}` : "";
+    const backLabel =
+      bank === "ct"
+        ? "← Quay lại danh sách 100 câu CT UET"
+        : "← Quay lại danh sách 120 bài Python";
 
     const optionsHtml = ex.options
       .map((optText, idx) => {
@@ -454,14 +645,14 @@
     exerciseWorkspaceEl.innerHTML = `
       <article class="workspace-card">
         <div class="workspace-topbar">
-          <button type="button" class="btn-back-list" id="backToListBtn">
-            ← Quay lại danh sách bài tập
+          <button type="button" class="btn-back-list" data-back-bank="${bank}">
+            ${backLabel}
           </button>
           <div class="nav-arrows">
-            <button type="button" class="btn-nav" data-goto-id="${prevId || ""}" ${!prevId ? "disabled" : ""}>
+            <button type="button" class="btn-nav" data-goto-key="${prevKey}" ${!prevKey ? "disabled" : ""}>
               ← Bài trước
             </button>
-            <button type="button" class="btn-nav" data-goto-id="${nextId || ""}" ${!nextId ? "disabled" : ""}>
+            <button type="button" class="btn-nav" data-goto-key="${nextKey}" ${!nextKey ? "disabled" : ""}>
               Bài tiếp →
             </button>
           </div>
@@ -477,7 +668,7 @@
               </span>
               <div>
                 <div class="exercise-meta-tags">
-                  <span class="exercise-num">Bài ${formatNum(ex.id)} / ${exercises.length}</span>
+                  <span class="exercise-num">${formatPrefix(bank, ex.id)} / ${list.length}</span>
                   <span class="tag-section">${escapeHtml(ex.section)}</span>
                   <span class="tag-submissions">Số lần nộp hợp lệ: <strong>${subs}</strong></span>
                   ${done ? '<span class="tag-done">✓ Đã hoàn thành</span>' : ""}
@@ -495,7 +686,7 @@
             <div class="code-block-wrap">
               <div class="code-block-header">
                 <span>Python 3</span>
-                <span>Bài ${formatNum(ex.id)}</span>
+                <span>${formatPrefix(bank, ex.id)}</span>
               </div>
               <pre class="code-block"><code>${escapeHtml(ex.code)}</code></pre>
             </div>
@@ -523,10 +714,10 @@
                 : ""
             }
             ${
-              done && nextId
+              done && nextKey
                 ? `
-              <button type="button" class="btn-next-green" data-goto-id="${nextId}">
-                Sang Bài ${formatNum(nextId)} →
+              <button type="button" class="btn-next-green" data-goto-key="${nextKey}">
+                Sang ${formatPrefix(bank, id + 1)} →
               </button>
             `
                 : ""
@@ -539,91 +730,182 @@
     `;
   }
 
-  // ==================== CHẾ ĐỘ KIỂM TRA 20 CÂU & LỊCH SỬ ====================
-  function startExamTimer() {
-    stopExamTimer();
-    examTimerId = window.setInterval(() => {
-      if (!activeExam) {
-        stopExamTimer();
-        return;
+  // ==================== HỆ THỐNG ĐỀ KIỂM TRA (ĐỀ CK FILE 1 & THI NGẪU NHIÊN) ====================
+  function syncExamTimer() {
+    const anyActive = examModes["ck-exam"].active || examModes.exam.active;
+    if (!anyActive) {
+      if (examTimerId !== null) {
+        window.clearInterval(examTimerId);
+        examTimerId = null;
       }
-      const el = document.getElementById("examTimerText");
-      if (el) {
-        const sec = Math.floor((Date.now() - activeExam.startedAt) / 1000);
-        el.textContent = `⏱ ${formatDuration(sec)}`;
+      return;
+    }
+
+    if (examTimerId !== null) return;
+
+    examTimerId = window.setInterval(() => {
+      // Kiểm tra hết giờ tự động cho Đề CK có giới hạn 24 phút
+      const ckAct = examModes["ck-exam"].active;
+      if (ckAct && ckAct.limitSec > 0) {
+        const elapsed = Math.floor((Date.now() - ckAct.startedAt) / 1000);
+        const remain = ckAct.limitSec - elapsed;
+        if (remain <= 0) {
+          submitExamForMode("ck-exam", true);
+          return;
+        }
+      }
+
+      if (activeTab !== "ck-exam" && activeTab !== "exam") return;
+      const curAct = examModes[activeTab].active;
+      if (!curAct) return;
+
+      const timerEl = document.getElementById("examTimerText");
+      if (!timerEl) return;
+
+      const elapsed = Math.floor((Date.now() - curAct.startedAt) / 1000);
+      if (curAct.limitSec > 0) {
+        const remain = Math.max(0, curAct.limitSec - elapsed);
+        timerEl.textContent = `⏳ Còn lại: ${formatDuration(remain)}`;
+        timerEl.classList.toggle("urgent", remain <= 120);
+      } else {
+        timerEl.textContent = `⏱ ${formatDuration(elapsed)}`;
+        timerEl.classList.remove("urgent");
       }
     }, 1000);
   }
 
-  function stopExamTimer() {
-    if (examTimerId !== null) {
-      window.clearInterval(examTimerId);
-      examTimerId = null;
-    }
+  function getHistoryList(mode) {
+    return mode === "ck-exam" ? ckExamHistory : randomExamHistory;
   }
 
-  function pickRandomExamQuestions(pool) {
-    let candidates = [];
-    let poolLabel = "Tất cả 120 bài";
-
-    if (pool === "part1") {
-      candidates = exercises.filter((ex) => ex.part === 1);
-      poolLabel = "Phần 1: Python Hardcore (1–100)";
-    } else if (pool === "part2") {
-      candidates = exercises.filter((ex) => ex.part === 2);
-      poolLabel = "Phần 2: Code & Lỗi Hệ Thống (101–120)";
-    } else if (pool === "todo") {
-      poolLabel = "Ưu tiên bài chưa hoàn thành";
-      const unfinished = shuffleArray(
-        exercises.filter((ex) => !getItemProgress(ex.id).completed)
-      );
-      if (unfinished.length >= EXAM_QUESTION_COUNT) {
-        return {
-          poolLabel,
-          questionIds: unfinished.slice(0, EXAM_QUESTION_COUNT).map((e) => e.id),
-        };
-      }
-      const finished = shuffleArray(
-        exercises.filter((ex) => getItemProgress(ex.id).completed)
-      );
-      const combined = unfinished.concat(finished).slice(0, EXAM_QUESTION_COUNT);
-      return {
-        poolLabel,
-        questionIds: combined.map((e) => e.id),
-      };
-    } else {
-      candidates = exercises;
-      poolLabel = "Tất cả 120 bài";
+  function resolveSnapshotQuestion(snap) {
+    // Tương thích ngược với các bản ghi lịch sử cũ chỉ có exerciseId
+    if (snap.source === "ck") {
+      return { prefix: `Câu CK ${formatNum(snap.id)}`, ex: ckMap.get(snap.id) };
     }
-
-    const picked = shuffleArray(candidates)
-      .slice(0, Math.min(EXAM_QUESTION_COUNT, candidates.length))
-      .map((e) => e.id);
-
-    return { poolLabel, questionIds: picked };
+    if (snap.source === "ct") {
+      return { prefix: `CT ${formatNum(snap.id)}`, ex: ctMap.get(snap.id) };
+    }
+    const id = snap.id || snap.exerciseId;
+    return { prefix: `Bài ${formatNum(id)}`, ex: pyMap.get(id) };
   }
 
-  function startNewExam() {
-    const { poolLabel, questionIds } = pickRandomExamQuestions(examPool);
-    activeExam = {
-      poolLabel,
+  function startCkExam() {
+    const st = examModes["ck-exam"];
+    const ordered = st.shuffleOrder
+      ? shuffleArray(ckQuestions)
+      : ckQuestions.slice();
+
+    st.active = {
+      mode: "ck-exam",
+      titleLabel: st.timed24m
+        ? "Đề Kiểm Tra CK UET (24 phút)"
+        : "Đề Kiểm Tra CK UET (Tự do)",
       startedAt: Date.now(),
-      questionIds,
+      limitSec: st.timed24m ? CK_TIME_LIMIT_SEC : 0,
+      items: ordered.map((q) => ({
+        key: `ck:${q.id}`,
+        source: "ck",
+        id: q.id,
+        prefix: `Câu gốc #${q.id}`,
+        ex: q,
+      })),
       answers: {},
     };
-    reviewRecordId = null;
-    startExamTimer();
+    st.reviewId = null;
+    syncExamTimer();
     renderAll();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function submitActiveExam() {
-    if (!activeExam) return;
-    const total = activeExam.questionIds.length;
-    const answeredCount = Object.keys(activeExam.answers).length;
+  function startRandomExam() {
+    const st = examModes.exam;
+    const pool = st.pool;
+    let candidates = [];
+    let poolLabel = "Tổng hợp 220 bài (120 Python + 100 CT UET)";
+
+    const pyWrapped = pyExercises.map((ex) => ({
+      key: `py:${ex.id}`,
+      source: "py",
+      id: ex.id,
+      prefix: `Bài ${formatNum(ex.id)}`,
+      ex,
+      done: getItemProgress("py", ex.id).completed,
+    }));
+
+    const ctWrapped = ctExercises.map((ex) => ({
+      key: `ct:${ex.id}`,
+      source: "ct",
+      id: ex.id,
+      prefix: `CT ${formatNum(ex.id)}`,
+      ex,
+      done: getItemProgress("ct", ex.id).completed,
+    }));
+
+    if (pool === "py120") {
+      candidates = pyWrapped;
+      poolLabel = "Bộ 120 bài Python";
+    } else if (pool === "ct100") {
+      candidates = ctWrapped;
+      poolLabel = "Bộ 100 câu CT & Python UET";
+    } else if (pool === "part1") {
+      candidates = pyWrapped.filter((w) => w.ex.part === 1);
+      poolLabel = "Python Hardcore (Bài 1–100)";
+    } else if (pool === "part2") {
+      candidates = pyWrapped.filter((w) => w.ex.part === 2);
+      poolLabel = "Code & Lỗi Hệ Thống (Bài 101–120)";
+    } else if (pool === "todo") {
+      poolLabel = "Ưu tiên các bài chưa hoàn thành";
+      const all = pyWrapped.concat(ctWrapped);
+      const unfinished = shuffleArray(all.filter((w) => !w.done));
+      const finished = shuffleArray(all.filter((w) => w.done));
+      candidates = unfinished.concat(finished);
+      st.active = {
+        mode: "exam",
+        titleLabel: poolLabel,
+        startedAt: Date.now(),
+        limitSec: 0,
+        items: candidates.slice(0, EXAM_QUESTION_COUNT),
+        answers: {},
+      };
+      st.reviewId = null;
+      syncExamTimer();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    } else {
+      candidates = pyWrapped.concat(ctWrapped);
+    }
+
+    const picked = shuffleArray(candidates).slice(
+      0,
+      Math.min(EXAM_QUESTION_COUNT, candidates.length)
+    );
+
+    st.active = {
+      mode: "exam",
+      titleLabel: poolLabel,
+      startedAt: Date.now(),
+      limitSec: 0,
+      items: picked,
+      answers: {},
+    };
+    st.reviewId = null;
+    syncExamTimer();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function submitExamForMode(mode, autoTimeout = false) {
+    const st = examModes[mode];
+    const act = st.active;
+    if (!act) return;
+
+    const total = act.items.length;
+    const answeredCount = Object.keys(act.answers).length;
     const unanswered = total - answeredCount;
 
-    if (unanswered > 0) {
+    if (!autoTimeout && unanswered > 0) {
       const ok = window.confirm(
         `Bạn còn ${unanswered}/${total} câu chưa chọn đáp án. Bạn có chắc muốn nộp bài và chấm điểm ngay không?`
       );
@@ -631,95 +913,116 @@
     }
 
     let correct = 0;
-    const items = activeExam.questionIds.map((qId) => {
-      const ex = exerciseMap.get(qId);
-      const sel = Object.prototype.hasOwnProperty.call(activeExam.answers, qId)
-        ? activeExam.answers[qId]
+    const snapItems = act.items.map((entry) => {
+      const sel = Object.prototype.hasOwnProperty.call(act.answers, entry.key)
+        ? act.answers[entry.key]
         : null;
-      if (ex && sel === ex.correctIndex) {
+      if (sel === entry.ex.correctIndex) {
         correct++;
       }
       return {
-        exerciseId: qId,
+        source: entry.source,
+        id: entry.id,
         selectedIndex: sel,
-        correctIndex: ex ? ex.correctIndex : 0,
+        correctIndex: entry.ex.correctIndex,
       };
     });
 
-    const durationSec = Math.max(
+    let durationSec = Math.max(
       1,
-      Math.floor((Date.now() - activeExam.startedAt) / 1000)
+      Math.floor((Date.now() - act.startedAt) / 1000)
     );
-    const score10 = Math.round((correct / total) * 100) / 10;
+    if (act.limitSec > 0 && durationSec > act.limitSec) {
+      durationSec = act.limitSec;
+    }
 
+    const score10 = Math.round((correct / total) * 100) / 10;
     const record = {
-      id: `exam_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      id: `${mode}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       timestamp: Date.now(),
-      poolLabel: activeExam.poolLabel,
+      poolLabel: autoTimeout
+        ? `${act.titleLabel} (Hết giờ tự nộp)`
+        : act.titleLabel,
       durationSec,
       total,
       correct,
       score10,
-      items,
+      items: snapItems,
     };
 
-    examHistory.unshift(record);
-    saveExamHistory();
+    const hist = getHistoryList(mode);
+    hist.unshift(record);
+    saveHistoryByMode(mode);
 
-    stopExamTimer();
-    activeExam = null;
-    reviewRecordId = record.id;
-    reviewFilter = "all";
-
+    st.active = null;
+    st.reviewId = record.id;
+    st.reviewFilter = "all";
+    activeTab = mode;
+    syncExamTimer();
+    syncUrl(false);
     renderAll();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function cancelActiveExam() {
-    if (!activeExam) return;
+  function cancelExamForMode(mode) {
+    const st = examModes[mode];
+    if (!st.active) return;
     const ok = window.confirm(
-      "Bạn có chắc muốn hủy bài kiểm tra đang làm? Bài này sẽ không được chấm điểm hoặc lưu vào lịch sử."
+      "Bạn có chắc muốn hủy bài kiểm tra đang làm? Kết quả sẽ không được lưu."
     );
     if (!ok) return;
-    stopExamTimer();
-    activeExam = null;
+    st.active = null;
+    syncExamTimer();
     renderAll();
   }
 
-  function renderExamLobby() {
-    const count = examHistory.length;
-    let avgScore = 0;
-    let bestScore = 0;
+  function renderExamLobbyForMode(mode) {
+    const isCk = mode === "ck-exam";
+    const st = examModes[mode];
+    const hist = getHistoryList(mode);
+    const count = hist.length;
+
+    let avgScore10 = 0;
+    let bestScore10 = 0;
+    let bestCorrect = 0;
     if (count > 0) {
       let sum = 0;
-      for (const rec of examHistory) {
+      for (const rec of hist) {
         sum += rec.score10;
-        if (rec.score10 > bestScore) bestScore = rec.score10;
+        if (rec.score10 > bestScore10) bestScore10 = rec.score10;
+        if (rec.correct > bestCorrect) bestCorrect = rec.correct;
       }
-      avgScore = Math.round((sum / count) * 10) / 10;
+      avgScore10 = Math.round((sum / count) * 10) / 10;
     }
 
     const historyRowsHtml =
       count === 0
         ? `
           <div class="empty-state">
-            Chưa có lịch sử kiểm tra nào. Hãy bấm <strong>"Bắt đầu kiểm tra (20 câu)"</strong> ở trên để thi thử ngay!
+            ${
+              isCk
+                ? 'Chưa có lượt làm Đề CK File 1 nào. Bấm <strong>"Bắt đầu làm Đề CK (20 câu)"</strong> ở trên để làm bài và chấm điểm!'
+                : 'Chưa có lịch sử thi ngẫu nhiên nào. Bấm <strong>"Bắt đầu kiểm tra (20 câu)"</strong> ở trên để thi thử ngay!'
+            }
           </div>
         `
-        : examHistory
+        : hist
             .map((rec, idx) => {
               const tier = getScoreTier(rec.score10);
               const attemptNo = count - idx;
+              const badgeMain = isCk
+                ? `${rec.correct}/${rec.total}`
+                : `${rec.score10.toFixed(1)}đ`;
               return `
                 <div class="history-item">
                   <div class="history-left">
-                    <div class="score-badge ${tier}">${rec.score10.toFixed(1)}đ</div>
+                    <div class="score-badge ${tier}">${badgeMain}</div>
                     <div>
                       <div class="history-info-title">
-                        Lần thi #${attemptNo} — Đúng ${rec.correct}/${rec.total} câu (${getScoreLabel(rec.score10)})
+                        Lần #${attemptNo} — Điểm: ${rec.correct}/${rec.total} (${rec.score10.toFixed(1)}/10 • ${getScoreLabel(rec.score10)})
                       </div>
                       <div class="history-info-meta">
-                        ${formatDateTime(rec.timestamp)} • Thời gian: ${formatDuration(rec.durationSec)} • Nguồn: ${escapeHtml(rec.poolLabel || "Tất cả 120 bài")}
+                        ${formatDateTime(rec.timestamp)} • Thời gian: ${formatDuration(rec.durationSec)} • ${escapeHtml(rec.poolLabel || "")}
                       </div>
                     </div>
                   </div>
@@ -736,51 +1039,94 @@
             })
             .join("");
 
-    examWorkspaceEl.innerHTML = `
-      <div class="exam-hero">
-        <div class="exam-hero-header">
-          <div>
-            <h2 class="exam-hero-title">📝 Kiểm tra ngẫu nhiên 20 câu</h2>
-            <p class="exam-hero-desc">
-              Mỗi bài kiểm tra tự động bốc ngẫu nhiên <strong>20 câu hỏi</strong> từ ngân hàng đề, tính giờ, chấm điểm theo <strong>thang điểm 10</strong> và tự động lưu toàn bộ kết quả vào lịch sử kiểm tra bên dưới.
-            </p>
-          </div>
+    const controlsHtml = isCk
+      ? `
+        <div class="exam-controls-row">
+          <label class="open-mode-toggle">
+            <input type="checkbox" id="ckTimedCheckbox" ${st.timed24m ? "checked" : ""} />
+            <span>Giới hạn thời gian 24 phút (Chuẩn đề CK UET)</span>
+          </label>
+          <label class="open-mode-toggle">
+            <input type="checkbox" id="ckShuffleCheckbox" ${st.shuffleOrder ? "checked" : ""} />
+            <span>Xáo trộn thứ tự 20 câu hỏi</span>
+          </label>
+          <button type="button" class="btn-start-exam" id="startExamBtn">
+            🚀 Bắt đầu làm Đề CK (20 câu)
+          </button>
         </div>
-
+      `
+      : `
         <div class="exam-controls-row">
           <select id="examPoolSelect" class="section-select" aria-label="Chọn nguồn câu hỏi kiểm tra">
-            <option value="all" ${examPool === "all" ? "selected" : ""}>Nguồn: Tất cả 120 bài (Ngẫu nhiên)</option>
-            <option value="part1" ${examPool === "part1" ? "selected" : ""}>Nguồn: Phần 1 — Python Hardcore (Bài 1–100)</option>
-            <option value="part2" ${examPool === "part2" ? "selected" : ""}>Nguồn: Phần 2 — Code &amp; Lỗi Hệ Thống (Bài 101–120)</option>
-            <option value="todo" ${examPool === "todo" ? "selected" : ""}>Nguồn: Ưu tiên các bài chưa hoàn thành</option>
+            <option value="all220" ${st.pool === "all220" ? "selected" : ""}>Nguồn: Tổng hợp cả 220 bài (120 Python + 100 CT UET)</option>
+            <option value="ct100" ${st.pool === "ct100" ? "selected" : ""}>Nguồn: Bộ 100 câu CT &amp; Python UET</option>
+            <option value="py120" ${st.pool === "py120" ? "selected" : ""}>Nguồn: Bộ 120 bài Python</option>
+            <option value="part1" ${st.pool === "part1" ? "selected" : ""}>Nguồn: Python Hardcore (Bài 1–100)</option>
+            <option value="part2" ${st.pool === "part2" ? "selected" : ""}>Nguồn: Code &amp; Lỗi Hệ Thống (Bài 101–120)</option>
+            <option value="todo" ${st.pool === "todo" ? "selected" : ""}>Nguồn: Ưu tiên các bài chưa hoàn thành</option>
           </select>
           <button type="button" class="btn-start-exam" id="startExamBtn">
             🚀 Bắt đầu kiểm tra (20 câu)
           </button>
         </div>
+      `;
+
+    examWorkspaceEl.innerHTML = `
+      <div class="exam-hero">
+        <div class="exam-hero-header">
+          <div>
+            <h2 class="exam-hero-title">
+              ${
+                isCk
+                  ? "🎓 Đề Kiểm Tra CK Tư Duy Tính Toán UET — File 1 (20 Câu • 20 Điểm)"
+                  : "🎲 Kiểm tra ngẫu nhiên 20 câu"
+              }
+            </h2>
+            <p class="exam-hero-desc">
+              ${
+                isCk
+                  ? "Bộ đề thi Cuối kỳ học phần <strong>Tư duy tính toán (COM1050 - UET)</strong> gồm đúng <strong>20 câu hỏi trắc nghiệm</strong> từ File 1, giới hạn chuẩn <strong>24 phút</strong>, chấm điểm tự động trên thang 20 (và quy đổi thang 10) kèm lời giải chi tiết từng câu."
+                  : "Mỗi lượt thi tự động rút ngẫu nhiên <strong>20 câu hỏi</strong> từ ngân hàng câu hỏi bạn chọn, chấm điểm theo thang 10 và lưu lại vào lịch sử kiểm tra."
+              }
+            </p>
+          </div>
+        </div>
+        ${controlsHtml}
       </div>
 
       <div class="exam-summary-grid">
         <div class="exam-stat-card">
-          <div class="exam-stat-label">Tổng số lần kiểm tra</div>
+          <div class="exam-stat-label">Số lượt đã nộp</div>
           <div class="exam-stat-value">${count}</div>
         </div>
         <div class="exam-stat-card">
           <div class="exam-stat-label">Điểm trung bình</div>
-          <div class="exam-stat-value">${count > 0 ? avgScore.toFixed(1) + " / 10" : "—"}</div>
+          <div class="exam-stat-value">${
+            count > 0
+              ? isCk
+                ? `${Math.round(avgScore10 * 2 * 10) / 10} / 20 (${avgScore10.toFixed(1)}đ)`
+                : `${avgScore10.toFixed(1)} / 10`
+              : "—"
+          }</div>
         </div>
         <div class="exam-stat-card">
           <div class="exam-stat-label">Điểm cao nhất</div>
-          <div class="exam-stat-value ${bestScore >= 8 ? "good" : ""}">${count > 0 ? bestScore.toFixed(1) + " / 10" : "—"}</div>
+          <div class="exam-stat-value ${bestScore10 >= 8 ? "good" : ""}">${
+            count > 0
+              ? isCk
+                ? `${bestCorrect} / 20 (${bestScore10.toFixed(1)}đ)`
+                : `${bestScore10.toFixed(1)} / 10`
+              : "—"
+          }</div>
         </div>
       </div>
 
       <div class="history-card">
         <div class="history-header">
-          <h3 class="history-title">📊 Lịch sử kiểm tra (${count})</h3>
+          <h3 class="history-title">📊 ${isCk ? "Lịch sử làm Đề CK File 1" : "Lịch sử kiểm tra ngẫu nhiên"} (${count})</h3>
           ${
             count > 0
-              ? `<button type="button" class="btn-ghost-danger" id="clearHistoryBtn">Xóa toàn bộ lịch sử</button>`
+              ? `<button type="button" class="btn-ghost-danger" id="clearHistoryBtn">Xóa lịch sử này</button>`
               : ""
           }
         </div>
@@ -791,41 +1137,49 @@
     `;
   }
 
-  function renderActiveExam() {
-    const total = activeExam.questionIds.length;
-    const answeredCount = Object.keys(activeExam.answers).length;
-    const elapsedSec = Math.floor((Date.now() - activeExam.startedAt) / 1000);
+  function renderActiveExamForMode(mode) {
+    const act = examModes[mode].active;
+    const total = act.items.length;
+    const answeredCount = Object.keys(act.answers).length;
+    const elapsedSec = Math.floor((Date.now() - act.startedAt) / 1000);
 
-    const navPillsHtml = activeExam.questionIds
-      .map((qId, idx) => {
+    let timerText = `⏱ ${formatDuration(elapsedSec)}`;
+    let isUrgent = false;
+    if (act.limitSec > 0) {
+      const remain = Math.max(0, act.limitSec - elapsedSec);
+      timerText = `⏳ Còn lại: ${formatDuration(remain)}`;
+      isUrgent = remain <= 120;
+    }
+
+    const navPillsHtml = act.items
+      .map((entry, idx) => {
         const isAns = Object.prototype.hasOwnProperty.call(
-          activeExam.answers,
-          qId
+          act.answers,
+          entry.key
         );
         return `
-          <button type="button" class="qnav-pill ${isAns ? "answered" : ""}" data-jump-q="${idx}" data-nav-qid="${qId}">
+          <button type="button" class="qnav-pill ${isAns ? "answered" : ""}" data-jump-q="${idx}" data-nav-qkey="${entry.key}">
             ${idx + 1}
           </button>
         `;
       })
       .join("");
 
-    const questionsHtml = activeExam.questionIds
-      .map((qId, idx) => {
-        const ex = exerciseMap.get(qId);
-        if (!ex) return "";
+    const questionsHtml = act.items
+      .map((entry, idx) => {
+        const ex = entry.ex;
         const chosen = Object.prototype.hasOwnProperty.call(
-          activeExam.answers,
-          qId
+          act.answers,
+          entry.key
         )
-          ? activeExam.answers[qId]
+          ? act.answers[entry.key]
           : null;
 
         const optsHtml = ex.options
           .map((optText, optIdx) => {
             const isSel = chosen === optIdx;
             return `
-              <button type="button" class="option-card ${isSel ? "selected" : ""}" data-exam-qid="${qId}" data-exam-opt="${optIdx}">
+              <button type="button" class="option-card ${isSel ? "selected" : ""}" data-exam-qkey="${entry.key}" data-exam-opt="${optIdx}">
                 <span class="option-letter">${LETTERS[optIdx]}</span>
                 <span class="option-text">${escapeHtml(optText)}</span>
               </button>
@@ -837,8 +1191,8 @@
           <article class="exam-question-card" id="exam-q-${idx}">
             <div class="exam-q-head">
               <div class="exercise-meta-tags" style="margin-bottom: 0;">
-                <span class="exam-q-num">Câu ${idx + 1} / ${total}</span>
-                <span class="exercise-num">Bài ${formatNum(ex.id)}</span>
+                <span class="exam-q-num">Câu ${idx + 1} / ${total} (1 điểm)</span>
+                <span class="exercise-num">${escapeHtml(entry.prefix)}</span>
                 <span class="tag-section">${escapeHtml(ex.section)}</span>
               </div>
             </div>
@@ -869,13 +1223,12 @@
       <div class="exam-sticky-bar">
         <div class="exam-sticky-top">
           <div class="exam-live-meta">
-            <strong>Đề kiểm tra 20 câu</strong>
-            <span class="tag-section">${escapeHtml(activeExam.poolLabel)}</span>
+            <strong>${escapeHtml(act.titleLabel)}</strong>
             <span>Đã chọn: <strong id="examAnsweredCount">${answeredCount}/${total}</strong></span>
-            <span class="exam-timer" id="examTimerText">⏱ ${formatDuration(elapsedSec)}</span>
+            <span class="exam-timer ${isUrgent ? "urgent" : ""}" id="examTimerText">${timerText}</span>
           </div>
           <div class="history-actions">
-            <button type="button" class="btn-ghost-danger" id="cancelExamBtn">Hủy bài thi</button>
+            <button type="button" class="btn-ghost-danger" id="cancelExamBtn">Hủy bài</button>
             <button type="button" class="btn-submit" id="submitExamBtn">Nộp bài &amp; Chấm điểm</button>
           </div>
         </div>
@@ -890,7 +1243,7 @@
 
       <div class="exam-submit-footer">
         <span style="font-size: 14px; color: var(--text-secondary);">
-          Hoàn tất lựa chọn của bạn và bấm nộp bài để chấm điểm &amp; xem giải thích chi tiết.
+          Kiểm tra lại các câu trả lời và bấm nộp bài để chấm điểm ngay.
         </span>
         <button type="button" class="btn-submit" id="submitExamBtnBottom">
           Nộp bài &amp; Chấm điểm
@@ -899,7 +1252,9 @@
     `;
   }
 
-  function renderExamReview(record) {
+  function renderExamReviewForMode(mode, record) {
+    const isCk = mode === "ck-exam";
+    const st = examModes[mode];
     const tier = getScoreTier(record.score10);
     const wrongCount = record.total - record.correct;
 
@@ -907,8 +1262,8 @@
       .map((item, idx) => ({ ...item, idx }))
       .filter((item) => {
         const isCorrect = item.selectedIndex === item.correctIndex;
-        if (reviewFilter === "wrong") return !isCorrect;
-        if (reviewFilter === "correct") return isCorrect;
+        if (st.reviewFilter === "wrong") return !isCorrect;
+        if (st.reviewFilter === "correct") return isCorrect;
         return true;
       });
 
@@ -917,7 +1272,8 @@
         ? `<div class="empty-state">Không có câu hỏi nào trong mục lọc này.</div>`
         : filteredItems
             .map((item) => {
-              const ex = exerciseMap.get(item.exerciseId);
+              const resolved = resolveSnapshotQuestion(item);
+              const ex = resolved.ex;
               if (!ex) return "";
               const isCorrect = item.selectedIndex === item.correctIndex;
 
@@ -937,11 +1293,9 @@
                   return `
                     <div class="${cls}" style="cursor: default;">
                       <span class="option-letter">${LETTERS[optIdx]}</span>
-                      <span class="option-text">
-                        ${escapeHtml(optText)}
-                        ${isRight ? " <strong>(Đáp án đúng)</strong>" : ""}
-                        ${isUserWrong ? " <strong>(Bạn đã chọn)</strong>" : ""}
-                      </span>
+                      <span class="option-text">${escapeHtml(optText)}${
+                        isRight ? "  ✓ (Đáp án đúng)" : ""
+                      }${isUserWrong ? "  ✕ (Bạn đã chọn)" : ""}</span>
                     </div>
                   `;
                 })
@@ -952,16 +1306,16 @@
                   <div class="exam-q-head">
                     <div class="exercise-meta-tags" style="margin-bottom: 0;">
                       <span class="exam-q-num">Câu ${item.idx + 1} / ${record.total}</span>
-                      <span class="exercise-num">Bài ${formatNum(ex.id)}</span>
+                      <span class="exercise-num">${escapeHtml(resolved.prefix)}</span>
                       <span class="tag-section">${escapeHtml(ex.section)}</span>
                     </div>
                     <span class="review-status-pill ${isCorrect ? "ok" : "bad"}">
                       ${
                         isCorrect
-                          ? "✓ Chính xác"
+                          ? "✓ 1 / 1 điểm"
                           : item.selectedIndex === null
-                          ? "✕ Bỏ trống"
-                          : "✕ Chưa đúng"
+                          ? "✕ 0 / 1 điểm (Bỏ trống)"
+                          : "✕ 0 / 1 điểm"
                       }
                     </span>
                   </div>
@@ -973,7 +1327,7 @@
                     <div class="code-block-wrap">
                       <div class="code-block-header">
                         <span>Python 3</span>
-                        <span>Bài ${formatNum(ex.id)}</span>
+                        <span>${escapeHtml(resolved.prefix)}</span>
                       </div>
                       <pre class="code-block"><code>${escapeHtml(ex.code)}</code></pre>
                     </div>
@@ -996,31 +1350,35 @@
       <div class="exam-result-banner">
         <div>
           <div class="exercise-meta-tags" style="margin-bottom: 8px;">
-            <span class="tag-section">${escapeHtml(record.poolLabel || "Tất cả 120 bài")}</span>
+            <span class="tag-section">${escapeHtml(record.poolLabel || "")}</span>
             <span class="tag-submissions">${formatDateTime(record.timestamp)}</span>
             <span class="tag-submissions">⏱ ${formatDuration(record.durationSec)}</span>
           </div>
           <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 4px;">
-            Kết quả bài kiểm tra — ${getScoreLabel(record.score10)}
+            Điểm số bài kiểm tra: ${record.correct} trên ${record.total} (${getScoreLabel(record.score10)})
           </h2>
           <p style="font-size: 14px; color: var(--text-secondary);">
-            Đúng <strong>${record.correct}/${record.total}</strong> câu • Sai/Bỏ trống <strong>${wrongCount}</strong> câu. Kết quả đã được lưu vào lịch sử kiểm tra.
+            Quy đổi thang 10: <strong>${record.score10.toFixed(1)} / 10</strong> • Đúng <strong>${record.correct}</strong> câu • Sai/Bỏ trống <strong>${wrongCount}</strong> câu.
           </p>
         </div>
         <div style="text-align: right;">
-          <div class="exam-result-score-big ${tier}">${record.score10.toFixed(1)}<span style="font-size: 18px; color: var(--text-muted);">/10</span></div>
+          <div class="exam-result-score-big ${tier}">
+            ${isCk ? record.correct : record.score10.toFixed(1)}<span style="font-size: 18px; color: var(--text-muted);">/${isCk ? record.total : "10"}</span>
+          </div>
         </div>
       </div>
 
       <div class="toolbar" style="justify-content: space-between;">
         <div class="filter-group" role="tablist">
-          <button type="button" class="filter-chip ${reviewFilter === "all" ? "active" : ""}" data-review-filter="all">Tất cả (${record.total})</button>
-          <button type="button" class="filter-chip ${reviewFilter === "wrong" ? "active" : ""}" data-review-filter="wrong">Câu sai (${wrongCount})</button>
-          <button type="button" class="filter-chip ${reviewFilter === "correct" ? "active" : ""}" data-review-filter="correct">Câu đúng (${record.correct})</button>
+          <button type="button" class="filter-chip ${st.reviewFilter === "all" ? "active" : ""}" data-review-filter="all">Tất cả (${record.total})</button>
+          <button type="button" class="filter-chip ${st.reviewFilter === "wrong" ? "active" : ""}" data-review-filter="wrong">Câu sai (${wrongCount})</button>
+          <button type="button" class="filter-chip ${st.reviewFilter === "correct" ? "active" : ""}" data-review-filter="correct">Câu đúng (${record.correct})</button>
         </div>
         <div class="history-actions">
-          <button type="button" class="btn-back-list" id="backToExamLobbyBtn">← Về lịch sử kiểm tra</button>
-          <button type="button" class="btn-start-exam" id="startExamAgainBtn">🔄 Làm đề mới (20 câu)</button>
+          <button type="button" class="btn-back-list" id="backToExamLobbyBtn">← Về lịch sử</button>
+          <button type="button" class="btn-start-exam" id="startExamAgainBtn">
+            ${isCk ? "🔄 Làm lại Đề CK (20 câu)" : "🔄 Làm đề ngẫu nhiên mới"}
+          </button>
         </div>
       </div>
 
@@ -1030,104 +1388,114 @@
     `;
   }
 
-  function renderExamWorkspace() {
-    if (activeExam) {
-      renderActiveExam();
+  function renderExamView(mode) {
+    const st = examModes[mode];
+    if (st.active) {
+      renderActiveExamForMode(mode);
       return;
     }
 
-    if (reviewRecordId) {
-      const rec = examHistory.find((r) => r.id === reviewRecordId);
+    if (st.reviewId) {
+      const hist = getHistoryList(mode);
+      const rec = hist.find((r) => r.id === st.reviewId);
       if (rec) {
-        renderExamReview(rec);
+        renderExamReviewForMode(mode, rec);
         return;
       }
-      reviewRecordId = null;
+      st.reviewId = null;
     }
 
-    renderExamLobby();
+    renderExamLobbyForMode(mode);
   }
 
-  // ==================== ĐIỀU HƯỚNG & HÀNH ĐỘNG CHUNG ====================
+  // ==================== ĐIỀU HƯỚNG TỔNG ====================
   function renderAll() {
-    renderStats();
+    renderHeaderStats();
     renderTabBar();
 
     listViewEl.classList.add("hidden");
     exerciseViewEl.classList.add("hidden");
     examViewEl.classList.add("hidden");
 
-    if (activeTab === "list") {
+    if (activeTab === "list" || activeTab === "ct-list") {
+      lastListTab = activeTab;
       listViewEl.classList.remove("hidden");
-      renderList();
-    } else if (activeTab === "exam") {
+      renderListView(activeTab);
+    } else if (activeTab === "ck-exam" || activeTab === "exam") {
       examViewEl.classList.remove("hidden");
-      renderExamWorkspace();
+      renderExamView(activeTab);
     } else {
       exerciseViewEl.classList.remove("hidden");
       renderExerciseWorkspace(activeTab);
     }
   }
 
-  function openExerciseTab(id, pushHistory = true) {
-    if (!exerciseMap.has(id)) return;
-    if (!openTabs.includes(id)) {
-      openTabs.push(id);
+  function openExerciseTab(tabKey, pushHistory = true) {
+    if (!isValidExerciseTabKey(tabKey)) return;
+    const parsed = parseExerciseTabKey(tabKey);
+    if (parsed) {
+      lastListTab = parsed.bank === "ct" ? "ct-list" : "list";
+    }
+    if (!openTabs.includes(tabKey)) {
+      openTabs.push(tabKey);
       saveOpenTabs();
     }
-    activeTab = id;
+    activeTab = tabKey;
     if (pushHistory) syncUrl(false);
     renderAll();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function closeExerciseTab(id) {
-    const idx = openTabs.indexOf(id);
+  function closeExerciseTab(tabKey) {
+    const idx = openTabs.indexOf(tabKey);
     if (idx === -1) return;
     openTabs.splice(idx, 1);
     saveOpenTabs();
 
-    if (activeTab === id) {
+    if (activeTab === tabKey) {
       if (openTabs.length > 0) {
         activeTab = openTabs[Math.max(0, idx - 1)];
       } else {
-        activeTab = "list";
+        activeTab = lastListTab;
       }
       syncUrl(false);
     }
     renderAll();
   }
 
-  function handleSubmit(id) {
-    const ex = exerciseMap.get(id);
+  function handleSubmitExercise(tabKey) {
+    const parsed = parseExerciseTabKey(tabKey);
+    if (!parsed) return;
+    const { bank, id } = parsed;
+    const ex = getBankExercise(bank, id);
     if (!ex) return;
-    const sess = getSession(id);
+
+    const sess = getSession(bank, id);
     if (sess.selectedIndex === null) return;
 
-    const currentProg = getItemProgress(id);
+    const currentProg = getItemProgress(bank, id);
 
     if (sess.selectedIndex !== ex.correctIndex) {
       sess.feedback = {
         type: "wrong",
         wrongIndex: sess.selectedIndex,
-        message: `<strong>Chưa chính xác!</strong> Phương án <strong>${LETTERS[sess.selectedIndex]}</strong> chưa đúng. Lần nộp sai này <strong>không bị tính</strong> vào số lần nộp bài (hiện tại: ${currentProg.validSubmissions || 0}). Hãy thử suy nghĩ và chọn lại nhé!`,
+        message: `<strong>Chưa chính xác!</strong> Phương án <strong>${LETTERS[sess.selectedIndex]}</strong> chưa đúng. Lần nộp sai này <strong>không bị tính</strong> vào số lần nộp bài (hiện tại: ${currentProg.validSubmissions || 0}). Hãy thử chọn lại nhé!`,
       };
-      renderExerciseWorkspace(id);
+      renderExerciseWorkspace(tabKey);
       return;
     }
 
     const nextSubs = (currentProg.validSubmissions || 0) + 1;
-    progress[id] = {
+    setItemProgress(bank, id, {
       completed: true,
       validSubmissions: nextSubs,
       completedAt: Date.now(),
-    };
-    saveProgress();
+    });
 
     sess.showAnswer = true;
     sess.feedback = {
       type: "correct",
-      message: `<strong>Chính xác! 🎉</strong> Bài ${formatNum(id)} đã được đánh dấu <strong>hoàn thành (ô tích xanh)</strong>. Đã ghi nhận 1 lần nộp bài hợp lệ và mở khóa đáp án bên dưới.`,
+      message: `<strong>Chính xác! 🎉</strong> ${formatPrefix(bank, id)} đã được đánh dấu <strong>hoàn thành (ô tích xanh)</strong>. Đã ghi nhận 1 lần nộp bài hợp lệ và mở khóa đáp án bên dưới.`,
     };
 
     renderAll();
@@ -1138,54 +1506,46 @@
     const closeBtn = e.target.closest("[data-close-tab]");
     if (closeBtn) {
       e.stopPropagation();
-      const closeId = Number(closeBtn.getAttribute("data-close-tab"));
-      closeExerciseTab(closeId);
+      closeExerciseTab(closeBtn.getAttribute("data-close-tab"));
       return;
     }
 
     const tabBtn = e.target.closest("[data-tab]");
     if (!tabBtn) return;
-    const raw = tabBtn.getAttribute("data-tab");
-    if (raw === "list" || raw === "exam") {
-      activeTab = raw;
-    } else {
-      activeTab = Number(raw);
-    }
+    activeTab = tabBtn.getAttribute("data-tab");
     syncUrl(false);
     renderAll();
   });
 
   exerciseListEl.addEventListener("click", (e) => {
-    if (e.target.closest("[data-new-tab-link]")) {
-      return;
-    }
-    const row = e.target.closest("[data-open-id]");
+    if (e.target.closest("[data-new-tab-link]")) return;
+    const row = e.target.closest("[data-open-key]");
     if (!row) return;
-    const id = Number(row.getAttribute("data-open-id"));
+    const tabKey = row.getAttribute("data-open-key");
+    const href = row.getAttribute("data-open-href");
 
     if (newBrowserTabToggleEl.checked || e.ctrlKey || e.metaKey) {
-      window.open(`?bai=${id}`, "_blank", "noopener");
+      window.open(href, "_blank", "noopener");
       return;
     }
 
-    openExerciseTab(id, true);
+    openExerciseTab(tabKey, true);
   });
 
   exerciseListEl.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
-      const row = e.target.closest("[data-open-id]");
+      const row = e.target.closest("[data-open-key]");
       if (row && !e.target.closest("[data-new-tab-link]")) {
         e.preventDefault();
-        openExerciseTab(Number(row.getAttribute("data-open-id")), true);
+        openExerciseTab(row.getAttribute("data-open-key"), true);
       }
     }
   });
 
-  // Tương tác trong bài tập đơn lẻ
   exerciseWorkspaceEl.addEventListener("click", (e) => {
-    if (typeof activeTab !== "number") return;
-    const id = activeTab;
-    const sess = getSession(id);
+    const parsed = parseExerciseTabKey(activeTab);
+    if (!parsed) return;
+    const sess = getSession(parsed.bank, parsed.id);
 
     const optBtn = e.target.closest("[data-select-opt]");
     if (optBtn) {
@@ -1193,86 +1553,101 @@
       if (sess.feedback && sess.feedback.type === "wrong") {
         sess.feedback = null;
       }
-      renderExerciseWorkspace(id);
+      renderExerciseWorkspace(activeTab);
       return;
     }
 
     if (e.target.closest("#submitAnswerBtn")) {
-      handleSubmit(id);
+      handleSubmitExercise(activeTab);
       return;
     }
 
     if (e.target.closest("#toggleAnswerBtn")) {
-      if (getItemProgress(id).completed) {
+      if (getItemProgress(parsed.bank, parsed.id).completed) {
         sess.showAnswer = !sess.showAnswer;
-        renderExerciseWorkspace(id);
+        renderExerciseWorkspace(activeTab);
       }
       return;
     }
 
-    if (e.target.closest("#backToListBtn")) {
-      activeTab = "list";
+    const backBtn = e.target.closest("[data-back-bank]");
+    if (backBtn) {
+      const b = backBtn.getAttribute("data-back-bank");
+      activeTab = b === "ct" ? "ct-list" : "list";
       syncUrl(false);
       renderAll();
       return;
     }
 
-    const gotoBtn = e.target.closest("[data-goto-id]");
+    const gotoBtn = e.target.closest("[data-goto-key]");
     if (gotoBtn) {
-      const targetId = Number(gotoBtn.getAttribute("data-goto-id"));
-      if (targetId && exerciseMap.has(targetId)) {
-        openExerciseTab(targetId, true);
-      }
+      const nextKey = gotoBtn.getAttribute("data-goto-key");
+      if (nextKey) openExerciseTab(nextKey, true);
     }
   });
 
-  // Tương tác trong chế độ Kiểm tra 20 câu
+  // Sự kiện cho cả 2 tab Kiểm tra ("ck-exam" & "exam")
   examWorkspaceEl.addEventListener("change", (e) => {
-    if (e.target && e.target.id === "examPoolSelect") {
-      examPool = e.target.value;
+    if (activeTab !== "ck-exam" && activeTab !== "exam") return;
+    if (e.target.id === "examPoolSelect") {
+      examModes.exam.pool = e.target.value;
+    } else if (e.target.id === "ckTimedCheckbox") {
+      examModes["ck-exam"].timed24m = e.target.checked;
+    } else if (e.target.id === "ckShuffleCheckbox") {
+      examModes["ck-exam"].shuffleOrder = e.target.checked;
     }
   });
 
   examWorkspaceEl.addEventListener("click", (e) => {
+    if (activeTab !== "ck-exam" && activeTab !== "exam") return;
+    const mode = activeTab;
+    const st = examModes[mode];
+
     if (e.target.closest("#startExamBtn") || e.target.closest("#startExamAgainBtn")) {
-      startNewExam();
+      if (mode === "ck-exam") {
+        startCkExam();
+      } else {
+        startRandomExam();
+      }
       return;
     }
 
     if (e.target.closest("#submitExamBtn") || e.target.closest("#submitExamBtnBottom")) {
-      submitActiveExam();
+      submitExamForMode(mode, false);
       return;
     }
 
     if (e.target.closest("#cancelExamBtn")) {
-      cancelActiveExam();
+      cancelExamForMode(mode);
       return;
     }
 
     if (e.target.closest("#backToExamLobbyBtn")) {
-      reviewRecordId = null;
-      renderExamWorkspace();
+      st.reviewId = null;
+      renderExamView(mode);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
     if (e.target.closest("#clearHistoryBtn")) {
-      const ok = window.confirm(
-        "Bạn có chắc muốn xóa toàn bộ lịch sử kiểm tra?"
-      );
+      const ok = window.confirm("Bạn có chắc muốn xóa toàn bộ lịch sử của mục kiểm tra này?");
       if (!ok) return;
-      examHistory = [];
-      reviewRecordId = null;
-      saveExamHistory();
+      if (mode === "ck-exam") {
+        ckExamHistory = [];
+      } else {
+        randomExamHistory = [];
+      }
+      st.reviewId = null;
+      saveHistoryByMode(mode);
       renderAll();
       return;
     }
 
     const reviewBtn = e.target.closest("[data-review-exam]");
     if (reviewBtn) {
-      reviewRecordId = reviewBtn.getAttribute("data-review-exam");
-      reviewFilter = "all";
-      renderExamWorkspace();
+      st.reviewId = reviewBtn.getAttribute("data-review-exam");
+      st.reviewFilter = "all";
+      renderExamView(mode);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -1280,17 +1655,21 @@
     const delBtn = e.target.closest("[data-delete-exam]");
     if (delBtn) {
       const targetId = delBtn.getAttribute("data-delete-exam");
-      examHistory = examHistory.filter((r) => r.id !== targetId);
-      if (reviewRecordId === targetId) reviewRecordId = null;
-      saveExamHistory();
+      if (mode === "ck-exam") {
+        ckExamHistory = ckExamHistory.filter((r) => r.id !== targetId);
+      } else {
+        randomExamHistory = randomExamHistory.filter((r) => r.id !== targetId);
+      }
+      if (st.reviewId === targetId) st.reviewId = null;
+      saveHistoryByMode(mode);
       renderAll();
       return;
     }
 
     const filterBtn = e.target.closest("[data-review-filter]");
     if (filterBtn) {
-      reviewFilter = filterBtn.getAttribute("data-review-filter") || "all";
-      renderExamWorkspace();
+      st.reviewFilter = filterBtn.getAttribute("data-review-filter") || "all";
+      renderExamView(mode);
       return;
     }
 
@@ -1304,34 +1683,36 @@
       return;
     }
 
-    // Chọn đáp án khi đang làm bài kiểm tra (cập nhật trực tiếp DOM để không nhảy cuộn trang)
-    const examOptBtn = e.target.closest("[data-exam-qid]");
-    if (examOptBtn && activeExam) {
-      const qId = Number(examOptBtn.getAttribute("data-exam-qid"));
+    const examOptBtn = e.target.closest("[data-exam-qkey]");
+    if (examOptBtn && st.active) {
+      const qKey = examOptBtn.getAttribute("data-exam-qkey");
       const optIdx = Number(examOptBtn.getAttribute("data-exam-opt"));
-      activeExam.answers[qId] = optIdx;
+      st.active.answers[qKey] = optIdx;
 
       const card = examOptBtn.closest(".exam-question-card");
       if (card) {
         card
-          .querySelectorAll("[data-exam-qid]")
+          .querySelectorAll("[data-exam-qkey]")
           .forEach((b) => b.classList.remove("selected"));
         examOptBtn.classList.add("selected");
       }
 
-      const navPill = examWorkspaceEl.querySelector(`[data-nav-qid="${qId}"]`);
+      const navPill = examWorkspaceEl.querySelector(
+        `[data-nav-qkey="${qKey}"]`
+      );
       if (navPill) navPill.classList.add("answered");
 
       const countEl = document.getElementById("examAnsweredCount");
       if (countEl) {
-        countEl.textContent = `${Object.keys(activeExam.answers).length}/${activeExam.questionIds.length}`;
+        countEl.textContent = `${Object.keys(st.active.answers).length}/${st.active.items.length}`;
       }
     }
   });
 
-  // Phím tắt cho chế độ luyện tập từng bài
+  // Phím tắt 1-5 / A-E và Enter cho bài tập đơn lẻ
   document.addEventListener("keydown", (e) => {
-    if (typeof activeTab !== "number") return;
+    const parsed = parseExerciseTabKey(activeTab);
+    if (!parsed) return;
     if (
       e.target.tagName === "INPUT" ||
       e.target.tagName === "TEXTAREA" ||
@@ -1340,45 +1721,58 @@
       return;
     }
 
-    const id = activeTab;
-    const sess = getSession(id);
+    const ex = getBankExercise(parsed.bank, parsed.id);
+    if (!ex) return;
+    const sess = getSession(parsed.bank, parsed.id);
     const key = e.key.toUpperCase();
 
-    const keyMap = { "1": 0, A: 0, "2": 1, B: 1, "3": 2, C: 2, "4": 3, D: 3 };
-    if (Object.prototype.hasOwnProperty.call(keyMap, key)) {
+    const keyMap = {
+      "1": 0, A: 0,
+      "2": 1, B: 1,
+      "3": 2, C: 2,
+      "4": 3, D: 3,
+      "5": 4, E: 4,
+    };
+
+    if (
+      Object.prototype.hasOwnProperty.call(keyMap, key) &&
+      keyMap[key] < ex.options.length
+    ) {
       sess.selectedIndex = keyMap[key];
       if (sess.feedback && sess.feedback.type === "wrong") {
         sess.feedback = null;
       }
-      renderExerciseWorkspace(id);
+      renderExerciseWorkspace(activeTab);
     } else if (e.key === "Enter" && sess.selectedIndex !== null) {
       if (e.target.tagName !== "BUTTON") {
         e.preventDefault();
-        handleSubmit(id);
+        handleSubmitExercise(activeTab);
       }
     }
   });
 
-  // Tìm kiếm & Bộ lọc danh sách bài tập
+  // Tìm kiếm & Bộ lọc cho tab danh sách hiện tại
   searchInputEl.addEventListener("input", (e) => {
-    searchQuery = e.target.value;
-    if (activeTab === "list") renderList();
+    if (activeTab !== "list" && activeTab !== "ct-list") return;
+    listFilters[activeTab].search = e.target.value;
+    renderFilteredRows(activeTab);
   });
 
   document.querySelectorAll(".filter-chip[data-status]").forEach((chip) => {
     chip.addEventListener("click", () => {
-      document
-        .querySelectorAll(".filter-chip[data-status]")
-        .forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      filterStatus = chip.getAttribute("data-status") || "all";
-      if (activeTab === "list") renderList();
+      if (activeTab !== "list" && activeTab !== "ct-list") return;
+      listFilters[activeTab].status = chip.getAttribute("data-status") || "all";
+      document.querySelectorAll(".filter-chip[data-status]").forEach((c) => {
+        c.classList.toggle("active", c === chip);
+      });
+      renderFilteredRows(activeTab);
     });
   });
 
   sectionSelectEl.addEventListener("change", (e) => {
-    filterSection = e.target.value;
-    if (activeTab === "list") renderList();
+    if (activeTab !== "list" && activeTab !== "ct-list") return;
+    listFilters[activeTab].section = e.target.value;
+    renderFilteredRows(activeTab);
   });
 
   newBrowserTabToggleEl.addEventListener("change", () => {
@@ -1391,38 +1785,46 @@
   });
 
   resetAllBtnEl.addEventListener("click", () => {
+    const parsed = parseExerciseTabKey(activeTab);
+    const targetBank =
+      activeTab === "ct-list" || (parsed && parsed.bank === "ct") ? "ct" : "py";
+    const bankName =
+      targetBank === "ct"
+        ? "Bộ 100 câu CT & Python UET"
+        : "Bộ 120 bài tập Python";
+
     const ok = window.confirm(
-      "Bạn có chắc muốn đặt lại toàn bộ tiến độ luyện tập (xóa dấu tích xanh và khóa lại đáp án)? Lịch sử kiểm tra vẫn được giữ nguyên."
+      `Bạn có chắc muốn đặt lại tiến độ của "${bankName}" (xóa dấu tích xanh và khóa lại đáp án của bộ này)? Các bộ khác và lịch sử thi vẫn giữ nguyên.`
     );
     if (!ok) return;
-    progress = {};
-    for (const k of Object.keys(sessionState)) {
-      delete sessionState[k];
+
+    if (targetBank === "ct") {
+      ctProgress = {};
+    } else {
+      pyProgress = {};
     }
-    saveProgress();
+
+    for (const k of Object.keys(sessionState)) {
+      if (k.startsWith(`${targetBank}:`)) delete sessionState[k];
+    }
+
+    saveBankProgress(targetBank);
     renderAll();
   });
 
-  // Đồng bộ tự động giữa nhiều tab trình duyệt
-  window.addEventListener("storage", (e) => {
-    if (e.key === STORAGE_KEY) {
-      progress = loadProgress();
-      renderAll();
-    } else if (e.key === EXAM_HISTORY_KEY) {
-      examHistory = loadExamHistory();
-      renderAll();
-    }
-  });
+  function reloadAllFromStorage() {
+    pyProgress = loadJson(STORAGE_KEY, {});
+    ctProgress = loadJson(CT_STORAGE_KEY, {});
+    randomExamHistory = loadArray(EXAM_HISTORY_KEY);
+    ckExamHistory = loadArray(CK_HISTORY_KEY);
+    renderAll();
+  }
 
+  window.addEventListener("storage", reloadAllFromStorage);
   if (syncChannel) {
     syncChannel.addEventListener("message", (e) => {
-      if (!e.data) return;
-      if (e.data.type === "PROGRESS_UPDATED") {
-        progress = loadProgress();
-        renderAll();
-      } else if (e.data.type === "EXAM_HISTORY_UPDATED") {
-        examHistory = loadExamHistory();
-        renderAll();
+      if (e.data && e.data.type === "SYNC_STORAGE") {
+        reloadAllFromStorage();
       }
     });
   }
@@ -1432,7 +1834,6 @@
     renderAll();
   });
 
-  // Khởi động
   initFromUrl();
   syncUrl(true);
   renderAll();

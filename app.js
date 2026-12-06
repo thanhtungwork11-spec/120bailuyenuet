@@ -1,11 +1,12 @@
 (function () {
   "use strict";
 
-  // Giữ nguyên các khóa cũ để bảo toàn 100% dữ liệu người dùng trên Vercel
+  // Bảo toàn 100% các khóa lưu trữ cũ của người dùng trên Vercel
   const STORAGE_KEY = "py_practice_progress_v1"; // Tiến độ 120 bài Python
   const CT_STORAGE_KEY = "py_ct_uet_progress_v1"; // Tiến độ 100 câu CT UET
   const EXAM_HISTORY_KEY = "py_practice_exam_history_v1"; // Lịch sử thi ngẫu nhiên 20 câu
   const CK_HISTORY_KEY = "py_ck_exam_history_v1"; // Lịch sử làm Đề CK File 1 (20 câu)
+  const GK_HISTORY_KEY = "py_gk_midterm_history_v1"; // Lịch sử làm Đề GK Tiếng Việt (100 điểm)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
   const EXAM_QUESTION_COUNT = 20;
@@ -14,10 +15,19 @@
   const pyExercises = window.EXERCISES || [];
   const ctExercises = window.CT_EXERCISES || [];
   const ckQuestions = window.CK_EXAM_QUESTIONS || [];
+  const gkMidterm = window.GK_MIDTERM_EXAM || {
+    title: "Đề Thi Giữa Kỳ — Tư Duy Tính Toán",
+    totalMarks: 100,
+    defaultDurationSec: 3600,
+    instructions: [],
+    sections: [],
+    questions: [],
+  };
 
   const pyMap = new Map(pyExercises.map((ex) => [ex.id, ex]));
   const ctMap = new Map(ctExercises.map((ex) => [ex.id, ex]));
   const ckMap = new Map(ckQuestions.map((q) => [q.id, q]));
+  const gkMap = new Map((gkMidterm.questions || []).map((q) => [q.id, q]));
 
   const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -26,37 +36,46 @@
   let ctProgress = loadJson(CT_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
+  let gkExamHistory = loadArray(GK_HISTORY_KEY);
 
-  // Danh sách tab bài tập đang mở: dạng "py:1", "ct:5"
+  // Danh sách tab bài tập đang mở: "py:1", "ct:5"
   let openTabs = loadOpenTabs();
-  // activeTab: "list" | "ct-list" | "ck-exam" | "exam" | "py:<id>" | "ct:<id>"
+  // activeTab: "list" | "ct-list" | "gk-midterm" | "ck-exam" | "exam" | "py:<id>" | "ct:<id>"
   let activeTab = "list";
-  let lastListTab = "list"; // Nhớ tab danh sách gần nhất để nút "Quay lại danh sách" mở đúng tab
+  let lastListTab = "list";
 
-  // Trạng thái phiên làm từng bài đơn lẻ: key = "py:1" | "ct:1"
   const sessionState = {};
 
-  // Bộ lọc riêng cho 2 tab danh sách
   const listFilters = {
     list: { status: "all", section: "all", search: "" },
     "ct-list": { status: "all", section: "all", search: "" },
   };
 
-  // Trạng thái cho 2 tab Kiểm tra ("ck-exam" và "exam")
+  // Trạng thái cho 2 tab Kiểm tra trắc nghiệm ("ck-exam" và "exam")
   const examModes = {
     "ck-exam": {
       timed24m: true,
       shuffleOrder: false,
-      active: null, // { mode, titleLabel, startedAt, limitSec, items: [{ key, ex }], answers: { [key]: optIdx } }
-      reviewId: null,
-      reviewFilter: "all",
-    },
-    exam: {
-      pool: "all220", // all220 | py120 | ct100 | part1 | part2 | todo
       active: null,
       reviewId: null,
       reviewFilter: "all",
     },
+    exam: {
+      pool: "all220",
+      active: null,
+      reviewId: null,
+      reviewFilter: "all",
+    },
+  };
+
+  // Trạng thái riêng cho Tab Đề GK UET Tiếng Việt (100 điểm: Trắc nghiệm + Tự luận)
+  const midtermState = {
+    timed60m: true,
+    view: "lobby", // "lobby" | "paper"
+    paperShowAnswers: false,
+    active: null, // { startedAt, limitSec, mcqAnswers: { [id]: idx }, essays: { [id]: text } }
+    reviewId: null,
+    sectionFilter: "all", // "all" | "1" | "2" | "3"
   };
 
   let examTimerId = null;
@@ -78,9 +97,11 @@
   const listViewEl = document.getElementById("listView");
   const exerciseViewEl = document.getElementById("exerciseView");
   const examViewEl = document.getElementById("examView");
+  const midtermViewEl = document.getElementById("midtermView");
   const exerciseListEl = document.getElementById("exerciseList");
   const exerciseWorkspaceEl = document.getElementById("exerciseWorkspace");
   const examWorkspaceEl = document.getElementById("examWorkspace");
+  const midtermWorkspaceEl = document.getElementById("midtermWorkspace");
   const listMetaEl = document.getElementById("listMeta");
   const searchInputEl = document.getElementById("searchInput");
   const sectionSelectEl = document.getElementById("sectionSelect");
@@ -102,6 +123,14 @@
     return Array.isArray(val) ? val : [];
   }
 
+  function notifySync() {
+    if (syncChannel) {
+      try {
+        syncChannel.postMessage({ type: "SYNC_STORAGE" });
+      } catch (_) {}
+    }
+  }
+
   function saveBankProgress(bank) {
     try {
       if (bank === "ct") {
@@ -109,9 +138,7 @@
       } else {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(pyProgress));
       }
-      if (syncChannel) {
-        syncChannel.postMessage({ type: "SYNC_STORAGE" });
-      }
+      notifySync();
     } catch (_) {}
   }
 
@@ -119,16 +146,23 @@
     try {
       if (mode === "ck-exam") {
         localStorage.setItem(CK_HISTORY_KEY, JSON.stringify(ckExamHistory));
+      } else if (mode === "gk-midterm") {
+        localStorage.setItem(GK_HISTORY_KEY, JSON.stringify(gkExamHistory));
       } else {
         localStorage.setItem(
           EXAM_HISTORY_KEY,
           JSON.stringify(randomExamHistory)
         );
       }
-      if (syncChannel) {
-        syncChannel.postMessage({ type: "SYNC_STORAGE" });
-      }
+      notifySync();
     } catch (_) {}
+  }
+
+  function parseExerciseTabKey(tabKey) {
+    if (typeof tabKey !== "string") return null;
+    const m = /^(py|ct):(\d+)$/.exec(tabKey);
+    if (!m) return null;
+    return { bank: m[1], id: Number(m[2]) };
   }
 
   function isValidExerciseTabKey(tabKey) {
@@ -155,13 +189,6 @@
     try {
       sessionStorage.setItem(OPEN_TABS_KEY, JSON.stringify(openTabs));
     } catch (_) {}
-  }
-
-  function parseExerciseTabKey(tabKey) {
-    if (typeof tabKey !== "string") return null;
-    const m = /^(py|ct):(\d+)$/.exec(tabKey);
-    if (!m) return null;
-    return { bank: m[1], id: Number(m[2]) };
   }
 
   function getBankExercise(bank, id) {
@@ -192,8 +219,7 @@
       const itemProg = getItemProgress(bank, id);
       const ex = getBankExercise(bank, id);
       sessionState[key] = {
-        selectedIndex:
-          itemProg.completed && ex ? ex.correctIndex : null,
+        selectedIndex: itemProg.completed && ex ? ex.correctIndex : null,
         feedback: null,
         showAnswer: itemProg.completed,
       };
@@ -207,6 +233,11 @@
 
   function formatPrefix(bank, id) {
     return bank === "ct" ? `CT ${formatNum(id)}` : `Bài ${formatNum(id)}`;
+  }
+
+  function formatMarks(num) {
+    const rounded = Math.round(num * 10) / 10;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
   }
 
   function formatDuration(sec) {
@@ -253,6 +284,27 @@
       .replace(/'/g, "&#39;");
   }
 
+  function formatRichText(text) {
+    // Hỗ trợ hiển thị đẹp cả văn bản thường lẫn khối ```python ... ``` trong đáp án mẫu
+    const parts = String(text || "").split(/```python\n([\s\S]*?)```/g);
+    let html = "";
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 0) {
+        if (parts[i]) {
+          html += `<div class="answer-explanation">${escapeHtml(parts[i].trim())}</div>`;
+        }
+      } else {
+        html += `
+          <div class="code-block-wrap" style="margin: 10px 0;">
+            <div class="code-block-header"><span>Python 3 — Ví dụ minh họa</span></div>
+            <pre class="code-block"><code>${escapeHtml(parts[i].trim())}</code></pre>
+          </div>
+        `;
+      }
+    }
+    return html;
+  }
+
   function shuffleArray(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
@@ -271,7 +323,12 @@
     const ctParam = Number(params.get("ct"));
     const tabParam = params.get("tab");
 
-    if (tabParam === "ct-list" || tabParam === "ck-exam" || tabParam === "exam") {
+    if (
+      tabParam === "ct-list" ||
+      tabParam === "gk-midterm" ||
+      tabParam === "ck-exam" ||
+      tabParam === "exam"
+    ) {
       activeTab = tabParam;
       if (tabParam === "ct-list") lastListTab = "ct-list";
     } else if (ctParam && ctMap.has(ctParam)) {
@@ -313,6 +370,9 @@
     } else if (activeTab === "ct-list") {
       url.searchParams.set("tab", "ct-list");
       document.title = "100 Câu Tư Duy Tính Toán & Python UET";
+    } else if (activeTab === "gk-midterm") {
+      url.searchParams.set("tab", "gk-midterm");
+      document.title = "Đề Thi Giữa Kỳ Tư Duy Tính Toán UET (Tiếng Việt - 100 Điểm)";
     } else if (activeTab === "ck-exam") {
       url.searchParams.set("tab", "ck-exam");
       document.title = "Đề Kiểm Tra CK Tư Duy Tính Toán UET (20 Câu)";
@@ -367,6 +427,12 @@
     const pyStats = countBankStats("py");
     const ctStats = countBankStats("ct");
 
+    const gkBadge = midtermState.active
+      ? " (Đang thi)"
+      : gkExamHistory.length > 0
+      ? ` (${gkExamHistory.length})`
+      : "";
+
     const ckBadge = examModes["ck-exam"].active
       ? " (Đang thi)"
       : ckExamHistory.length > 0
@@ -387,6 +453,10 @@
       <button type="button" class="tab-item ${activeTab === "ct-list" ? "active" : ""}" data-tab="ct-list">
         <span>📘</span>
         <span class="tab-label">100 Câu CT UET (${ctStats.completed}/${ctStats.total})</span>
+      </button>
+      <button type="button" class="tab-item ${activeTab === "gk-midterm" ? "active" : ""}" data-tab="gk-midterm">
+        <span>📕</span>
+        <span class="tab-label">Đề GK UET - Tiếng Việt${gkBadge}</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "ck-exam" ? "active" : ""}" data-tab="ck-exam">
         <span>🎓</span>
@@ -455,7 +525,6 @@
   function renderListView(listTabName) {
     const isCt = listTabName === "ct-list";
     const bank = isCt ? "ct" : "py";
-    const list = getBankList(bank);
     const stats = countBankStats(bank);
     const f = listFilters[listTabName];
 
@@ -730,9 +799,13 @@
     `;
   }
 
-  // ==================== HỆ THỐNG ĐỀ KIỂM TRA (ĐỀ CK FILE 1 & THI NGẪU NHIÊN) ====================
+  // ==================== BỘ ĐỒNG HỒ DÙNG CHUNG CHO CÁC BÀI THI ====================
   function syncExamTimer() {
-    const anyActive = examModes["ck-exam"].active || examModes.exam.active;
+    const anyActive =
+      examModes["ck-exam"].active ||
+      examModes.exam.active ||
+      midtermState.active;
+
     if (!anyActive) {
       if (examTimerId !== null) {
         window.clearInterval(examTimerId);
@@ -744,42 +817,830 @@
     if (examTimerId !== null) return;
 
     examTimerId = window.setInterval(() => {
-      // Kiểm tra hết giờ tự động cho Đề CK có giới hạn 24 phút
+      // Hết giờ tự nộp Đề CK File 1
       const ckAct = examModes["ck-exam"].active;
       if (ckAct && ckAct.limitSec > 0) {
-        const elapsed = Math.floor((Date.now() - ckAct.startedAt) / 1000);
-        const remain = ckAct.limitSec - elapsed;
+        const remain =
+          ckAct.limitSec - Math.floor((Date.now() - ckAct.startedAt) / 1000);
         if (remain <= 0) {
           submitExamForMode("ck-exam", true);
           return;
         }
       }
 
-      if (activeTab !== "ck-exam" && activeTab !== "exam") return;
-      const curAct = examModes[activeTab].active;
-      if (!curAct) return;
+      // Hết giờ tự nộp Đề GK Tiếng Việt
+      const gkAct = midtermState.active;
+      if (gkAct && gkAct.limitSec > 0) {
+        const remain =
+          gkAct.limitSec - Math.floor((Date.now() - gkAct.startedAt) / 1000);
+        if (remain <= 0) {
+          submitMidtermExam(true);
+          return;
+        }
+      }
 
-      const timerEl = document.getElementById("examTimerText");
-      if (!timerEl) return;
-
-      const elapsed = Math.floor((Date.now() - curAct.startedAt) / 1000);
-      if (curAct.limitSec > 0) {
-        const remain = Math.max(0, curAct.limitSec - elapsed);
-        timerEl.textContent = `⏳ Còn lại: ${formatDuration(remain)}`;
-        timerEl.classList.toggle("urgent", remain <= 120);
-      } else {
-        timerEl.textContent = `⏱ ${formatDuration(elapsed)}`;
-        timerEl.classList.remove("urgent");
+      // Cập nhật hiển thị đồng hồ trên tab đang mở
+      if (activeTab === "gk-midterm" && midtermState.active) {
+        const timerEl = document.getElementById("midtermTimerText");
+        if (timerEl) {
+          const elapsed = Math.floor(
+            (Date.now() - midtermState.active.startedAt) / 1000
+          );
+          if (midtermState.active.limitSec > 0) {
+            const remain = Math.max(0, midtermState.active.limitSec - elapsed);
+            timerEl.textContent = `⏳ Còn lại: ${formatDuration(remain)}`;
+            timerEl.classList.toggle("urgent", remain <= 180);
+          } else {
+            timerEl.textContent = `⏱ ${formatDuration(elapsed)}`;
+            timerEl.classList.remove("urgent");
+          }
+        }
+      } else if (
+        (activeTab === "ck-exam" || activeTab === "exam") &&
+        examModes[activeTab].active
+      ) {
+        const curAct = examModes[activeTab].active;
+        const timerEl = document.getElementById("examTimerText");
+        if (timerEl) {
+          const elapsed = Math.floor((Date.now() - curAct.startedAt) / 1000);
+          if (curAct.limitSec > 0) {
+            const remain = Math.max(0, curAct.limitSec - elapsed);
+            timerEl.textContent = `⏳ Còn lại: ${formatDuration(remain)}`;
+            timerEl.classList.toggle("urgent", remain <= 120);
+          } else {
+            timerEl.textContent = `⏱ ${formatDuration(elapsed)}`;
+            timerEl.classList.remove("urgent");
+          }
+        }
       }
     }, 1000);
   }
 
+  // ==================== ĐỀ THI GIỮA KỲ TIẾNG VIỆT (100 ĐIỂM - 3 PHẦN) ====================
+  function countMidtermAnswered(act) {
+    let c = 0;
+    for (const q of gkMidterm.questions) {
+      if (q.type === "mcq") {
+        if (Object.prototype.hasOwnProperty.call(act.mcqAnswers, q.id)) c++;
+      } else {
+        const txt = (act.essays[q.id] || "").trim();
+        if (txt.length > 0) c++;
+      }
+    }
+    return c;
+  }
+
+  function evaluateEssayRubric(q, text) {
+    const clean = String(text || "").trim().toLowerCase();
+    if (clean.length < 10) {
+      return q.rubric.map(() => false);
+    }
+    return q.rubric.map((crit) => {
+      const kws = crit.keywords || [];
+      let hits = 0;
+      for (const kw of kws) {
+        if (clean.includes(String(kw).toLowerCase())) {
+          hits++;
+        }
+      }
+      const threshold = kws.length <= 2 ? 1 : 2;
+      return hits >= threshold;
+    });
+  }
+
+  function recalcMidtermRecordTotals(record) {
+    const secScores = { 1: 0, 2: 0, 3: 0 };
+    for (const item of record.items) {
+      const q = gkMap.get(item.id);
+      if (!q) continue;
+      let earned = 0;
+      if (q.type === "mcq") {
+        earned = item.selectedIndex === q.correctIndex ? q.marks : 0;
+      } else if (Array.isArray(item.achieved)) {
+        q.rubric.forEach((crit, idx) => {
+          if (item.achieved[idx]) earned += crit.points;
+        });
+      }
+      item.earned = Math.round(earned * 10) / 10;
+      secScores[q.sectionId] =
+        Math.round((secScores[q.sectionId] + item.earned) * 10) / 10;
+    }
+
+    const totalEarned =
+      Math.round((secScores[1] + secScores[2] + secScores[3]) * 10) / 10;
+    record.secScores = secScores;
+    record.totalEarned = totalEarned;
+    record.score10 = Math.round(totalEarned) / 10;
+  }
+
+  function startMidtermExam() {
+    midtermState.active = {
+      startedAt: Date.now(),
+      limitSec: midtermState.timed60m
+        ? gkMidterm.defaultDurationSec || 3600
+        : 0,
+      mcqAnswers: {},
+      essays: {},
+    };
+    midtermState.reviewId = null;
+    midtermState.view = "lobby";
+    syncExamTimer();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function submitMidtermExam(autoTimeout = false) {
+    const act = midtermState.active;
+    if (!act) return;
+
+    const totalQ = gkMidterm.questions.length;
+    const answered = countMidtermAnswered(act);
+    const missing = totalQ - answered;
+
+    if (!autoTimeout && missing > 0) {
+      const ok = window.confirm(
+        `Bạn còn ${missing}/${totalQ} câu chưa làm. Bạn có chắc muốn nộp bài và chấm điểm ngay không?`
+      );
+      if (!ok) return;
+    }
+
+    let durationSec = Math.max(
+      1,
+      Math.floor((Date.now() - act.startedAt) / 1000)
+    );
+    if (act.limitSec > 0 && durationSec > act.limitSec) {
+      durationSec = act.limitSec;
+    }
+
+    const items = gkMidterm.questions.map((q) => {
+      if (q.type === "mcq") {
+        const sel = Object.prototype.hasOwnProperty.call(act.mcqAnswers, q.id)
+          ? act.mcqAnswers[q.id]
+          : null;
+        return {
+          id: q.id,
+          type: "mcq",
+          selectedIndex: sel,
+          earned: sel === q.correctIndex ? q.marks : 0,
+        };
+      }
+      const essayText = act.essays[q.id] || "";
+      const achieved = evaluateEssayRubric(q, essayText);
+      return {
+        id: q.id,
+        type: "essay",
+        essayText,
+        achieved,
+        earned: 0,
+      };
+    });
+
+    const record = {
+      id: `gk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: Date.now(),
+      label: autoTimeout
+        ? "Đề GK Tiếng Việt (Hết giờ tự nộp)"
+        : act.limitSec > 0
+        ? "Đề GK Tiếng Việt (60 phút)"
+        : "Đề GK Tiếng Việt (Tự do)",
+      durationSec,
+      totalMarks: gkMidterm.totalMarks || 100,
+      items,
+      secScores: { 1: 0, 2: 0, 3: 0 },
+      totalEarned: 0,
+      score10: 0,
+    };
+
+    recalcMidtermRecordTotals(record);
+    gkExamHistory.unshift(record);
+    saveHistoryByMode("gk-midterm");
+
+    midtermState.active = null;
+    midtermState.reviewId = record.id;
+    midtermState.sectionFilter = "all";
+    activeTab = "gk-midterm";
+    syncExamTimer();
+    syncUrl(false);
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelMidtermExam() {
+    if (!midtermState.active) return;
+    const ok = window.confirm(
+      "Bạn có chắc muốn hủy lượt làm Đề Giữa Kỳ này? Bài đang viết sẽ không được lưu."
+    );
+    if (!ok) return;
+    midtermState.active = null;
+    syncExamTimer();
+    renderAll();
+  }
+
+  function renderMidtermPaperView() {
+    const canUnlockAnswers = gkExamHistory.length > 0;
+    const showAns = canUnlockAnswers && midtermState.paperShowAnswers;
+
+    const sectionsHtml = gkMidterm.sections
+      .map((sec) => {
+        const secQuestions = gkMidterm.questions.filter(
+          (q) => q.sectionId === sec.id
+        );
+        const qCards = secQuestions
+          .map((q) => {
+            let bodyHtml = "";
+            if (q.type === "mcq") {
+              const opts = q.options
+                .map((optText, idx) => {
+                  const isRight = showAns && idx === q.correctIndex;
+                  return `
+                    <div class="option-card ${isRight ? "correct-revealed" : ""}" style="cursor: default;">
+                      <span class="option-letter">${LETTERS[idx]}</span>
+                      <span class="option-text">${escapeHtml(optText)}${isRight ? "  ✓ (Đáp án đúng)" : ""}</span>
+                    </div>
+                  `;
+                })
+                .join("");
+              bodyHtml = `<div class="options-grid" style="margin-bottom: ${showAns ? "14px" : "0"};">${opts}</div>`;
+              if (showAns) {
+                bodyHtml += `
+                  <div class="answer-unlocked-box">
+                    <div class="answer-unlocked-title">💡 Giải thích chi tiết</div>
+                    <div class="answer-explanation">${escapeHtml(q.explanation)}</div>
+                  </div>
+                `;
+              }
+            } else if (showAns) {
+              bodyHtml = `
+                <div class="answer-unlocked-box">
+                  <div class="answer-unlocked-title">✅ Đáp án mẫu chuẩn Tiếng Việt (${q.marks} điểm)</div>
+                  ${formatRichText(q.modelAnswer)}
+                </div>
+              `;
+            } else {
+              bodyHtml = `
+                <div style="padding: 16px; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-muted); font-size: 13px;">
+                  [ Vùng trình bày tự luận — ${q.marks} điểm ]
+                </div>
+              `;
+            }
+
+            return `
+              <article class="exam-question-card">
+                <div class="exam-q-head">
+                  <div class="exercise-meta-tags" style="margin-bottom: 0;">
+                    <span class="exam-q-num">Câu ${q.id}</span>
+                    <span class="tag-section">${q.marks} điểm</span>
+                  </div>
+                </div>
+                <h4 style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">${escapeHtml(q.title)}</h4>
+                <p class="question-prompt">${escapeHtml(q.prompt)}</p>
+                <details class="en-source-details">
+                  <summary>🌐 Xem câu gốc tiếng Anh</summary>
+                  <div class="en-source-text">${escapeHtml(q.originalEn)}</div>
+                </details>
+                ${
+                  q.code
+                    ? `
+                  <div class="code-block-wrap">
+                    <div class="code-block-header"><span>Python 3</span><span>Câu ${q.id}</span></div>
+                    <pre class="code-block"><code>${escapeHtml(q.code)}</code></pre>
+                  </div>
+                `
+                    : ""
+                }
+                ${bodyHtml}
+              </article>
+            `;
+          })
+          .join("");
+
+        return `
+          <div class="midterm-section-banner">
+            <h3>${escapeHtml(sec.title)}</h3>
+            <p>${escapeHtml(sec.subtitle)}</p>
+          </div>
+          <div class="exam-questions-stack" style="margin-bottom: 18px;">
+            ${qCards}
+          </div>
+        `;
+      })
+      .join("");
+
+    midtermWorkspaceEl.innerHTML = `
+      <div class="workspace-topbar" style="border-radius: 12px; border: 1px solid var(--border); margin-bottom: 18px;">
+        <button type="button" class="btn-back-list" id="gkBackFromPaperBtn">
+          ← Quay lại trang chính Đề GK
+        </button>
+        <div class="history-actions">
+          ${
+            canUnlockAnswers
+              ? `
+                <button type="button" class="btn-toggle-answer" id="gkTogglePaperAnsBtn">
+                  ${showAns ? "Ẩn đáp án mẫu" : "👁️ Hiện đáp án & lời giải mẫu"}
+                </button>
+              `
+              : `<span style="font-size: 12.5px; color: var(--amber);">🔒 Hoàn thành 1 lần thi để mở khóa đáp án mẫu</span>`
+          }
+          <button type="button" class="btn-start-exam" id="gkStartBtn">
+            🚀 Bắt đầu làm bài (100 điểm)
+          </button>
+        </div>
+      </div>
+
+      <div class="exam-hero" style="margin-bottom: 18px;">
+        <h2 class="exam-hero-title">${escapeHtml(gkMidterm.title)}</h2>
+        <p class="exam-hero-desc">${escapeHtml(gkMidterm.institution)} — Bản dịch Tiếng Việt đầy đủ cả 3 phần (20 câu • 100 điểm).</p>
+      </div>
+
+      ${sectionsHtml}
+    `;
+  }
+
+  function renderMidtermLobby() {
+    const count = gkExamHistory.length;
+    let avg100 = 0;
+    let best100 = 0;
+    if (count > 0) {
+      let sum = 0;
+      for (const r of gkExamHistory) {
+        sum += r.totalEarned;
+        if (r.totalEarned > best100) best100 = r.totalEarned;
+      }
+      avg100 = Math.round((sum / count) * 10) / 10;
+    }
+
+    const secRowsHtml = gkMidterm.sections
+      .map(
+        (s) => `
+        <div class="midterm-sec-row">
+          <div>
+            <strong>${escapeHtml(s.title)}</strong>
+            <div style="font-size: 12.5px; color: var(--text-muted);">${escapeHtml(s.subtitle)}</div>
+          </div>
+          <span class="exercise-num">${s.totalMarks} điểm</span>
+        </div>
+      `
+      )
+      .join("");
+
+    const instHtml = gkMidterm.instructions
+      .map((line) => `<li>${escapeHtml(line)}</li>`)
+      .join("");
+
+    const historyHtml =
+      count === 0
+        ? `
+          <div class="empty-state">
+            Chưa có lượt làm Đề GK nào. Bấm <strong>"Bắt đầu làm Đề GK (100 điểm)"</strong> ở trên để luyện thi ngay!
+          </div>
+        `
+        : gkExamHistory
+            .map((rec, idx) => {
+              const tier = getScoreTier(rec.score10);
+              const attemptNo = count - idx;
+              const s1 = formatMarks(rec.secScores ? rec.secScores[1] : 0);
+              const s2 = formatMarks(rec.secScores ? rec.secScores[2] : 0);
+              const s3 = formatMarks(rec.secScores ? rec.secScores[3] : 0);
+              return `
+                <div class="history-item">
+                  <div class="history-left">
+                    <div class="score-badge ${tier}">${formatMarks(rec.totalEarned)}/100</div>
+                    <div>
+                      <div class="history-info-title">
+                        Lần #${attemptNo} — Tổng: ${formatMarks(rec.totalEarned)}/100 điểm (${rec.score10.toFixed(1)}/10 • ${getScoreLabel(rec.score10)})
+                      </div>
+                      <div class="history-info-meta">
+                        Phần 1: ${s1}/30đ • Phần 2: ${s2}/30đ • Phần 3: ${s3}/40đ • ${formatDateTime(rec.timestamp)} (${formatDuration(rec.durationSec)})
+                      </div>
+                    </div>
+                  </div>
+                  <div class="history-actions">
+                    <button type="button" class="btn-nav" data-gk-review="${rec.id}">
+                      👁️ Xem &amp; Đối chiếu Rubric
+                    </button>
+                    <button type="button" class="btn-ghost-danger" data-gk-delete="${rec.id}" title="Xóa lần thi này">
+                      Xóa
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
+    midtermWorkspaceEl.innerHTML = `
+      <div class="exam-hero">
+        <div class="exam-hero-header" style="margin-bottom: 12px;">
+          <div>
+            <h2 class="exam-hero-title">📕 ${escapeHtml(gkMidterm.title)}</h2>
+            <p class="exam-hero-desc">${escapeHtml(gkMidterm.institution)} — Bản dịch Tiếng Việt chuẩn học thuật (kèm nguyên bản tiếng Anh đối chiếu).</p>
+          </div>
+        </div>
+
+        <div class="midterm-breakdown-box">
+          <div class="midterm-meta-strip">
+            <div class="midterm-meta-cell"><span>Tổng điểm</span><strong>100 điểm</strong></div>
+            <div class="midterm-meta-cell"><span>Cấu trúc</span><strong>3 Phần</strong></div>
+            <div class="midterm-meta-cell"><span>Số câu hỏi</span><strong>20 Câu</strong></div>
+            <div class="midterm-meta-cell"><span>Thời lượng chuẩn</span><strong>60 Phút</strong></div>
+          </div>
+          ${secRowsHtml}
+        </div>
+
+        <ol class="midterm-instructions">
+          ${instHtml}
+        </ol>
+
+        <div class="exam-controls-row">
+          <label class="open-mode-toggle">
+            <input type="checkbox" id="gkTimedCheckbox" ${midtermState.timed60m ? "checked" : ""} />
+            <span>Giới hạn thời gian 60 phút</span>
+          </label>
+          <button type="button" class="btn-start-exam" id="gkStartBtn">
+            🚀 Bắt đầu làm Đề GK (100 điểm)
+          </button>
+          <button type="button" class="btn-nav" id="gkOpenPaperBtn">
+            📄 Xem trọn bộ Đề dịch Tiếng Việt
+          </button>
+        </div>
+      </div>
+
+      <div class="exam-summary-grid">
+        <div class="exam-stat-card">
+          <div class="exam-stat-label">Số lượt nộp Đề GK</div>
+          <div class="exam-stat-value">${count}</div>
+        </div>
+        <div class="exam-stat-card">
+          <div class="exam-stat-label">Điểm trung bình</div>
+          <div class="exam-stat-value">${count > 0 ? formatMarks(avg100) + " / 100" : "—"}</div>
+        </div>
+        <div class="exam-stat-card">
+          <div class="exam-stat-label">Điểm cao nhất</div>
+          <div class="exam-stat-value ${best100 >= 80 ? "good" : ""}">${count > 0 ? formatMarks(best100) + " / 100" : "—"}</div>
+        </div>
+      </div>
+
+      <div class="history-card">
+        <div class="history-header">
+          <h3 class="history-title">📊 Lịch sử làm Đề Giữa Kỳ (${count})</h3>
+          ${
+            count > 0
+              ? `<button type="button" class="btn-ghost-danger" id="gkClearHistoryBtn">Xóa lịch sử Đề GK</button>`
+              : ""
+          }
+        </div>
+        <div class="history-list">
+          ${historyHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderActiveMidtermExam() {
+    const act = midtermState.active;
+    const totalQ = gkMidterm.questions.length;
+    const answered = countMidtermAnswered(act);
+    const elapsed = Math.floor((Date.now() - act.startedAt) / 1000);
+
+    let timerText = `⏱ ${formatDuration(elapsed)}`;
+    let isUrgent = false;
+    if (act.limitSec > 0) {
+      const remain = Math.max(0, act.limitSec - elapsed);
+      timerText = `⏳ Còn lại: ${formatDuration(remain)}`;
+      isUrgent = remain <= 180;
+    }
+
+    const navPillsHtml = gkMidterm.questions
+      .map((q, idx) => {
+        const isAns =
+          q.type === "mcq"
+            ? Object.prototype.hasOwnProperty.call(act.mcqAnswers, q.id)
+            : (act.essays[q.id] || "").trim().length > 0;
+        return `
+          <button type="button" class="qnav-pill ${isAns ? "answered" : ""}" data-gk-jump="${idx}" data-gk-navid="${q.id}" title="Câu ${q.id} (${q.marks} điểm)">
+            ${q.id}
+          </button>
+        `;
+      })
+      .join("");
+
+    const sectionsContentHtml = gkMidterm.sections
+      .map((sec) => {
+        const qs = gkMidterm.questions.filter((q) => q.sectionId === sec.id);
+        const cardsHtml = qs
+          .map((q) => {
+            const idx = q.id - 1;
+            let answerInputHtml = "";
+            if (q.type === "mcq") {
+              const sel = Object.prototype.hasOwnProperty.call(
+                act.mcqAnswers,
+                q.id
+              )
+                ? act.mcqAnswers[q.id]
+                : null;
+              const optsHtml = q.options
+                .map(
+                  (optText, optIdx) => `
+                  <button type="button" class="option-card ${sel === optIdx ? "selected" : ""}" data-gk-mcq="${q.id}" data-gk-opt="${optIdx}">
+                    <span class="option-letter">${LETTERS[optIdx]}</span>
+                    <span class="option-text">${escapeHtml(optText)}</span>
+                  </button>
+                `
+                )
+                .join("");
+              answerInputHtml = `<div class="options-grid" style="margin-bottom: 0;">${optsHtml}</div>`;
+            } else {
+              const val = act.essays[q.id] || "";
+              const rows = q.marks >= 10 ? 8 : 5;
+              answerInputHtml = `
+                <div>
+                  <textarea
+                    class="essay-textarea"
+                    rows="${rows}"
+                    data-gk-essay="${q.id}"
+                    placeholder="Nhập câu trả lời tự luận của bạn bằng tiếng Việt tại đây..."
+                  >${escapeHtml(val)}</textarea>
+                  <div class="essay-hint-bar">
+                    <span>Chấm tự động theo các ý chính (Rubric) + đối chiếu đáp án mẫu sau khi nộp</span>
+                    <span data-gk-charcount="${q.id}">${val.trim().length} ký tự</span>
+                  </div>
+                </div>
+              `;
+            }
+
+            return `
+              <article class="exam-question-card" id="gk-q-${idx}">
+                <div class="exam-q-head">
+                  <div class="exercise-meta-tags" style="margin-bottom: 0;">
+                    <span class="exam-q-num">Câu ${q.id} / ${totalQ}</span>
+                    <span class="tag-section">${q.marks} điểm</span>
+                    <span class="exercise-num">${q.type === "mcq" ? "Trắc nghiệm" : q.marks >= 10 ? "Tự luận chi tiết" : "Tự luận ngắn"}</span>
+                  </div>
+                </div>
+                <h4 style="font-size: 16.5px; font-weight: 700; margin-bottom: 8px;">${escapeHtml(q.title)}</h4>
+                <p class="question-prompt">${escapeHtml(q.prompt)}</p>
+                <details class="en-source-details">
+                  <summary>🌐 Xem nguyên bản tiếng Anh</summary>
+                  <div class="en-source-text">${escapeHtml(q.originalEn)}</div>
+                </details>
+                ${
+                  q.code
+                    ? `
+                  <div class="code-block-wrap">
+                    <div class="code-block-header"><span>Python 3</span><span>Câu ${q.id}</span></div>
+                    <pre class="code-block"><code>${escapeHtml(q.code)}</code></pre>
+                  </div>
+                `
+                    : ""
+                }
+                ${answerInputHtml}
+              </article>
+            `;
+          })
+          .join("");
+
+        return `
+          <div class="midterm-section-banner">
+            <h3>${escapeHtml(sec.title)}</h3>
+            <p>${escapeHtml(sec.subtitle)}</p>
+          </div>
+          <div class="exam-questions-stack" style="margin-bottom: 18px;">
+            ${cardsHtml}
+          </div>
+        `;
+      })
+      .join("");
+
+    midtermWorkspaceEl.innerHTML = `
+      <div class="exam-sticky-bar">
+        <div class="exam-sticky-top">
+          <div class="exam-live-meta">
+            <strong>Đề GK Tư Duy Tính Toán (100 điểm)</strong>
+            <span>Đã làm: <strong id="gkAnsweredCount">${answered}/${totalQ}</strong></span>
+            <span class="exam-timer ${isUrgent ? "urgent" : ""}" id="midtermTimerText">${timerText}</span>
+          </div>
+          <div class="history-actions">
+            <button type="button" class="btn-ghost-danger" id="gkCancelBtn">Hủy bài</button>
+            <button type="button" class="btn-submit" id="gkSubmitBtn">Nộp bài &amp; Chấm điểm (100đ)</button>
+          </div>
+        </div>
+        <div class="exam-qnav" aria-label="Điều hướng nhanh 20 câu hỏi">
+          ${navPillsHtml}
+        </div>
+      </div>
+
+      ${sectionsContentHtml}
+
+      <div class="exam-submit-footer">
+        <span style="font-size: 14px; color: var(--text-secondary);">
+          Hoàn tất cả 3 phần và bấm nộp bài để chấm điểm trên thang 100 &amp; mở khóa toàn bộ đáp án mẫu.
+        </span>
+        <button type="button" class="btn-submit" id="gkSubmitBtnBottom">
+          Nộp bài &amp; Chấm điểm (100đ)
+        </button>
+      </div>
+    `;
+  }
+
+  function renderMidtermReview(record) {
+    const tier = getScoreTier(record.score10);
+    const s1 = formatMarks(record.secScores ? record.secScores[1] : 0);
+    const s2 = formatMarks(record.secScores ? record.secScores[2] : 0);
+    const s3 = formatMarks(record.secScores ? record.secScores[3] : 0);
+
+    const visibleItems = record.items.filter((item) => {
+      const q = gkMap.get(item.id);
+      if (!q) return false;
+      if (midtermState.sectionFilter === "all") return true;
+      return String(q.sectionId) === midtermState.sectionFilter;
+    });
+
+    const cardsHtml = visibleItems
+      .map((item) => {
+        const q = gkMap.get(item.id);
+        if (!q) return "";
+        const isFull = Math.abs(item.earned - q.marks) < 1e-6;
+
+        let detailHtml = "";
+        if (q.type === "mcq") {
+          const isCorrect = item.selectedIndex === q.correctIndex;
+          const optsHtml = q.options
+            .map((optText, optIdx) => {
+              const isRight = optIdx === q.correctIndex;
+              const isUserWrong = optIdx === item.selectedIndex && !isCorrect;
+              const cls = [
+                "option-card",
+                isRight ? "correct-revealed" : "",
+                isUserWrong ? "wrong-attempt" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              return `
+                <div class="${cls}" style="cursor: default;">
+                  <span class="option-letter">${LETTERS[optIdx]}</span>
+                  <span class="option-text">${escapeHtml(optText)}${
+                    isRight ? "  ✓ (Đáp án đúng)" : ""
+                  }${isUserWrong ? "  ✕ (Bạn đã chọn)" : ""}</span>
+                </div>
+              `;
+            })
+            .join("");
+
+          detailHtml = `
+            <div class="options-grid" style="margin-bottom: 14px;">
+              ${optsHtml}
+            </div>
+            <div class="answer-unlocked-box">
+              <div class="answer-unlocked-title">💡 Giải thích chi tiết</div>
+              <div class="answer-explanation">${escapeHtml(q.explanation)}</div>
+            </div>
+          `;
+        } else {
+          const userTxt = (item.essayText || "").trim();
+          const rubricRows = q.rubric
+            .map((crit, cIdx) => {
+              const checked = item.achieved && item.achieved[cIdx];
+              return `
+                <label class="rubric-item">
+                  <input
+                    type="checkbox"
+                    data-gk-rubric-qid="${q.id}"
+                    data-gk-rubric-cidx="${cIdx}"
+                    ${checked ? "checked" : ""}
+                  />
+                  <span>${escapeHtml(crit.label)}</span>
+                  <span class="rubric-pts">+${formatMarks(crit.points)}đ</span>
+                </label>
+              `;
+            })
+            .join("");
+
+          detailHtml = `
+            <div style="margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+              Bài làm của bạn:
+            </div>
+            <div class="user-essay-box">${
+              userTxt
+                ? escapeHtml(userTxt)
+                : '<span style="color: var(--text-muted); font-style: italic;">(Chưa nhập câu trả lời)</span>'
+            }</div>
+
+            <div class="rubric-box">
+              <div class="rubric-box-title">
+                ☑️ Biểu điểm chi tiết (Rubric) — Có thể tích/bỏ tích đối chiếu thực tế với đáp án mẫu:
+              </div>
+              ${rubricRows}
+            </div>
+
+            <div class="answer-unlocked-box">
+              <div class="answer-unlocked-title">✅ Đáp án mẫu chuẩn Tiếng Việt (${q.marks} điểm)</div>
+              ${formatRichText(q.modelAnswer)}
+            </div>
+          `;
+        }
+
+        return `
+          <article class="exam-question-card ${isFull ? "review-correct" : item.earned > 0 ? "" : "review-wrong"}">
+            <div class="exam-q-head">
+              <div class="exercise-meta-tags" style="margin-bottom: 0;">
+                <span class="exam-q-num">Câu ${q.id} (Phần ${q.sectionId})</span>
+                <span class="exercise-num">${q.type === "mcq" ? "Trắc nghiệm" : "Tự luận"}</span>
+              </div>
+              <span class="review-status-pill ${item.earned > 0 ? "ok" : "bad"}">
+                Đạt: ${formatMarks(item.earned)} / ${q.marks} điểm
+              </span>
+            </div>
+            <h4 style="font-size: 16.5px; font-weight: 700; margin-bottom: 8px;">${escapeHtml(q.title)}</h4>
+            <p class="question-prompt">${escapeHtml(q.prompt)}</p>
+            <details class="en-source-details">
+              <summary>🌐 Xem nguyên bản tiếng Anh</summary>
+              <div class="en-source-text">${escapeHtml(q.originalEn)}</div>
+            </details>
+            ${
+              q.code
+                ? `
+              <div class="code-block-wrap">
+                <div class="code-block-header"><span>Python 3</span><span>Câu ${q.id}</span></div>
+                <pre class="code-block"><code>${escapeHtml(q.code)}</code></pre>
+              </div>
+            `
+                : ""
+            }
+            ${detailHtml}
+          </article>
+        `;
+      })
+      .join("");
+
+    midtermWorkspaceEl.innerHTML = `
+      <div class="exam-result-banner">
+        <div>
+          <div class="exercise-meta-tags" style="margin-bottom: 8px;">
+            <span class="tag-section">${escapeHtml(record.label)}</span>
+            <span class="tag-submissions">${formatDateTime(record.timestamp)}</span>
+            <span class="tag-submissions">⏱ ${formatDuration(record.durationSec)}</span>
+          </div>
+          <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 4px;">
+            Kết quả Đề Giữa Kỳ: ${formatMarks(record.totalEarned)} / 100 điểm (${getScoreLabel(record.score10)})
+          </h2>
+          <p style="font-size: 14px; color: var(--text-secondary);">
+            Phần 1 (Trắc nghiệm): <strong>${s1}/30đ</strong> • Phần 2 (Tự luận ngắn): <strong>${s2}/30đ</strong> • Phần 3 (Tự luận dài): <strong>${s3}/40đ</strong>
+          </p>
+        </div>
+        <div style="text-align: right;">
+          <div class="exam-result-score-big ${tier}">
+            ${formatMarks(record.totalEarned)}<span style="font-size: 18px; color: var(--text-muted);">/100</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar" style="justify-content: space-between;">
+        <div class="filter-group" role="tablist">
+          <button type="button" class="filter-chip ${midtermState.sectionFilter === "all" ? "active" : ""}" data-gk-secfilter="all">Tất cả (20)</button>
+          <button type="button" class="filter-chip ${midtermState.sectionFilter === "1" ? "active" : ""}" data-gk-secfilter="1">Phần 1: Trắc nghiệm (${s1}/30)</button>
+          <button type="button" class="filter-chip ${midtermState.sectionFilter === "2" ? "active" : ""}" data-gk-secfilter="2">Phần 2: Tự luận ngắn (${s2}/30)</button>
+          <button type="button" class="filter-chip ${midtermState.sectionFilter === "3" ? "active" : ""}" data-gk-secfilter="3">Phần 3: Tự luận dài (${s3}/40)</button>
+        </div>
+        <div class="history-actions">
+          <button type="button" class="btn-back-list" id="gkBackToLobbyBtn">← Về lịch sử Đề GK</button>
+          <button type="button" class="btn-start-exam" id="gkStartAgainBtn">🔄 Làm lại Đề GK</button>
+        </div>
+      </div>
+
+      <div class="exam-questions-stack">
+        ${cardsHtml}
+      </div>
+    `;
+  }
+
+  function renderMidtermView() {
+    if (midtermState.active) {
+      renderActiveMidtermExam();
+      return;
+    }
+
+    if (midtermState.reviewId) {
+      const rec = gkExamHistory.find((r) => r.id === midtermState.reviewId);
+      if (rec) {
+        renderMidtermReview(rec);
+        return;
+      }
+      midtermState.reviewId = null;
+    }
+
+    if (midtermState.view === "paper") {
+      renderMidtermPaperView();
+      return;
+    }
+
+    renderMidtermLobby();
+  }
+
+  // ==================== ĐỀ CK FILE 1 & THI NGẪU NHIÊN 20 CÂU ====================
   function getHistoryList(mode) {
     return mode === "ck-exam" ? ckExamHistory : randomExamHistory;
   }
 
   function resolveSnapshotQuestion(snap) {
-    // Tương thích ngược với các bản ghi lịch sử cũ chỉ có exerciseId
     if (snap.source === "ck") {
       return { prefix: `Câu CK ${formatNum(snap.id)}`, ex: ckMap.get(snap.id) };
     }
@@ -1416,11 +2277,15 @@
     listViewEl.classList.add("hidden");
     exerciseViewEl.classList.add("hidden");
     examViewEl.classList.add("hidden");
+    midtermViewEl.classList.add("hidden");
 
     if (activeTab === "list" || activeTab === "ct-list") {
       lastListTab = activeTab;
       listViewEl.classList.remove("hidden");
       renderListView(activeTab);
+    } else if (activeTab === "gk-midterm") {
+      midtermViewEl.classList.remove("hidden");
+      renderMidtermView();
     } else if (activeTab === "ck-exam" || activeTab === "exam") {
       examViewEl.classList.remove("hidden");
       renderExamView(activeTab);
@@ -1586,7 +2451,186 @@
     }
   });
 
-  // Sự kiện cho cả 2 tab Kiểm tra ("ck-exam" & "exam")
+  // Sự kiện cho Tab Đề GK Tiếng Việt ("gk-midterm")
+  midtermWorkspaceEl.addEventListener("change", (e) => {
+    if (activeTab !== "gk-midterm") return;
+    if (e.target.id === "gkTimedCheckbox") {
+      midtermState.timed60m = e.target.checked;
+      return;
+    }
+
+    // Tự đối chiếu điều chỉnh Rubric ở màn hình xem kết quả
+    if (e.target.hasAttribute("data-gk-rubric-qid") && midtermState.reviewId) {
+      const qId = Number(e.target.getAttribute("data-gk-rubric-qid"));
+      const cIdx = Number(e.target.getAttribute("data-gk-rubric-cidx"));
+      const rec = gkExamHistory.find((r) => r.id === midtermState.reviewId);
+      if (!rec) return;
+      const item = rec.items.find((it) => it.id === qId);
+      if (!item || !Array.isArray(item.achieved)) return;
+
+      item.achieved[cIdx] = e.target.checked;
+      recalcMidtermRecordTotals(rec);
+      saveHistoryByMode("gk-midterm");
+      renderMidtermReview(rec);
+    }
+  });
+
+  midtermWorkspaceEl.addEventListener("input", (e) => {
+    if (activeTab !== "gk-midterm" || !midtermState.active) return;
+    if (e.target.hasAttribute("data-gk-essay")) {
+      const qId = Number(e.target.getAttribute("data-gk-essay"));
+      const val = e.target.value;
+      midtermState.active.essays[qId] = val;
+
+      const charEl = midtermWorkspaceEl.querySelector(
+        `[data-gk-charcount="${qId}"]`
+      );
+      if (charEl) charEl.textContent = `${val.trim().length} ký tự`;
+
+      const navPill = midtermWorkspaceEl.querySelector(
+        `[data-gk-navid="${qId}"]`
+      );
+      if (navPill) {
+        navPill.classList.toggle("answered", val.trim().length > 0);
+      }
+
+      const countEl = document.getElementById("gkAnsweredCount");
+      if (countEl) {
+        countEl.textContent = `${countMidtermAnswered(midtermState.active)}/${gkMidterm.questions.length}`;
+      }
+    }
+  });
+
+  midtermWorkspaceEl.addEventListener("click", (e) => {
+    if (activeTab !== "gk-midterm") return;
+
+    if (
+      e.target.closest("#gkStartBtn") ||
+      e.target.closest("#gkStartAgainBtn")
+    ) {
+      startMidtermExam();
+      return;
+    }
+
+    if (e.target.closest("#gkOpenPaperBtn")) {
+      midtermState.view = "paper";
+      renderMidtermView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (e.target.closest("#gkBackFromPaperBtn")) {
+      midtermState.view = "lobby";
+      renderMidtermView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (e.target.closest("#gkTogglePaperAnsBtn")) {
+      if (gkExamHistory.length > 0) {
+        midtermState.paperShowAnswers = !midtermState.paperShowAnswers;
+        renderMidtermView();
+      }
+      return;
+    }
+
+    if (
+      e.target.closest("#gkSubmitBtn") ||
+      e.target.closest("#gkSubmitBtnBottom")
+    ) {
+      submitMidtermExam(false);
+      return;
+    }
+
+    if (e.target.closest("#gkCancelBtn")) {
+      cancelMidtermExam();
+      return;
+    }
+
+    if (e.target.closest("#gkBackToLobbyBtn")) {
+      midtermState.reviewId = null;
+      midtermState.view = "lobby";
+      renderMidtermView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (e.target.closest("#gkClearHistoryBtn")) {
+      const ok = window.confirm(
+        "Bạn có chắc muốn xóa toàn bộ lịch sử làm Đề Giữa Kỳ?"
+      );
+      if (!ok) return;
+      gkExamHistory = [];
+      midtermState.reviewId = null;
+      saveHistoryByMode("gk-midterm");
+      renderAll();
+      return;
+    }
+
+    const revBtn = e.target.closest("[data-gk-review]");
+    if (revBtn) {
+      midtermState.reviewId = revBtn.getAttribute("data-gk-review");
+      midtermState.sectionFilter = "all";
+      renderMidtermView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const delBtn = e.target.closest("[data-gk-delete]");
+    if (delBtn) {
+      const targetId = delBtn.getAttribute("data-gk-delete");
+      gkExamHistory = gkExamHistory.filter((r) => r.id !== targetId);
+      if (midtermState.reviewId === targetId) midtermState.reviewId = null;
+      saveHistoryByMode("gk-midterm");
+      renderAll();
+      return;
+    }
+
+    const secBtn = e.target.closest("[data-gk-secfilter]");
+    if (secBtn) {
+      midtermState.sectionFilter =
+        secBtn.getAttribute("data-gk-secfilter") || "all";
+      renderMidtermView();
+      return;
+    }
+
+    const jumpBtn = e.target.closest("[data-gk-jump]");
+    if (jumpBtn) {
+      const idx = jumpBtn.getAttribute("data-gk-jump");
+      const targetEl = document.getElementById(`gk-q-${idx}`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
+
+    const mcqBtn = e.target.closest("[data-gk-mcq]");
+    if (mcqBtn && midtermState.active) {
+      const qId = Number(mcqBtn.getAttribute("data-gk-mcq"));
+      const optIdx = Number(mcqBtn.getAttribute("data-gk-opt"));
+      midtermState.active.mcqAnswers[qId] = optIdx;
+
+      const card = mcqBtn.closest(".exam-question-card");
+      if (card) {
+        card
+          .querySelectorAll("[data-gk-mcq]")
+          .forEach((b) => b.classList.remove("selected"));
+        mcqBtn.classList.add("selected");
+      }
+
+      const navPill = midtermWorkspaceEl.querySelector(
+        `[data-gk-navid="${qId}"]`
+      );
+      if (navPill) navPill.classList.add("answered");
+
+      const countEl = document.getElementById("gkAnsweredCount");
+      if (countEl) {
+        countEl.textContent = `${countMidtermAnswered(midtermState.active)}/${gkMidterm.questions.length}`;
+      }
+    }
+  });
+
+  // Sự kiện cho 2 tab Kiểm tra ("ck-exam" & "exam")
   examWorkspaceEl.addEventListener("change", (e) => {
     if (activeTab !== "ck-exam" && activeTab !== "exam") return;
     if (e.target.id === "examPoolSelect") {
@@ -1603,7 +2647,10 @@
     const mode = activeTab;
     const st = examModes[mode];
 
-    if (e.target.closest("#startExamBtn") || e.target.closest("#startExamAgainBtn")) {
+    if (
+      e.target.closest("#startExamBtn") ||
+      e.target.closest("#startExamAgainBtn")
+    ) {
       if (mode === "ck-exam") {
         startCkExam();
       } else {
@@ -1612,7 +2659,10 @@
       return;
     }
 
-    if (e.target.closest("#submitExamBtn") || e.target.closest("#submitExamBtnBottom")) {
+    if (
+      e.target.closest("#submitExamBtn") ||
+      e.target.closest("#submitExamBtnBottom")
+    ) {
       submitExamForMode(mode, false);
       return;
     }
@@ -1630,7 +2680,9 @@
     }
 
     if (e.target.closest("#clearHistoryBtn")) {
-      const ok = window.confirm("Bạn có chắc muốn xóa toàn bộ lịch sử của mục kiểm tra này?");
+      const ok = window.confirm(
+        "Bạn có chắc muốn xóa toàn bộ lịch sử của mục kiểm tra này?"
+      );
       if (!ok) return;
       if (mode === "ck-exam") {
         ckExamHistory = [];
@@ -1751,7 +2803,6 @@
     }
   });
 
-  // Tìm kiếm & Bộ lọc cho tab danh sách hiện tại
   searchInputEl.addEventListener("input", (e) => {
     if (activeTab !== "list" && activeTab !== "ct-list") return;
     listFilters[activeTab].search = e.target.value;
@@ -1817,6 +2868,7 @@
     ctProgress = loadJson(CT_STORAGE_KEY, {});
     randomExamHistory = loadArray(EXAM_HISTORY_KEY);
     ckExamHistory = loadArray(CK_HISTORY_KEY);
+    gkExamHistory = loadArray(GK_HISTORY_KEY);
     renderAll();
   }
 

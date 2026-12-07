@@ -28,9 +28,22 @@
       bannerTheme: "theme-coding-2",
       problems: window.CODING2_PROBLEMS || [],
     },
+    "coding-3": {
+      key: "coding-3",
+      lessonNum: 3,
+      lessonBadge: "Bài 03",
+      lessonTitle: "Xâu Ký Tự",
+      lessonDesc:
+        "40 bài tập xử lý ký tự, đếm tần suất, chuẩn hóa tên/email, xâu con, ghép xâu và số nguyên lớn chia hết.",
+      topicsTag: "Xâu • Chuẩn hóa • BigInt",
+      heading: "Bài 3: Xâu Ký Tự",
+      shortLabel: "Bài 3 (Xâu Ký Tự)",
+      bannerTheme: "theme-coding-3",
+      problems: window.CODING3_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -306,7 +319,7 @@
       codingListDescEl.innerHTML = `Bấm vào bài tập <strong>${escapeHtml(cfg.shortLabel)}</strong> để mở trình viết code &amp; chấm tự động theo bộ Test Cases. Nộp chưa đúng (WA / RE / CE / TLE) <strong>không tính</strong> lượt nộp. Vượt qua đủ test cases mới đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.`;
     }
     if (resetCodingBtnEl) {
-      resetCodingBtnEl.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span><span>Đặt lại ${cfg.key === "coding-2" ? "Bài 2" : "Bài 1"}</span>`;
+      resetCodingBtnEl.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span><span>Đặt lại Bài ${cfg.lessonNum}</span>`;
     }
 
     let doneCount = 0;
@@ -725,7 +738,7 @@
   function formatRichProblemProse(rawText) {
     const escaped = escapeHtml(rawText || "");
     return escaped.replace(
-      /([A-Z]\[\]|[A-Z]\[i\]\[j\]|[A-Z]\[i\]|\bO\([NMLK0-9\s*+^log]+\)|\b[NMK]\b)/g,
+      /(?<![\p{L}\p{N}_])([A-Z]\[\]|[A-Z]\[i\]\[j\]|[A-Z]\[i\]|O\([NMLK0-9\s*+^log]+\)|[NMKST])(?![\p{L}\p{N}_])/gu,
       '<code class="prob-inline-code">$1</code>'
     );
   }
@@ -937,7 +950,7 @@
       .replace(/[^a-z0-9_]+/g, "_")
       .replace(/^_+|_+$/g, "");
     const fileName = `bai_${safeSlug || curIdx + 1}.${fileExt}`;
-    const lessonShort = cfg.key === "coding-2" ? "Bài 2" : "Bài 1";
+    const lessonShort = `Bài ${cfg.lessonNum}`;
     const hintCount = (prob.hints || []).length;
     const snippetsHtml = getCodeSnippets(lang)
       .map(
@@ -1506,7 +1519,9 @@
     const lessonParam = Number(params.get("lesson"));
     const probParam = Number(params.get("prob"));
 
-    if (portalParam === "coding-2" || lessonParam === 2) {
+    if (portalParam === "coding-3" || lessonParam === 3) {
+      activeModule = "coding-3";
+    } else if (portalParam === "coding-2" || lessonParam === 2) {
       activeModule = "coding-2";
     } else if (lessonParam === 1 || (portalParam === "coding" && probParam > 0)) {
       activeModule = "coding";
@@ -1853,9 +1868,9 @@
       modKey && CODING_MODULES[modKey] ? CODING_MODULES[modKey].activeProbId : null,
   };
 
-  // Re-render if initial URL already pointed to ?portal=coding or ?portal=coding-2
+  // Re-render if initial URL already pointed to ?portal=coding / coding-2 / coding-3
   const initPortal = new URLSearchParams(window.location.search).get("portal");
-  if (initPortal === "coding" || initPortal === "coding-2") {
+  if (initPortal === "coding" || initPortal === "coding-2" || initPortal === "coding-3") {
     renderCodingPortal();
   }
 })();

@@ -4,19 +4,33 @@
   const CODING_MODULES = {
     coding: {
       key: "coding",
-      heading: "💻 Bài 1: Luyện Viết Code (Set Map & Mảng 1 Chiều)",
+      lessonNum: 1,
+      lessonBadge: "Bài 01",
+      lessonTitle: "Set Map & Mảng 1 Chiều",
+      lessonDesc:
+        "14 bài tập về tập hợp (Set), ánh xạ tần suất (Map/Dict) và kỹ thuật xử lý mảng 1 chiều.",
+      topicsTag: "Set & Map • Mảng 1D",
+      heading: "💻 Bài 1: Set Map & Mảng 1 Chiều",
       shortLabel: "Bài 1 (Set Map & Mảng 1D)",
       bannerTheme: "",
       problems: window.CODING_PROBLEMS || [],
     },
     "coding-2": {
       key: "coding-2",
-      heading: "🧩 Bài 2: Luyện Viết Code (Mảng 2 Chiều)",
+      lessonNum: 2,
+      lessonBadge: "Bài 02",
+      lessonTitle: "Mảng 2 Chiều",
+      lessonDesc:
+        "25 bài tập ma trận, đường chéo, biến đổi mẫu, ma trận xoáy ốc, loang DFS/BFS và quy hoạch động lưới.",
+      topicsTag: "Ma trận • DFS/BFS • DP",
+      heading: "🧩 Bài 2: Mảng 2 Chiều",
       shortLabel: "Bài 2 (Mảng 2 Chiều)",
       bannerTheme: "theme-coding-2",
       problems: window.CODING2_PROBLEMS || [],
     },
   };
+
+  const CODING_MODULE_ORDER = ["coding", "coding-2"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -25,8 +39,10 @@
   }
 
   // DOM Elements
+  const codingLessonsViewEl = document.getElementById("codingLessonsView");
   const codingListViewEl = document.getElementById("codingListView");
   const codingIdeViewEl = document.getElementById("codingIdeView");
+  const backToLessonsBtnEl = document.getElementById("backToLessonsBtn");
   const codingBannerBoxEl = document.getElementById("codingBannerBox");
   const codingListHeadingEl = document.getElementById("codingListHeading");
   const codingListDescEl = document.getElementById("codingListDesc");
@@ -39,8 +55,8 @@
   const codingExerciseListEl = document.getElementById("codingExerciseList");
   const resetCodingBtnEl = document.getElementById("resetCodingBtn");
 
-  // State
-  let activeModule = "coding"; // "coding" | "coding-2"
+  // State: activeModule = null (Cấp 1: Danh sách các Bài) | "coding" | "coding-2"
+  let activeModule = null;
   let rightSubTab = "desc"; // "desc" | "hint"
   let showStarterRefSol = false;
 
@@ -1098,14 +1114,111 @@
     });
   }
 
+  function renderLessonsHub() {
+    if (!codingLessonsViewEl) return;
+
+    let allTotal = 0;
+    let allDone = 0;
+    let lessonsDone = 0;
+
+    const rowsHtml = CODING_MODULE_ORDER.map((mKey) => {
+      const cfg = CODING_MODULES[mKey];
+      const total = cfg.problems.length;
+      let done = 0;
+      let subs = 0;
+      for (const p of cfg.problems) {
+        const pr = getProbProgress(p.id, cfg.key);
+        if (pr.completed) done++;
+        subs += Number(pr.validSubmissions) || 0;
+      }
+      allTotal += total;
+      allDone += done;
+      const isLessonDone = total > 0 && done === total;
+      if (isLessonDone) lessonsDone++;
+
+      return `
+        <div
+          class="exercise-row ${isLessonDone ? "is-completed" : ""}"
+          role="listitem"
+          tabindex="0"
+          data-open-lesson="${cfg.key}"
+        >
+          <div class="check-box" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="exercise-main">
+            <span class="exercise-num">${escapeHtml(cfg.lessonBadge)}</span>
+            <div>
+              <span class="exercise-title-text">${escapeHtml(cfg.lessonTitle)}</span>
+              <div class="lesson-row-sub">${escapeHtml(cfg.lessonDesc)}</div>
+            </div>
+          </div>
+
+          <div class="exercise-right">
+            <span class="tag-section">${escapeHtml(cfg.topicsTag)}</span>
+            <span class="tag-submissions">${done}/${total} bài tập</span>
+            ${
+              subs > 0
+                ? `<span class="tag-submissions">${subs} lần AC</span>`
+                : ""
+            }
+            <span class="open-action-hint">${isLessonDone ? "✓ Hoàn thành" : "Mở danh sách →"}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const overallPct = allTotal > 0 ? Math.round((allDone / allTotal) * 100) : 0;
+
+    codingLessonsViewEl.innerHTML = `
+      <div class="progress-banner coding-banner">
+        <div class="progress-info">
+          <div>
+            <h2 class="progress-heading">💻 Danh sách các Bài — Luyện Tập Viết Code</h2>
+            <p class="progress-desc">
+              Chọn từng Bài bên dưới để mở danh sách bài tập lập trình. Hoàn thành hết các bài tập trong một Bài sẽ tự động đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.
+            </p>
+          </div>
+          <div class="progress-percent">${overallPct}%</div>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${allTotal}" aria-valuenow="${allDone}">
+          <div class="progress-fill" style="width: ${overallPct}%"></div>
+        </div>
+      </div>
+
+      <div class="list-meta">
+        Tổng cộng ${CODING_MODULE_ORDER.length} Bài (${allTotal} bài tập lập trình) • Đã hoàn thành: ${allDone}/${allTotal} bài tập (${lessonsDone}/${CODING_MODULE_ORDER.length} Bài)
+      </div>
+
+      <div class="exercise-list" id="codingLessonList" role="list">
+        ${rowsHtml}
+      </div>
+    `;
+  }
+
   function renderCodingPortal(modKey) {
-    if (modKey && CODING_MODULES[modKey]) {
+    if (modKey === null) {
+      activeModule = null;
+    } else if (modKey && CODING_MODULES[modKey]) {
       activeModule = modKey;
     }
-    if (!codingListViewEl || !codingIdeViewEl) return;
+    if (!codingLessonsViewEl || !codingListViewEl || !codingIdeViewEl) return;
 
     ensureWorker(true);
-    const cfg = getModConfig();
+
+    if (!activeModule || !CODING_MODULES[activeModule]) {
+      codingListViewEl.classList.add("hidden");
+      codingIdeViewEl.classList.add("hidden");
+      codingLessonsViewEl.classList.remove("hidden");
+      renderLessonsHub();
+      return;
+    }
+
+    const cfg = getModConfig(activeModule);
+    codingLessonsViewEl.classList.add("hidden");
 
     if (cfg.activeProbId && cfg.probMap.has(cfg.activeProbId)) {
       codingListViewEl.classList.add("hidden");
@@ -1121,8 +1234,27 @@
     }
   }
 
+  function openLessonsHub(pushUrl = true) {
+    activeModule = null;
+    const b = getBridge();
+    if (pushUrl && b) b.syncCodingUrl(false);
+    renderCodingPortal(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openLesson(modKey, pushUrl = true) {
+    if (!CODING_MODULES[modKey]) return;
+    activeModule = modKey;
+    CODING_MODULES[modKey].activeProbId = null;
+    const b = getBridge();
+    if (pushUrl && b) b.syncCodingUrl(false);
+    renderCodingPortal(modKey);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function openProblem(probId, pushUrl = true, modKey = activeModule) {
     if (modKey && CODING_MODULES[modKey]) activeModule = modKey;
+    if (!activeModule) activeModule = "coding";
     const cfg = getModConfig();
     if (!cfg.probMap.has(probId)) return;
     cfg.activeProbId = probId;
@@ -1136,6 +1268,10 @@
 
   function openList(pushUrl = true, modKey = activeModule) {
     if (modKey && CODING_MODULES[modKey]) activeModule = modKey;
+    if (!activeModule) {
+      openLessonsHub(pushUrl);
+      return;
+    }
     const cfg = getModConfig();
     cfg.activeProbId = null;
     const b = getBridge();
@@ -1147,19 +1283,47 @@
   function syncFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const portalParam = params.get("portal");
-    if (portalParam && CODING_MODULES[portalParam]) {
-      activeModule = portalParam;
-    }
-    const cfg = getModConfig();
-    const pId = Number(params.get("prob"));
-    if (pId && cfg.probMap.has(pId)) {
-      cfg.activeProbId = pId;
+    const lessonParam = Number(params.get("lesson"));
+    const probParam = Number(params.get("prob"));
+
+    if (portalParam === "coding-2" || lessonParam === 2) {
+      activeModule = "coding-2";
+    } else if (lessonParam === 1 || (portalParam === "coding" && probParam > 0)) {
+      activeModule = "coding";
     } else {
-      cfg.activeProbId = null;
+      activeModule = null;
+    }
+
+    if (activeModule) {
+      const cfg = getModConfig(activeModule);
+      cfg.activeProbId = probParam && cfg.probMap.has(probParam) ? probParam : null;
     }
   }
 
   // ==================== GLOBAL EVENTS FOR CODING PORTAL ====================
+  if (codingLessonsViewEl) {
+    codingLessonsViewEl.addEventListener("click", (e) => {
+      const row = e.target.closest("[data-open-lesson]");
+      if (!row) return;
+      openLesson(row.getAttribute("data-open-lesson"), true);
+    });
+
+    codingLessonsViewEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        const row = e.target.closest("[data-open-lesson]");
+        if (row) {
+          e.preventDefault();
+          openLesson(row.getAttribute("data-open-lesson"), true);
+        }
+      }
+    });
+  }
+
+  if (backToLessonsBtnEl) {
+    backToLessonsBtnEl.addEventListener("click", () => {
+      openLessonsHub(true);
+    });
+  }
   if (codingSearchInputEl) {
     codingSearchInputEl.addEventListener("input", (e) => {
       getModConfig().filter.search = e.target.value;
@@ -1351,15 +1515,22 @@
 
   window.UET_CODING_UI = {
     render: renderCodingPortal,
+    openLessonsHub,
+    openLesson,
     openProblem,
     openList,
     syncFromUrl,
-    getActiveProbId: (modKey = activeModule) => getModConfig(modKey).activeProbId,
+    getActiveLessonNum: () =>
+      activeModule && CODING_MODULES[activeModule]
+        ? CODING_MODULES[activeModule].lessonNum
+        : null,
+    getActiveProbId: (modKey = activeModule) =>
+      modKey && CODING_MODULES[modKey] ? CODING_MODULES[modKey].activeProbId : null,
   };
 
   // Re-render if initial URL already pointed to ?portal=coding or ?portal=coding-2
   const initPortal = new URLSearchParams(window.location.search).get("portal");
-  if (initPortal && CODING_MODULES[initPortal]) {
-    renderCodingPortal(initPortal);
+  if (initPortal === "coding" || initPortal === "coding-2") {
+    renderCodingPortal();
   }
 })();

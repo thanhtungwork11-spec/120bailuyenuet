@@ -167,12 +167,9 @@
   const adminWorkspaceEl = document.getElementById("adminWorkspace");
   const modalRootEl = document.getElementById("modalRoot");
   const statCodingCompletedEl = document.getElementById("statCodingCompleted");
-  const statCoding2CompletedEl = document.getElementById("statCoding2Completed");
   const portalQuizBtnEl = document.getElementById("portalQuizBtn");
   const portalCodingBtnEl = document.getElementById("portalCodingBtn");
-  const portalCoding2BtnEl = document.getElementById("portalCoding2Btn");
   const portalCodingBadgeEl = document.getElementById("portalCodingBadge");
-  const portalCoding2BadgeEl = document.getElementById("portalCoding2Badge");
   const quizMainContainerEl = document.getElementById("quizMainContainer");
   const codingPortalEl = document.getElementById("codingPortal");
 
@@ -628,7 +625,7 @@
     const ctParam = Number(params.get("ct"));
     const tabParam = params.get("tab");
 
-    activePortal = isCodingPortal(portalParam) ? portalParam : "quiz";
+    activePortal = isCodingPortal(portalParam) ? "coding" : "quiz";
 
     if (
       tabParam === "ct-list" ||
@@ -673,27 +670,37 @@
       url.searchParams.delete("bai");
       url.searchParams.delete("ct");
       url.searchParams.delete("tab");
-      url.searchParams.set("portal", activePortal);
-      if (
-        window.UET_CODING_UI &&
-        typeof window.UET_CODING_UI.getActiveProbId === "function"
-      ) {
-        const pid = window.UET_CODING_UI.getActiveProbId(activePortal);
-        if (pid) url.searchParams.set("prob", String(pid));
-        else url.searchParams.delete("prob");
+      url.searchParams.set("portal", "coding");
+      let lessonNum = null;
+      let pid = null;
+      if (window.UET_CODING_UI) {
+        if (typeof window.UET_CODING_UI.getActiveLessonNum === "function") {
+          lessonNum = window.UET_CODING_UI.getActiveLessonNum();
+        }
+        if (typeof window.UET_CODING_UI.getActiveProbId === "function") {
+          pid = window.UET_CODING_UI.getActiveProbId();
+        }
       }
+      if (lessonNum) url.searchParams.set("lesson", String(lessonNum));
+      else url.searchParams.delete("lesson");
+      if (pid) url.searchParams.set("prob", String(pid));
+      else url.searchParams.delete("prob");
+
       document.title =
-        activePortal === "coding-2"
+        lessonNum === 2
           ? "Viết Code Bài 2: Mảng 2 Chiều — Python UET"
-          : "Viết Code Bài 1: Set Map & Mảng 1D — Python UET";
+          : lessonNum === 1
+          ? "Viết Code Bài 1: Set Map & Mảng 1D — Python UET"
+          : "Luyện Tập Viết Code — Python UET";
       try {
-        if (replace) window.history.replaceState({ activePortal }, "", url.toString());
-        else window.history.pushState({ activePortal }, "", url.toString());
+        if (replace) window.history.replaceState({ activePortal, lessonNum, pid }, "", url.toString());
+        else window.history.pushState({ activePortal, lessonNum, pid }, "", url.toString());
       } catch (_) {}
       return;
     }
 
     url.searchParams.delete("portal");
+    url.searchParams.delete("lesson");
     url.searchParams.delete("prob");
     url.searchParams.delete("bai");
     url.searchParams.delete("ct");
@@ -769,17 +776,13 @@
     const code2Stats = countCodingStats(coding2Problems, coding2Progress);
     statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
     statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
+    const totalCodingDone = code1Stats.completed + code2Stats.completed;
+    const totalCodingProblems = code1Stats.total + code2Stats.total;
     if (statCodingCompletedEl) {
-      statCodingCompletedEl.textContent = `${code1Stats.completed}/${code1Stats.total}`;
-    }
-    if (statCoding2CompletedEl) {
-      statCoding2CompletedEl.textContent = `${code2Stats.completed}/${code2Stats.total}`;
+      statCodingCompletedEl.textContent = `${totalCodingDone}/${totalCodingProblems}`;
     }
     if (portalCodingBadgeEl) {
-      portalCodingBadgeEl.textContent = `${code1Stats.completed}/${code1Stats.total}`;
-    }
-    if (portalCoding2BadgeEl) {
-      portalCoding2BadgeEl.textContent = `${code2Stats.completed}/${code2Stats.total}`;
+      portalCodingBadgeEl.textContent = `${totalCodingDone}/${totalCodingProblems}`;
     }
     statSubmissionsEl.textContent = String(
       pyStats.submissions +
@@ -2691,9 +2694,6 @@
     if (portalCodingBtnEl) {
       portalCodingBtnEl.classList.toggle("active", activePortal === "coding");
     }
-    if (portalCoding2BtnEl) {
-      portalCoding2BtnEl.classList.toggle("active", activePortal === "coding-2");
-    }
 
     if (isCodingPortal(activePortal)) {
       tabBarEl.classList.add("hidden");
@@ -2703,7 +2703,7 @@
         window.UET_CODING_UI &&
         typeof window.UET_CODING_UI.render === "function"
       ) {
-        window.UET_CODING_UI.render(activePortal);
+        window.UET_CODING_UI.render();
       }
       return;
     }
@@ -4794,13 +4794,12 @@
         return;
       }
       if (isCodingPortal(targetPortal)) {
-        activePortal = targetPortal;
+        activePortal = "coding";
         if (
           window.UET_CODING_UI &&
-          typeof window.UET_CODING_UI.openList === "function" &&
-          window.UET_CODING_UI.getActiveProbId(targetPortal) === null
+          typeof window.UET_CODING_UI.openLessonsHub === "function"
         ) {
-          window.UET_CODING_UI.openList(false, targetPortal);
+          window.UET_CODING_UI.openLessonsHub(false);
         }
         syncUrl(false);
         renderAll();

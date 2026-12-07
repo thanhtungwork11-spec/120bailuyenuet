@@ -172,6 +172,7 @@
   const adminViewEl = document.getElementById("adminView");
   const adminWorkspaceEl = document.getElementById("adminWorkspace");
   const modalRootEl = document.getElementById("modalRoot");
+  const authGateViewEl = document.getElementById("authGateView");
   const statCodingCompletedEl = document.getElementById("statCodingCompleted");
   const portalQuizBtnEl = document.getElementById("portalQuizBtn");
   const portalCodingBtnEl = document.getElementById("portalCodingBtn");
@@ -199,6 +200,18 @@
 
   let modalState = null;
   let cloudSyncTimer = null;
+
+  const authGateState = {
+    tab: "login", // "login" | "signup"
+    busy: false,
+    showPw: false,
+    mergeGuest: true,
+    alert: null,
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  };
 
   function isAdminUser() {
     return Boolean(authState.user && authState.user.role === "admin");
@@ -371,7 +384,7 @@
         applyProgressPayload({});
       }
     } else {
-      applyProgressPayload(loadGuestSnapshot());
+      applyProgressPayload({});
     }
   }
 
@@ -431,28 +444,10 @@
   }
 
   function persistAllCurrentData(syncCloud = true) {
-    if (isLoggedIn()) {
-      saveUserCache(authState.user.email, buildProgressPayload());
-      notifySync();
-      if (syncCloud) scheduleCloudSync();
-    } else {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(pyProgress));
-        localStorage.setItem(CT_STORAGE_KEY, JSON.stringify(ctProgress));
-        localStorage.setItem(CODING_STORAGE_KEY, JSON.stringify(codingProgress));
-        localStorage.setItem(CODING2_STORAGE_KEY, JSON.stringify(coding2Progress));
-        localStorage.setItem(CODING3_STORAGE_KEY, JSON.stringify(coding3Progress));
-        localStorage.setItem(CODING4_STORAGE_KEY, JSON.stringify(coding4Progress));
-        localStorage.setItem(
-          EXAM_HISTORY_KEY,
-          JSON.stringify(randomExamHistory)
-        );
-        localStorage.setItem(CK_HISTORY_KEY, JSON.stringify(ckExamHistory));
-        localStorage.setItem(GK_HISTORY_KEY, JSON.stringify(gkExamHistory));
-        localStorage.setItem(MOCK_HISTORY_KEY, JSON.stringify(mockExamHistory));
-        notifySync();
-      } catch (_) {}
-    }
+    if (!isLoggedIn()) return;
+    saveUserCache(authState.user.email, buildProgressPayload());
+    notifySync();
+    if (syncCloud) scheduleCloudSync();
   }
 
   function saveBankProgress(_bank) {
@@ -2750,7 +2745,172 @@
   }
 
   // ==================== ĐIỀU HƯỚNG TỔNG ====================
+  function renderAuthGate() {
+    if (!authGateViewEl) return;
+    const isLogin = authGateState.tab === "login";
+    const legacyInfo = getGuestProgressSummary();
+    const alertHtml = authGateState.alert
+      ? `<div class="auth-alert ${authGateState.alert.kind}">${authGateState.alert.html}</div>`
+      : "";
+
+    authGateViewEl.classList.remove("hidden");
+    authGateViewEl.innerHTML = `
+      <div class="auth-gate-layout">
+        <section class="auth-gate-hero" aria-label="Giới thiệu hệ thống">
+          <div class="auth-gate-brand">
+            <div class="auth-gate-brand-logo" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="2" width="36" height="36" rx="10" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.34)" stroke-width="1.5" />
+                <path d="M12 13.5V21.5C12 25.6421 15.3579 29 19.5 29H20.5C24.6421 29 28 25.6421 28 21.5V13.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M16.5 17.5L20 14L23.5 17.5" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="20" cy="22" r="2.2" fill="#FDBA74" />
+              </svg>
+            </div>
+            <div>
+              <div class="auth-gate-brand-title">Python UET</div>
+              <div class="auth-gate-brand-sub">Luyện tập Tư duy Tính toán &amp; Lập trình</div>
+            </div>
+          </div>
+
+          <div class="auth-gate-copy">
+            <h1>Đăng nhập tài khoản để bắt đầu luyện tập</h1>
+            <p>
+              Hệ thống yêu cầu đăng nhập tài khoản để truy cập kho bài tập, làm đề thi thử và đồng bộ tiến độ tự động trên Cloud.
+            </p>
+          </div>
+
+          <div class="auth-gate-features">
+            <div class="auth-gate-feature-pill">
+              <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
+              <span>120 Bài Python</span>
+            </div>
+            <div class="auth-gate-feature-pill">
+              <span class="material-symbols-outlined" aria-hidden="true">school</span>
+              <span>100 Câu CT UET</span>
+            </div>
+            <div class="auth-gate-feature-pill">
+              <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
+              <span>109 Bài Viết Code</span>
+            </div>
+            <div class="auth-gate-feature-pill">
+              <span class="material-symbols-outlined" aria-hidden="true">cloud_done</span>
+              <span>Lưu tiến độ Cloud</span>
+            </div>
+          </div>
+
+          <div class="auth-gate-lock-note">
+            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+            <span>Không hỗ trợ chế độ Khách. Vui lòng đăng nhập hoặc tạo tài khoản mới để tiếp tục.</span>
+          </div>
+        </section>
+
+        <section class="auth-gate-panel">
+          <div class="auth-gate-panel-header">
+            <h2 class="auth-gate-panel-title">${isLogin ? "Chào mừng trở lại" : "Tạo tài khoản mới"}</h2>
+            <p class="auth-gate-panel-sub">${
+              isLogin
+                ? "Nhập email và mật khẩu để vào hệ thống luyện tập."
+                : "Đăng ký tài khoản miễn phí để lưu tiến độ học tập của bạn."
+            }</p>
+          </div>
+
+          <div class="modal-tabs">
+            <button type="button" class="modal-tab-btn ${isLogin ? "active" : ""}" data-gate-switch="login">Đăng nhập</button>
+            <button type="button" class="modal-tab-btn ${!isLogin ? "active" : ""}" data-gate-switch="signup">Đăng ký tài khoản</button>
+          </div>
+
+          ${renderStorageGuideHtml()}
+          ${alertHtml}
+
+          <form id="authGateForm" autocomplete="on">
+            ${
+              !isLogin
+                ? `
+              <div class="form-group">
+                <label class="form-label" for="gateNameInput">Họ tên / Tên hiển thị</label>
+                <input id="gateNameInput" class="form-input" type="text" required minlength="2" maxlength="60" placeholder="Ví dụ: Nguyễn Văn A" value="${escapeHtml(authGateState.name || "")}" />
+              </div>
+            `
+                : ""
+            }
+
+            <div class="form-group">
+              <label class="form-label" for="gateEmailInput">Địa chỉ Email</label>
+              <input id="gateEmailInput" class="form-input" type="email" required placeholder="sinhvien@vnu.edu.vn" value="${escapeHtml(authGateState.email || "")}" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="gatePwInput">Mật khẩu</label>
+              <div class="pw-field-wrap">
+                <input id="gatePwInput" class="form-input" type="${authGateState.showPw ? "text" : "password"}" required minlength="6" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" value="${escapeHtml(authGateState.password || "")}" />
+                <button type="button" class="pw-toggle-btn" data-gate-toggle-pw title="Hiện / Ẩn mật khẩu">${authGateState.showPw ? "🙈" : "👁️"}</button>
+              </div>
+            </div>
+
+            ${
+              !isLogin
+                ? `
+              <div class="form-group">
+                <label class="form-label" for="gateConfirmPwInput">Xác nhận mật khẩu</label>
+                <input id="gateConfirmPwInput" class="form-input" type="${authGateState.showPw ? "text" : "password"}" required minlength="6" placeholder="Nhập lại mật khẩu" value="${escapeHtml(authGateState.confirmPassword || "")}" />
+              </div>
+            `
+                : ""
+            }
+
+            ${
+              legacyInfo.hasAny
+                ? `
+              <label class="merge-guest-box">
+                <input type="checkbox" id="gateMergeLegacyChk" ${authGateState.mergeGuest ? "checked" : ""} />
+                <span>Chuyển dữ liệu đã làm trước đây trên trình duyệt này (<strong>${escapeHtml(legacyInfo.label)}</strong>) vào tài khoản.</span>
+              </label>
+            `
+                : ""
+            }
+
+            <button type="submit" class="btn-full-primary" ${authGateState.busy ? "disabled" : ""}>
+              ${
+                authGateState.busy
+                  ? "⏳ Đang xử lý..."
+                  : isLogin
+                  ? "Đăng nhập vào hệ thống"
+                  : "Đăng ký & Bắt đầu học"
+              }
+            </button>
+          </form>
+
+          <div class="auth-gate-footer-hint">
+            ${
+              isLogin
+                ? `Chưa có tài khoản? <button type="button" class="auth-gate-link-btn" data-gate-switch="signup">Đăng ký ngay</button>`
+                : `Đã có tài khoản? <button type="button" class="auth-gate-link-btn" data-gate-switch="login">Đăng nhập ngay</button>`
+            }
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
   function renderAll() {
+    if (!isLoggedIn()) {
+      document.body.classList.add("auth-locked");
+      if (modalState) {
+        modalState = null;
+        renderModal();
+      }
+      renderAccountBar();
+      renderAuthGate();
+      document.title = "Đăng nhập — Luyện Tập Python UET";
+      return;
+    }
+
+    document.body.classList.remove("auth-locked");
+    if (authGateViewEl) {
+      authGateViewEl.classList.add("hidden");
+      authGateViewEl.innerHTML = "";
+    }
+
     if (activeTab === "admin" && !isAdminUser()) {
       activeTab = "list";
       syncUrl(true);
@@ -3482,6 +3642,9 @@
     clearInMemoryAttemptSession();
     resetAllExamRuntimeStates();
     loadActiveStore();
+    authGateState.busy = false;
+    authGateState.password = "";
+    authGateState.confirmPassword = "";
 
     if (activeTab === "admin") {
       activeTab = "list";
@@ -3492,13 +3655,14 @@
   }
 
   function forceLogoutDueToBlacklist(reason) {
-    performImmediateSessionReset();
-    modalState = {
-      type: "blacklisted_notice",
-      reason:
-        reason || "Tài khoản của bạn đã bị Quản trị viên đưa vào Blacklist.",
+    authGateState.tab = "login";
+    authGateState.alert = {
+      kind: "error",
+      html: `<strong>🚫 Tài khoản đã bị hạn chế (Blacklist)</strong><br/>${escapeHtml(
+        reason || "Tài khoản của bạn đã bị Quản trị viên đưa vào Blacklist."
+      )}<br/><span style="font-size:12px;">Phiên đăng nhập đã bị ngắt tự động. Vui lòng liên hệ Quản trị viên để được hỗ trợ.</span>`,
     };
-    renderModal();
+    performImmediateSessionReset();
   }
 
   async function handleUserLogout() {
@@ -3518,6 +3682,8 @@
     if (cloudSyncTimer && isLoggedIn()) {
       await flushCloudSyncNow();
     }
+    authGateState.tab = "login";
+    authGateState.alert = null;
     performImmediateSessionReset();
   }
 
@@ -3529,6 +3695,9 @@
     authState.user = user;
     authState.syncStatus = "synced";
     authState.syncError = "";
+    authGateState.alert = null;
+    authGateState.password = "";
+    authGateState.confirmPassword = "";
     saveAuthSessionToStorage();
 
     clearInMemoryAttemptSession();
@@ -3540,6 +3709,7 @@
       adminState.loadedOnce = false;
     }
     notifySync();
+    syncUrl(true);
     renderAll();
   }
 
@@ -3548,33 +3718,8 @@
     const moreSlotEl = document.getElementById("headerMoreAccountSlot");
 
     if (!isLoggedIn()) {
-      accountBarEl.innerHTML = `
-        <span class="guest-pill" title="Chế độ Khách — Đăng nhập để đồng bộ tiến độ vĩnh viễn lên Cloud">
-          <span class="material-symbols-outlined" aria-hidden="true">person</span>
-          <span>Khách</span>
-        </span>
-        <button type="button" class="btn-auth-login" data-acct-cmd="open-login">
-          Đăng nhập
-        </button>
-        <button type="button" class="btn-auth-signup" data-acct-cmd="open-signup">
-          <span class="material-symbols-outlined" aria-hidden="true">cloud_upload</span>
-          <span>Đăng ký</span>
-        </button>
-      `;
-      if (moreSlotEl) {
-        moreSlotEl.innerHTML = `
-          <div class="more-menu-divider"></div>
-          <div class="more-menu-section-label">Đồng bộ tài khoản</div>
-          <button type="button" class="more-menu-item" data-acct-cmd="open-login">
-            <span class="material-symbols-outlined" aria-hidden="true">login</span>
-            <span>Đăng nhập tài khoản</span>
-          </button>
-          <button type="button" class="more-menu-item" data-acct-cmd="open-signup">
-            <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
-            <span>Đăng ký lưu tiến độ Cloud</span>
-          </button>
-        `;
-      }
+      accountBarEl.innerHTML = "";
+      if (moreSlotEl) moreSlotEl.innerHTML = "";
       return;
     }
 
@@ -4495,6 +4640,117 @@
     });
   }
 
+  if (authGateViewEl) {
+    authGateViewEl.addEventListener("click", (e) => {
+      const sw = e.target.closest("[data-gate-switch]");
+      if (sw && !authGateState.busy) {
+        const nameEl = document.getElementById("gateNameInput");
+        const emailEl = document.getElementById("gateEmailInput");
+        if (nameEl) authGateState.name = nameEl.value;
+        if (emailEl) authGateState.email = emailEl.value;
+        authGateState.tab = sw.getAttribute("data-gate-switch") === "signup" ? "signup" : "login";
+        authGateState.alert = null;
+        authGateState.password = "";
+        authGateState.confirmPassword = "";
+        renderAuthGate();
+        return;
+      }
+
+      if (e.target.closest("[data-gate-toggle-pw]") && !authGateState.busy) {
+        const nameEl = document.getElementById("gateNameInput");
+        const emailEl = document.getElementById("gateEmailInput");
+        const pwEl = document.getElementById("gatePwInput");
+        const confEl = document.getElementById("gateConfirmPwInput");
+        if (nameEl) authGateState.name = nameEl.value;
+        if (emailEl) authGateState.email = emailEl.value;
+        if (pwEl) authGateState.password = pwEl.value;
+        if (confEl) authGateState.confirmPassword = confEl.value;
+        authGateState.showPw = !authGateState.showPw;
+        renderAuthGate();
+      }
+    });
+
+    authGateViewEl.addEventListener("submit", async (e) => {
+      if (e.target.id !== "authGateForm") return;
+      e.preventDefault();
+      if (authGateState.busy) return;
+
+      const isLogin = authGateState.tab === "login";
+      const nameEl = document.getElementById("gateNameInput");
+      const emailEl = document.getElementById("gateEmailInput");
+      const pwEl = document.getElementById("gatePwInput");
+      const confEl = document.getElementById("gateConfirmPwInput");
+      const mergeEl = document.getElementById("gateMergeLegacyChk");
+
+      authGateState.name = nameEl ? nameEl.value.trim() : "";
+      authGateState.email = emailEl ? emailEl.value.trim() : "";
+      authGateState.password = pwEl ? pwEl.value : "";
+      authGateState.confirmPassword = confEl ? confEl.value : "";
+      authGateState.mergeGuest = mergeEl ? mergeEl.checked : false;
+
+      if (!isLogin && authGateState.password !== authGateState.confirmPassword) {
+        authGateState.alert = {
+          kind: "error",
+          html: "Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.",
+        };
+        renderAuthGate();
+        return;
+      }
+
+      authGateState.busy = true;
+      authGateState.alert = null;
+      renderAuthGate();
+
+      const legacySummary = getGuestProgressSummary();
+      const shouldSendLegacy = authGateState.mergeGuest && legacySummary.hasAny;
+
+      const payload = isLogin
+        ? {
+            email: authGateState.email,
+            password: authGateState.password,
+            mergeGuest: shouldSendLegacy,
+            guestProgress: shouldSendLegacy ? legacySummary.snapshot : null,
+          }
+        : {
+            name: authGateState.name,
+            email: authGateState.email,
+            password: authGateState.password,
+            guestProgress: shouldSendLegacy ? legacySummary.snapshot : null,
+          };
+
+      const res = await callCloudApi(isLogin ? "login" : "signup", payload, {
+        skipGlobalAuthTrap: true,
+      });
+
+      authGateState.busy = false;
+
+      if (res.ok && res.token && res.user) {
+        activateAuthenticatedSession(
+          res.token,
+          res.user,
+          res.progress,
+          shouldSendLegacy
+        );
+        return;
+      }
+
+      if (res.code === "USER_BLACKLISTED") {
+        authGateState.alert = {
+          kind: "error",
+          html: `<strong>🚫 Tài khoản đã bị Blacklist!</strong><br/>Lý do: ${escapeHtml(
+            res.reason || res.error || "Bị khóa quyền truy cập bởi Quản trị viên."
+          )}`,
+        };
+      } else {
+        authGateState.alert = {
+          kind: "error",
+          html: escapeHtml(res.error || "Đăng nhập / Đăng ký thất bại."),
+        };
+      }
+      renderAuthGate();
+    });
+  }
+
   if (modalRootEl) {
     modalRootEl.addEventListener("click", async (e) => {
       if (e.target === modalRootEl || e.target.closest("[data-modal-close]")) {
@@ -4933,7 +5189,10 @@
       authState.storageConfigured = health.storageConfigured;
     }
 
-    if (!isLoggedIn()) return;
+    if (!isLoggedIn()) {
+      renderAuthGate();
+      return;
+    }
 
     authState.syncStatus = "syncing";
     renderAccountBar();
@@ -5024,6 +5283,7 @@
   });
 
   window.UET_APP_BRIDGE = {
+    isLoggedIn: () => isLoggedIn(),
     getActiveModule: () =>
       isCodingPortal(activePortal) ? activePortal : "coding",
     getCodingProgress: (modKey = "coding") => getCodingStore(modKey),

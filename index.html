@@ -10,7 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="auth-locked">
+  <!-- Mandatory Auth Gate (Không có chế độ Khách — bắt buộc đăng nhập tài khoản) -->
+  <div id="authGateView" class="auth-gate-shell hidden" role="main" aria-label="Cổng đăng nhập tài khoản Python UET"></div>
+
   <div class="app-viewport-shell">
     <!-- 1. Compact Single-Row Global Header (Synchronized across Quiz & Coding Workspace) -->
     <header class="top-shell">
@@ -76,7 +79,7 @@
           </div>
 
           <div id="accountBar" class="account-bar" aria-live="polite">
-            <!-- Render động bởi app.js (Khách / User / Admin) -->
+            <!-- Render động bởi app.js (User / Admin) -->
           </div>
 
           <!-- Secondary Actions Menu (Tài khoản, Mở tab mới, Đặt lại tiến độ, Đăng xuất) -->

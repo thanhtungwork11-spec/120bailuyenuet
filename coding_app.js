@@ -1451,6 +1451,11 @@
   }
 
   function renderCodingPortal(modKey) {
+    const b = getBridge();
+    if (!b || (typeof b.isLoggedIn === "function" && !b.isLoggedIn())) {
+      disposeActiveVsCodeEditor();
+      return;
+    }
     if (modKey === null) {
       activeModule = null;
     } else if (modKey && CODING_MODULES[modKey]) {
@@ -1895,11 +1900,15 @@
 
   // Re-render if initial URL already pointed to ?portal=coding / coding-2 / coding-3 / coding-4
   const initPortal = new URLSearchParams(window.location.search).get("portal");
+  const initBridge = getBridge();
   if (
-    initPortal === "coding" ||
-    initPortal === "coding-2" ||
-    initPortal === "coding-3" ||
-    initPortal === "coding-4"
+    initBridge &&
+    typeof initBridge.isLoggedIn === "function" &&
+    initBridge.isLoggedIn() &&
+    (initPortal === "coding" ||
+      initPortal === "coding-2" ||
+      initPortal === "coding-3" ||
+      initPortal === "coding-4")
   ) {
     renderCodingPortal();
   }

@@ -16,11 +16,15 @@
         <div class="brand-logo" aria-hidden="true">Py</div>
         <div>
           <h1 class="brand-title">Luyện Tập Tư Duy Tính Toán &amp; Python UET</h1>
-          <p class="brand-subtitle">120 Bài Hardcore • 100 Câu CT UET • Đề Kiểm Tra CK &amp; Thi Ngẫu Nhiên</p>
+          <p class="brand-subtitle">120 Bài Hardcore • 100 Câu CT UET • Đề GK &amp; Thi Thử 100đ • Lưu Tiến Độ Cloud</p>
         </div>
       </div>
 
-      <div class="header-stats">
+      <div class="header-right-stack">
+        <div id="accountBar" class="account-bar" aria-live="polite">
+          <!-- Render động bởi app.js (Khách / User / Admin) -->
+        </div>
+        <div class="header-stats">
         <div class="stat-pill" title="Tiến độ bộ 120 bài Python">
           <span class="stat-check-dot"></span>
           <span>120 Bài: <strong id="statCompleted">0/120</strong></span>
@@ -39,6 +43,7 @@
         <button type="button" id="resetAllBtn" class="btn-ghost-danger" title="Đặt lại tiến độ của tab danh sách đang xem">
           Đặt lại tiến độ
         </button>
+        </div>
       </div>
     </div>
 
@@ -113,13 +118,23 @@
       </div>
     </section>
 
-    <!-- VIEW 4: ĐỀ THI GIỮA KỲ (MIDTERM EXAM - BẢN DỊCH TIẾNG VIỆT - 100 ĐIỂM) -->
+    <!-- VIEW 4: ĐỀ THI GIỮA KỲ & ĐỀ THI THỬ TỔNG HỢP (100 ĐIỂM) -->
     <section id="midtermView" class="view-section hidden">
       <div id="midtermWorkspace">
         <!-- Render bởi app.js -->
       </div>
     </section>
+
+    <!-- VIEW 5: QUẢN TRỊ NGƯỜI DÙNG & BLACKLIST (DÀNH RIÊNG CHO ADMIN) -->
+    <section id="adminView" class="view-section hidden">
+      <div id="adminWorkspace">
+        <!-- Render bởi app.js -->
+      </div>
+    </section>
   </main>
+
+  <!-- HỆ THỐNG MODAL XÁC THỰC, TÀI KHOẢN & QUẢN TRỊ ADMIN -->
+  <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
 
   <script src="questions.js"></script>
   <script src="uet_data.js"></script>

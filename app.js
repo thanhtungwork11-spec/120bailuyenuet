@@ -10,6 +10,8 @@
   const MOCK_HISTORY_KEY = "py_mock_synth_history_v1"; // Lịch sử làm Đề Thi Thử Tổng Hợp (100 điểm)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
+  const AUTH_SESSION_KEY = "py_auth_session_v1";
+  const USER_CACHE_PREFIX = "py_user_cache_v1:";
   const EXAM_QUESTION_COUNT = 20;
   const CK_TIME_LIMIT_SEC = 24 * 60; // 24 phút chuẩn đề CK UET File 1
 
@@ -151,6 +153,39 @@
   const sectionSelectEl = document.getElementById("sectionSelect");
   const newBrowserTabToggleEl = document.getElementById("newBrowserTabToggle");
   const resetAllBtnEl = document.getElementById("resetAllBtn");
+  const accountBarEl = document.getElementById("accountBar");
+  const adminViewEl = document.getElementById("adminView");
+  const adminWorkspaceEl = document.getElementById("adminWorkspace");
+  const modalRootEl = document.getElementById("modalRoot");
+
+  // ==================== TRẠNG THÁI XÁC THỰC & ADMIN ====================
+  const authState = {
+    token: null,
+    user: null, // { id, email, name, role, blacklisted, stats, ... }
+    syncStatus: "idle", // "idle" | "syncing" | "synced" | "error"
+    syncError: "",
+    storageConfigured: true,
+  };
+
+  const adminState = {
+    users: [],
+    loading: false,
+    loadedOnce: false,
+    error: "",
+    search: "",
+    filter: "all", // "all" | "active" | "blacklisted" | "admin"
+  };
+
+  let modalState = null;
+  let cloudSyncTimer = null;
+
+  function isAdminUser() {
+    return Boolean(authState.user && authState.user.role === "admin");
+  }
+
+  function isLoggedIn() {
+    return Boolean(authState.user && authState.token);
+  }
 
   // ==================== STORAGE HELPERS ====================
   function loadJson(key, fallback) {
@@ -167,6 +202,138 @@
     return Array.isArray(val) ? val : [];
   }
 
+  function loadAuthSessionFromStorage() {
+    const saved = loadJson(AUTH_SESSION_KEY, null);
+    if (saved && saved.token && saved.user && saved.user.email) {
+      authState.token = saved.token;
+      authState.user = saved.user;
+      authState.syncStatus = "synced";
+    } else {
+      authState.token = null;
+      authState.user = null;
+      authState.syncStatus = "idle";
+    }
+  }
+
+  function saveAuthSessionToStorage() {
+    try {
+      if (authState.token && authState.user) {
+        localStorage.setItem(
+          AUTH_SESSION_KEY,
+          JSON.stringify({
+            token: authState.token,
+            user: authState.user,
+          })
+        );
+      } else {
+        localStorage.removeItem(AUTH_SESSION_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function buildProgressPayload() {
+    return {
+      pyProgress: pyProgress || {},
+      ctProgress: ctProgress || {},
+      randomExamHistory: Array.isArray(randomExamHistory)
+        ? randomExamHistory
+        : [],
+      ckExamHistory: Array.isArray(ckExamHistory) ? ckExamHistory : [],
+      gkExamHistory: Array.isArray(gkExamHistory) ? gkExamHistory : [],
+      mockExamHistory: Array.isArray(mockExamHistory) ? mockExamHistory : [],
+      updatedAt: Date.now(),
+    };
+  }
+
+  function applyProgressPayload(payload) {
+    const p = payload && typeof payload === "object" ? payload : {};
+    pyProgress = p.pyProgress && typeof p.pyProgress === "object" ? p.pyProgress : {};
+    ctProgress = p.ctProgress && typeof p.ctProgress === "object" ? p.ctProgress : {};
+    randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
+    ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
+    gkExamHistory = Array.isArray(p.gkExamHistory) ? p.gkExamHistory : [];
+    mockExamHistory = Array.isArray(p.mockExamHistory) ? p.mockExamHistory : [];
+  }
+
+  function loadGuestSnapshot() {
+    return {
+      pyProgress: loadJson(STORAGE_KEY, {}),
+      ctProgress: loadJson(CT_STORAGE_KEY, {}),
+      randomExamHistory: loadArray(EXAM_HISTORY_KEY),
+      ckExamHistory: loadArray(CK_HISTORY_KEY),
+      gkExamHistory: loadArray(GK_HISTORY_KEY),
+      mockExamHistory: loadArray(MOCK_HISTORY_KEY),
+    };
+  }
+
+  function clearGuestStorage() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(CT_STORAGE_KEY);
+      localStorage.removeItem(EXAM_HISTORY_KEY);
+      localStorage.removeItem(CK_HISTORY_KEY);
+      localStorage.removeItem(GK_HISTORY_KEY);
+      localStorage.removeItem(MOCK_HISTORY_KEY);
+    } catch (_) {}
+  }
+
+  function getGuestProgressSummary() {
+    const snap = loadGuestSnapshot();
+    const pyDone = Object.values(snap.pyProgress || {}).filter(
+      (v) => v && v.completed
+    ).length;
+    const ctDone = Object.values(snap.ctProgress || {}).filter(
+      (v) => v && v.completed
+    ).length;
+    const exams =
+      snap.randomExamHistory.length +
+      snap.ckExamHistory.length +
+      snap.gkExamHistory.length +
+      snap.mockExamHistory.length;
+    const hasAny = pyDone > 0 || ctDone > 0 || exams > 0;
+    const parts = [];
+    if (pyDone > 0) parts.push(`${pyDone} bài Python`);
+    if (ctDone > 0) parts.push(`${ctDone} câu CT`);
+    if (exams > 0) parts.push(`${exams} lượt thi`);
+    return {
+      hasAny,
+      label: parts.join(", "),
+      snapshot: snap,
+    };
+  }
+
+  function saveUserCache(email, payload) {
+    if (!email) return;
+    try {
+      localStorage.setItem(
+        USER_CACHE_PREFIX + email.toLowerCase(),
+        JSON.stringify(payload)
+      );
+    } catch (_) {}
+  }
+
+  function loadActiveStore() {
+    if (isLoggedIn()) {
+      const cached = loadJson(
+        USER_CACHE_PREFIX + authState.user.email.toLowerCase(),
+        null
+      );
+      if (cached) {
+        applyProgressPayload(cached);
+      } else {
+        applyProgressPayload({});
+      }
+    } else {
+      applyProgressPayload(loadGuestSnapshot());
+    }
+  }
+
+  function clearInMemoryAttemptSession() {
+    for (const k of Object.keys(sessionState)) {
+      delete sessionState[k];
+    }
+  }
+
   function notifySync() {
     if (syncChannel) {
       try {
@@ -175,32 +342,74 @@
     }
   }
 
-  function saveBankProgress(bank) {
-    try {
-      if (bank === "ct") {
-        localStorage.setItem(CT_STORAGE_KEY, JSON.stringify(ctProgress));
-      } else {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(pyProgress));
-      }
-      notifySync();
-    } catch (_) {}
+  function scheduleCloudSync() {
+    if (!isLoggedIn()) return;
+    authState.syncStatus = "syncing";
+    authState.syncError = "";
+    renderAccountBar();
+
+    if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => {
+      flushCloudSyncNow();
+    }, 350);
   }
 
-  function saveHistoryByMode(mode) {
-    try {
-      if (mode === "ck-exam") {
-        localStorage.setItem(CK_HISTORY_KEY, JSON.stringify(ckExamHistory));
-      } else if (structuredExams[mode]) {
-        const cfg = structuredExams[mode];
-        localStorage.setItem(cfg.storageKey, JSON.stringify(cfg.getHistory()));
-      } else {
+  async function flushCloudSyncNow() {
+    if (!isLoggedIn()) return;
+    if (cloudSyncTimer) {
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = null;
+    }
+    authState.syncStatus = "syncing";
+    renderAccountBar();
+
+    const payload = buildProgressPayload();
+    saveUserCache(authState.user.email, payload);
+
+    const res = await callCloudApi("save_progress", { progress: payload });
+    if (!isLoggedIn()) return; // Có thể vừa bị đăng xuất / blacklist
+
+    if (res.ok) {
+      authState.syncStatus = "synced";
+      authState.syncError = "";
+      if (res.stats && authState.user) {
+        authState.user.stats = res.stats;
+        saveAuthSessionToStorage();
+      }
+    } else {
+      authState.syncStatus = "error";
+      authState.syncError = res.error || "Không thể đồng bộ lên Cloud.";
+    }
+    renderAccountBar();
+  }
+
+  function persistAllCurrentData(syncCloud = true) {
+    if (isLoggedIn()) {
+      saveUserCache(authState.user.email, buildProgressPayload());
+      notifySync();
+      if (syncCloud) scheduleCloudSync();
+    } else {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pyProgress));
+        localStorage.setItem(CT_STORAGE_KEY, JSON.stringify(ctProgress));
         localStorage.setItem(
           EXAM_HISTORY_KEY,
           JSON.stringify(randomExamHistory)
         );
-      }
-      notifySync();
-    } catch (_) {}
+        localStorage.setItem(CK_HISTORY_KEY, JSON.stringify(ckExamHistory));
+        localStorage.setItem(GK_HISTORY_KEY, JSON.stringify(gkExamHistory));
+        localStorage.setItem(MOCK_HISTORY_KEY, JSON.stringify(mockExamHistory));
+        notifySync();
+      } catch (_) {}
+    }
+  }
+
+  function saveBankProgress(_bank) {
+    persistAllCurrentData(true);
+  }
+
+  function saveHistoryByMode(_mode) {
+    persistAllCurrentData(true);
   }
 
   function isStructuredTab(tab) {
@@ -376,7 +585,8 @@
       tabParam === "gk-midterm" ||
       tabParam === "mock-synth" ||
       tabParam === "ck-exam" ||
-      tabParam === "exam"
+      tabParam === "exam" ||
+      (tabParam === "admin" && isAdminUser())
     ) {
       activeTab = tabParam;
       if (tabParam === "ct-list") lastListTab = "ct-list";
@@ -428,6 +638,9 @@
     } else if (activeTab === "exam") {
       url.searchParams.set("tab", "exam");
       document.title = "Thi Thử Ngẫu Nhiên 20 Câu — Python UET";
+    } else if (activeTab === "admin" && isAdminUser()) {
+      url.searchParams.set("tab", "admin");
+      document.title = "Quản Lý Người Dùng & Blacklist (Admin) — Python UET";
     } else if (parsedEx) {
       const ex = getBankExercise(parsedEx.bank, parsedEx.id);
       if (parsedEx.bank === "ct") {
@@ -528,6 +741,16 @@
         <span class="tab-label">Thi ngẫu nhiên 20 câu${randBadge}</span>
       </button>
     `;
+
+    if (isAdminUser()) {
+      const uBadge = adminState.users.length > 0 ? ` (${adminState.users.length})` : "";
+      html += `
+        <button type="button" class="tab-item admin-tab ${activeTab === "admin" ? "active" : ""}" data-tab="admin">
+          <span>🛡️</span>
+          <span class="tab-label">Quản lý User${uBadge}</span>
+        </button>
+      `;
+    }
 
     for (const tabKey of openTabs) {
       const parsed = parseExerciseTabKey(tabKey);
@@ -2350,18 +2573,31 @@
 
   // ==================== ĐIỀU HƯỚNG TỔNG ====================
   function renderAll() {
+    if (activeTab === "admin" && !isAdminUser()) {
+      activeTab = "list";
+      syncUrl(true);
+    }
+
     renderHeaderStats();
+    renderAccountBar();
     renderTabBar();
 
     listViewEl.classList.add("hidden");
     exerciseViewEl.classList.add("hidden");
     examViewEl.classList.add("hidden");
     midtermViewEl.classList.add("hidden");
+    adminViewEl.classList.add("hidden");
 
     if (activeTab === "list" || activeTab === "ct-list") {
       lastListTab = activeTab;
       listViewEl.classList.remove("hidden");
       renderListView(activeTab);
+    } else if (activeTab === "admin" && isAdminUser()) {
+      adminViewEl.classList.remove("hidden");
+      renderAdminWorkspace();
+      if (!adminState.loadedOnce && !adminState.loading) {
+        fetchAdminUsers();
+      }
     } else if (isStructuredTab(activeTab)) {
       midtermViewEl.classList.remove("hidden");
       renderStructuredExamTab(activeTab);
@@ -2947,13 +3183,1408 @@
     renderAll();
   });
 
+  // ==================== XÁC THỰC, ĐỒNG BỘ CLOUD & ADMIN ====================
+  function getInitials(nameOrEmail) {
+    const str = String(nameOrEmail || "?").trim();
+    const parts = str.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return str.slice(0, 2).toUpperCase();
+  }
+
+  async function callCloudApi(action, payload = {}, opts = {}) {
+    const headers = { "Content-Type": "application/json" };
+    if (authState.token) {
+      headers.Authorization = `Bearer ${authState.token}`;
+    }
+
+    try {
+      const resp = await fetch("/api/cloud", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action, ...payload }),
+      });
+      const data = await resp.json().catch(() => ({
+        ok: false,
+        error: `Phản hồi không hợp lệ từ máy chủ (HTTP ${resp.status}).`,
+      }));
+
+      if (data && data.code === "STORAGE_NOT_CONFIGURED") {
+        authState.storageConfigured = false;
+      } else if (resp.ok) {
+        authState.storageConfigured = true;
+      }
+
+      if (!opts.skipGlobalAuthTrap && isLoggedIn()) {
+        if (data && data.code === "USER_BLACKLISTED") {
+          forceLogoutDueToBlacklist(
+            data.reason ||
+              data.error ||
+              "Tài khoản của bạn đã bị Quản trị viên đưa vào Blacklist."
+          );
+          return data;
+        }
+        if (
+          data &&
+          (data.code === "UNAUTHORIZED" ||
+            data.code === "ACCOUNT_NOT_FOUND" ||
+            data.code === "SESSION_INVALIDATED")
+        ) {
+          performImmediateSessionReset();
+          return data;
+        }
+      }
+
+      return data;
+    } catch (_) {
+      return {
+        ok: false,
+        code: "NETWORK_ERROR",
+        error: "Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng và thử lại.",
+      };
+    }
+  }
+
+  function resetAllExamRuntimeStates() {
+    examModes["ck-exam"].active = null;
+    examModes["ck-exam"].reviewId = null;
+    examModes.exam.active = null;
+    examModes.exam.reviewId = null;
+    structuredExams["gk-midterm"].active = null;
+    structuredExams["gk-midterm"].reviewId = null;
+    structuredExams["mock-synth"].active = null;
+    structuredExams["mock-synth"].reviewId = null;
+    syncExamTimer();
+  }
+
+  function performImmediateSessionReset() {
+    if (cloudSyncTimer) {
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = null;
+    }
+    authState.token = null;
+    authState.user = null;
+    authState.syncStatus = "idle";
+    authState.syncError = "";
+    saveAuthSessionToStorage();
+
+    adminState.users = [];
+    adminState.loadedOnce = false;
+
+    clearInMemoryAttemptSession();
+    resetAllExamRuntimeStates();
+    loadActiveStore();
+
+    if (activeTab === "admin") {
+      activeTab = "list";
+      syncUrl(true);
+    }
+    notifySync();
+    renderAll();
+  }
+
+  function forceLogoutDueToBlacklist(reason) {
+    performImmediateSessionReset();
+    modalState = {
+      type: "blacklisted_notice",
+      reason:
+        reason || "Tài khoản của bạn đã bị Quản trị viên đưa vào Blacklist.",
+    };
+    renderModal();
+  }
+
+  async function handleUserLogout() {
+    const hasActiveExam =
+      examModes["ck-exam"].active ||
+      examModes.exam.active ||
+      structuredExams["gk-midterm"].active ||
+      structuredExams["mock-synth"].active;
+
+    if (hasActiveExam) {
+      const ok = window.confirm(
+        "Bạn đang có bài thi chưa nộp. Đăng xuất ngay sẽ hủy lượt đang làm dở. Bạn có chắc muốn đăng xuất?"
+      );
+      if (!ok) return;
+    }
+
+    if (cloudSyncTimer && isLoggedIn()) {
+      await flushCloudSyncNow();
+    }
+    performImmediateSessionReset();
+  }
+
+  function activateAuthenticatedSession(token, user, progressPayload, clearedGuest = false) {
+    if (clearedGuest) {
+      clearGuestStorage();
+    }
+    authState.token = token;
+    authState.user = user;
+    authState.syncStatus = "synced";
+    authState.syncError = "";
+    saveAuthSessionToStorage();
+
+    clearInMemoryAttemptSession();
+    resetAllExamRuntimeStates();
+    applyProgressPayload(progressPayload);
+    saveUserCache(user.email, buildProgressPayload());
+
+    if (user.role === "admin") {
+      adminState.loadedOnce = false;
+    }
+    notifySync();
+    renderAll();
+  }
+
+  function renderAccountBar() {
+    if (!accountBarEl) return;
+
+    if (!isLoggedIn()) {
+      accountBarEl.innerHTML = `
+        <span class="guest-pill" title="Bạn đang dùng thử ở chế độ Khách. Đăng nhập để lưu tiến độ vĩnh viễn theo tài khoản trên mọi thiết bị.">
+          👤 Chế độ Khách (Lưu trên máy)
+        </span>
+        <button type="button" class="btn-auth-login" data-acct-cmd="open-login">
+          Đăng nhập
+        </button>
+        <button type="button" class="btn-auth-signup" data-acct-cmd="open-signup">
+          ✨ Đăng ký lưu tiến độ
+        </button>
+      `;
+      return;
+    }
+
+    const u = authState.user;
+    const isAdmin = u.role === "admin";
+    let syncHtml = "";
+    if (authState.syncStatus === "syncing") {
+      syncHtml = `<span class="sync-pill syncing">⏳ Đang lưu Cloud...</span>`;
+    } else if (authState.syncStatus === "error") {
+      syncHtml = `<button type="button" class="sync-pill error" data-acct-cmd="sync-now" title="${escapeHtml(authState.syncError || "Bấm để thử đồng bộ lại")}">⚠️ Chưa đồng bộ (Thử lại)</button>`;
+    } else {
+      syncHtml = `<span class="sync-pill synced" title="Tiến độ làm bài tự động lưu vào tài khoản ${escapeHtml(u.email)}">☁️ Đã lưu Cloud</span>`;
+    }
+
+    accountBarEl.innerHTML = `
+      ${syncHtml}
+      <div class="user-chip" title="${escapeHtml(u.email)}">
+        <span class="user-avatar ${isAdmin ? "admin-avatar" : ""}">${escapeHtml(getInitials(u.name || u.email))}</span>
+        <span>${escapeHtml(u.name || u.email)}</span>
+        <span class="role-badge ${isAdmin ? "admin" : ""}">${isAdmin ? "👑 Admin" : "User"}</span>
+      </div>
+      ${
+        isAdmin
+          ? `<button type="button" class="btn-admin-jump" data-acct-cmd="goto-admin">🛡️ Quản lý User</button>`
+          : ""
+      }
+      <button type="button" class="btn-acct-action" data-acct-cmd="open-profile">
+        ⚙️ Tài khoản
+      </button>
+      <button type="button" class="btn-acct-action" data-acct-cmd="logout">
+        Đăng xuất
+      </button>
+    `;
+  }
+
+  // ==================== HỆ THỐNG MODAL ====================
+  function closeModal() {
+    modalState = null;
+    renderModal();
+  }
+
+  function openAuthModal(tab = "login", alertObj = null) {
+    const guestInfo = getGuestProgressSummary();
+    modalState = {
+      type: "auth",
+      tab, // "login" | "signup"
+      busy: false,
+      showPw: false,
+      mergeGuest: guestInfo.hasAny,
+      alert: alertObj, // { kind: "error"|"success"|"warning", html: string }
+      name: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    };
+    renderModal();
+  }
+
+  function openProfileModal(alertObj = null) {
+    if (!isLoggedIn()) return;
+    modalState = {
+      type: "profile",
+      busy: false,
+      alert: alertObj,
+      name: authState.user.name || "",
+      currentPassword: "",
+      newPassword: "",
+      confirmNewPassword: "",
+    };
+    renderModal();
+  }
+
+  function renderStorageGuideHtml() {
+    if (authState.storageConfigured) return "";
+    return `
+      <div class="auth-alert warning">
+        <strong>⚙️ Cần bật Cloud Database trên Vercel (1 phút):</strong><br/>
+        Vào dự án <code>120bailuyenuet</code> trên Vercel &rarr; mục <strong>Storage</strong> (hoặc Marketplace) &rarr; chọn <strong>Upstash (Serverless Redis - Free)</strong> &rarr; bấm <strong>Connect Project</strong> rồi <strong>Redeploy</strong>. Sau đó tính năng Đăng ký / Đăng nhập / Admin sẽ hoạt động toàn web!
+      </div>
+    `;
+  }
+
+  function renderModal() {
+    if (!modalRootEl) return;
+    if (!modalState) {
+      modalRootEl.classList.add("hidden");
+      modalRootEl.innerHTML = "";
+      return;
+    }
+
+    modalRootEl.classList.remove("hidden");
+
+    if (modalState.type === "blacklisted_notice") {
+      modalRootEl.innerHTML = `
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title" style="color: var(--danger);">🚫 Tài khoản đã bị hạn chế (Blacklist)</h3>
+            <button type="button" class="modal-close-btn" data-modal-close aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="auth-alert error">
+              <strong>Thông báo từ Quản trị viên:</strong><br/>
+              ${escapeHtml(modalState.reason)}
+            </div>
+            <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 16px;">
+              Phiên đăng nhập của tài khoản này đã bị ngắt tự động. Nếu bạn cho rằng đây là sự nhầm lẫn, vui lòng liên hệ Quản trị viên để được gỡ khỏi Blacklist.
+            </p>
+            <button type="button" class="btn-full-primary" data-modal-close>Đã hiểu</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (modalState.type === "auth") {
+      const isLogin = modalState.tab === "login";
+      const guestInfo = getGuestProgressSummary();
+      const alertHtml = modalState.alert
+        ? `<div class="auth-alert ${modalState.alert.kind}">${modalState.alert.html}</div>`
+        : "";
+
+      modalRootEl.innerHTML = `
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">${isLogin ? "🔐 Đăng nhập tài khoản" : "✨ Đăng ký tài khoản mới"}</h3>
+            <button type="button" class="modal-close-btn" data-modal-close aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="modal-tabs">
+              <button type="button" class="modal-tab-btn ${isLogin ? "active" : ""}" data-auth-switch="login">Đăng nhập</button>
+              <button type="button" class="modal-tab-btn ${!isLogin ? "active" : ""}" data-auth-switch="signup">Đăng ký tài khoản</button>
+            </div>
+
+            ${renderStorageGuideHtml()}
+            ${alertHtml}
+
+            <form id="authModalForm" autocomplete="on">
+              ${
+                !isLogin
+                  ? `
+                <div class="form-group">
+                  <label class="form-label" for="authNameInput">Họ tên / Tên hiển thị</label>
+                  <input id="authNameInput" class="form-input" type="text" required minlength="2" maxlength="60" placeholder="Ví dụ: Nguyễn Văn A" value="${escapeHtml(modalState.name || "")}" />
+                </div>
+              `
+                  : ""
+              }
+
+              <div class="form-group">
+                <label class="form-label" for="authEmailInput">Địa chỉ Email</label>
+                <input id="authEmailInput" class="form-input" type="email" required placeholder="sinhvien@vnu.edu.vn" value="${escapeHtml(modalState.email || "")}" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="authPwInput">Mật khẩu</label>
+                <div class="pw-field-wrap">
+                  <input id="authPwInput" class="form-input" type="${modalState.showPw ? "text" : "password"}" required minlength="6" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" value="${escapeHtml(modalState.password || "")}" />
+                  <button type="button" class="pw-toggle-btn" data-toggle-pw title="Hiện / Ẩn mật khẩu">${modalState.showPw ? "🙈" : "👁️"}</button>
+                </div>
+              </div>
+
+              ${
+                !isLogin
+                  ? `
+                <div class="form-group">
+                  <label class="form-label" for="authConfirmPwInput">Xác nhận mật khẩu</label>
+                  <input id="authConfirmPwInput" class="form-input" type="${modalState.showPw ? "text" : "password"}" required minlength="6" placeholder="Nhập lại mật khẩu" value="${escapeHtml(modalState.confirmPassword || "")}" />
+                </div>
+              `
+                  : ""
+              }
+
+              ${
+                guestInfo.hasAny
+                  ? `
+                <label class="merge-guest-box">
+                  <input type="checkbox" id="authMergeGuestChk" ${modalState.mergeGuest ? "checked" : ""} />
+                  <span>Gộp tiến độ đang làm ở chế độ Khách trên máy này (<strong>${escapeHtml(guestInfo.label)}</strong>) vào tài khoản khi ${isLogin ? "đăng nhập" : "đăng ký"}.</span>
+                </label>
+              `
+                  : ""
+              }
+
+              <button type="submit" class="btn-full-primary" ${modalState.busy ? "disabled" : ""}>
+                ${
+                  modalState.busy
+                    ? "⏳ Đang xử lý..."
+                    : isLogin
+                    ? "Đăng nhập & Đồng bộ tiến độ"
+                    : "Tạo tài khoản & Lưu tiến độ"
+                }
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (modalState.type === "profile" && isLoggedIn()) {
+      const u = authState.user;
+      const alertHtml = modalState.alert
+        ? `<div class="auth-alert ${modalState.alert.kind}">${modalState.alert.html}</div>`
+        : "";
+
+      modalRootEl.innerHTML = `
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">⚙️ Quản lý tài khoản cá nhân</h3>
+            <button type="button" class="modal-close-btn" data-modal-close aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body">
+            ${alertHtml}
+
+            <div style="padding: 12px 14px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border); margin-bottom: 16px;">
+              <div style="font-size: 13px; color: var(--text-muted);">Email đăng nhập:</div>
+              <div style="font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-bottom: 6px;">${escapeHtml(u.email)}</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <span class="role-badge ${u.role === "admin" ? "admin" : ""}">${u.role === "admin" ? "👑 Quản trị viên (Admin)" : "👤 Học viên"}</span>
+                <button type="button" class="btn-nav" data-profile-sync-now ${modalState.busy ? "disabled" : ""}>🔄 Đồng bộ Cloud ngay</button>
+              </div>
+            </div>
+
+            <form id="profileNameForm" style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+              <div class="form-group">
+                <label class="form-label" for="profNameInput">Tên hiển thị</label>
+                <input id="profNameInput" class="form-input" type="text" required minlength="2" maxlength="60" value="${escapeHtml(modalState.name || "")}" />
+              </div>
+              <button type="submit" class="btn-nav" ${modalState.busy ? "disabled" : ""}>Lưu tên hiển thị</button>
+            </form>
+
+            <form id="profilePwForm">
+              <div style="font-size: 14px; font-weight: 700; margin-bottom: 10px;">🔑 Đổi mật khẩu</div>
+              <div class="form-group">
+                <label class="form-label" for="profCurPw">Mật khẩu hiện tại</label>
+                <input id="profCurPw" class="form-input" type="password" required placeholder="Nhập mật khẩu đang dùng" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profNewPw">Mật khẩu mới</label>
+                <input id="profNewPw" class="form-input" type="password" required minlength="6" placeholder="Tối thiểu 6 ký tự" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profConfPw">Xác nhận mật khẩu mới</label>
+                <input id="profConfPw" class="form-input" type="password" required minlength="6" placeholder="Nhập lại mật khẩu mới" />
+              </div>
+              <button type="submit" class="btn-full-primary" ${modalState.busy ? "disabled" : ""}>Cập nhật mật khẩu</button>
+            </form>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (modalState.type === "admin_blacklist") {
+      const alertHtml = modalState.alert
+        ? `<div class="auth-alert ${modalState.alert.kind}">${modalState.alert.html}</div>`
+        : "";
+      modalRootEl.innerHTML = `
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title" style="color: var(--danger);">🚫 Đưa người dùng vào Blacklist</h3>
+            <button type="button" class="modal-close-btn" data-modal-close aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body">
+            ${alertHtml}
+            <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 14px;">
+              Tài khoản <strong>${escapeHtml(modalState.targetName || modalState.targetEmail)}</strong> (<code>${escapeHtml(modalState.targetEmail)}</code>) sẽ bị khóa đăng nhập và ngắt phiên làm việc ngay lập tức trên mọi thiết bị.
+            </p>
+            <form id="adminBlacklistForm">
+              <div class="form-group">
+                <label class="form-label" for="blacklistReasonInput">Lý do hạn chế (hiển thị cho người dùng khi họ đăng nhập):</label>
+                <input id="blacklistReasonInput" class="form-input" type="text" maxlength="200" placeholder="Ví dụ: Vi phạm quy định sử dụng hệ thống" value="${escapeHtml(modalState.reason || "Tài khoản bị khóa quyền truy cập bởi Quản trị viên")}" />
+              </div>
+              <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="btn-acct-action" data-modal-close>Hủy</button>
+                <button type="submit" class="btn-danger-solid" ${modalState.busy ? "disabled" : ""}>
+                  ${modalState.busy ? "Đang khóa..." : "🚫 Xác nhận Blacklist"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (modalState.type === "admin_create_user") {
+      const alertHtml = modalState.alert
+        ? `<div class="auth-alert ${modalState.alert.kind}">${modalState.alert.html}</div>`
+        : "";
+      modalRootEl.innerHTML = `
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">➕ Tạo tài khoản người dùng mới</h3>
+            <button type="button" class="modal-close-btn" data-modal-close aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body">
+            ${alertHtml}
+            <form id="adminCreateUserForm">
+              <div class="form-group">
+                <label class="form-label" for="admNewName">Họ tên hiển thị</label>
+                <input id="admNewName" class="form-input" type="text" required minlength="2" maxlength="60" placeholder="Ví dụ: Trần Thị B" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="admNewEmail">Email</label>
+                <input id="admNewEmail" class="form-input" type="email" required placeholder="hocvien@example.com" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="admNewPw">Mật khẩu khởi tạo</label>
+                <input id="admNewPw" class="form-input" type="text" required minlength="6" placeholder="Tối thiểu 6 ký tự" />
+              </div>
+              <button type="submit" class="btn-full-primary" ${modalState.busy ? "disabled" : ""}>
+                ${modalState.busy ? "Đang tạo..." : "Tạo tài khoản"}
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (modalState.type === "admin_reset_pw") {
+      const alertHtml = modalState.alert
+        ? `<div class="auth-alert ${modalState.alert.kind}">${modalState.alert.html}</div>`
+        : "";
+      modalRootEl.innerHTML = `
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">🔑 Đặt lại mật khẩu cho người dùng</h3>
+            <button type="button" class="modal-close-btn" data-modal-close aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body">
+            ${alertHtml}
+            <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 12px;">
+              Đặt mật khẩu mới cho <strong>${escapeHtml(modalState.targetName || modalState.targetEmail)}</strong> (<code>${escapeHtml(modalState.targetEmail)}</code>):
+            </p>
+            <form id="adminResetPwForm">
+              <div class="form-group">
+                <label class="form-label" for="admResetPwInput">Mật khẩu mới</label>
+                <input id="admResetPwInput" class="form-input" type="text" required minlength="6" placeholder="Nhập mật khẩu mới (ít nhất 6 ký tự)" />
+              </div>
+              <button type="submit" class="btn-full-primary" ${modalState.busy ? "disabled" : ""}>
+                ${modalState.busy ? "Đang lưu..." : "Lưu mật khẩu mới"}
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (modalState.type === "admin_inspect") {
+      const u = modalState.user;
+      const p = modalState.progress || {};
+      const pyDoneIds = Object.entries(p.pyProgress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
+      const ctDoneIds = Object.entries(p.ctProgress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
+
+      const allExams = [
+        ...(p.gkExamHistory || []).map((r) => ({
+          kind: "📕 Đề GK UET (100đ)",
+          scoreText: `${formatMarks(r.totalEarned)}/100 điểm`,
+          ts: r.timestamp,
+          dur: r.durationSec,
+        })),
+        ...(p.mockExamHistory || []).map((r) => ({
+          kind: "📙 Đề Thi Thử Tổng Hợp (100đ)",
+          scoreText: `${formatMarks(r.totalEarned)}/100 điểm`,
+          ts: r.timestamp,
+          dur: r.durationSec,
+        })),
+        ...(p.ckExamHistory || []).map((r) => ({
+          kind: "🎓 Đề CK File 1 (20 câu)",
+          scoreText: `${r.correct}/${r.total} (${Number(r.score10 || 0).toFixed(1)}đ)`,
+          ts: r.timestamp,
+          dur: r.durationSec,
+        })),
+        ...(p.randomExamHistory || []).map((r) => ({
+          kind: "🎲 Thi ngẫu nhiên 20 câu",
+          scoreText: `${r.correct}/${r.total} (${Number(r.score10 || 0).toFixed(1)}đ)`,
+          ts: r.timestamp,
+          dur: r.durationSec,
+        })),
+      ].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+      modalRootEl.innerHTML = `
+        <div class="modal-card wide">
+          <div class="modal-header">
+            <h3 class="modal-title">📊 Chi tiết tiến độ: ${escapeHtml(u.name)} (${escapeHtml(u.email)})</h3>
+            <button type="button" class="modal-close-btn" data-modal-close aria-label="Đóng">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="admin-progress-grid" style="border-top: none; padding-top: 0; margin-bottom: 16px;">
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">120 Bài Python</div>
+                <div class="admin-prog-val">${pyDoneIds.length} / 120 bài</div>
+              </div>
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">100 Câu CT UET</div>
+                <div class="admin-prog-val">${ctDoneIds.length} / 100 câu</div>
+              </div>
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">Lượt nộp đúng</div>
+                <div class="admin-prog-val">${u.stats ? u.stats.validSubmissions : 0} lần</div>
+              </div>
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">Tổng số đề đã thi</div>
+                <div class="admin-prog-val">${allExams.length} lượt</div>
+              </div>
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              📋 Các bài Python đã hoàn thành (${pyDoneIds.length}/120):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
+              ${
+                pyDoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : pyDoneIds
+                      .map((id) => `<span class="done-ex-pill">Bài ${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              📘 Các câu CT UET đã hoàn thành (${ctDoneIds.length}/100):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 16px;">
+              ${
+                ctDoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành câu nào.</span>`
+                  : ctDoneIds
+                      .map((id) => `<span class="done-ex-pill">CT ${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              🏆 Lịch sử làm đề kiểm tra (${allExams.length} lượt):
+            </div>
+            <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;">
+              ${
+                allExams.length === 0
+                  ? `<div style="font-size: 12.5px; color: var(--text-muted); padding: 6px 0;">Chưa có lịch sử làm đề thi nào.</div>`
+                  : allExams
+                      .map(
+                        (ex) => `
+                        <div style="display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; flex-wrap: wrap;">
+                          <span><strong>${escapeHtml(ex.kind)}</strong> — ${escapeHtml(ex.scoreText)}</span>
+                          <span style="color: var(--text-muted);">${ex.ts ? formatDateTime(ex.ts) : ""} (${formatDuration(ex.dur)})</span>
+                        </div>
+                      `
+                      )
+                      .join("")
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // ==================== BẢNG QUẢN TRỊ USER & BLACKLIST (ADMIN) ====================
+  async function fetchAdminUsers() {
+    if (!isAdminUser()) return;
+    adminState.loading = true;
+    adminState.error = "";
+    if (activeTab === "admin") renderAdminWorkspace();
+
+    const res = await callCloudApi("admin_list_users");
+    adminState.loading = false;
+    adminState.loadedOnce = true;
+
+    if (res.ok && Array.isArray(res.users)) {
+      adminState.users = res.users;
+      adminState.error = "";
+    } else {
+      adminState.error = res.error || "Không thể tải danh sách người dùng.";
+    }
+    renderTabBar();
+    if (activeTab === "admin") renderAdminWorkspace();
+  }
+
+  function getFilteredAdminUsers() {
+    const q = adminState.search.trim().toLowerCase();
+    return adminState.users.filter((u) => {
+      if (adminState.filter === "active" && u.blacklisted) return false;
+      if (adminState.filter === "blacklisted" && !u.blacklisted) return false;
+      if (adminState.filter === "admin" && u.role !== "admin") return false;
+      if (q) {
+        const hay = `${u.name || ""} ${u.email || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderAdminUserCardsHtml() {
+    if (adminState.loading && !adminState.loadedOnce) {
+      return `<div class="empty-state">⏳ Đang tải danh sách người dùng từ Cloud...</div>`;
+    }
+    if (adminState.error) {
+      return `<div class="auth-alert error">${escapeHtml(adminState.error)}</div>`;
+    }
+
+    const filtered = getFilteredAdminUsers();
+    if (filtered.length === 0) {
+      return `<div class="empty-state">Không tìm thấy người dùng nào khớp với bộ lọc hiện tại.</div>`;
+    }
+
+    return filtered
+      .map((u) => {
+        const isRootAdmin = u.role === "admin";
+        const st = u.stats || {};
+        const pyDone = st.pyCompleted || 0;
+        const ctDone = st.ctCompleted || 0;
+        const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
+        const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
+
+        const avatarCls = isRootAdmin
+          ? "is-admin"
+          : u.blacklisted
+          ? "is-blocked"
+          : "";
+
+        const statusBadge = u.blacklisted
+          ? `<span class="status-pill-badge blacklisted">🚫 Đã Blacklist</span>`
+          : `<span class="status-pill-badge active">● Hoạt động</span>`;
+
+        const actionBtns = isRootAdmin
+          ? `
+            <button type="button" class="btn-nav" data-admin-inspect="${escapeHtml(u.email)}">
+              👁️ Xem tiến độ
+            </button>
+            <span style="font-size: 12px; color: #6d28d9; font-weight: 600; padding: 4px 8px;">🛡️ Tài khoản Admin gốc</span>
+          `
+          : `
+            <button type="button" class="btn-nav" data-admin-inspect="${escapeHtml(u.email)}">
+              👁️ Xem tiến độ
+            </button>
+            ${
+              u.blacklisted
+                ? `<button type="button" class="btn-success-solid" data-admin-unblacklist="${escapeHtml(u.email)}">✅ Gỡ Blacklist</button>`
+                : `<button type="button" class="btn-danger-solid" data-admin-blacklist="${escapeHtml(u.email)}" data-admin-name="${escapeHtml(u.name || "")}">🚫 Blacklist</button>`
+            }
+            <button type="button" class="btn-acct-action" data-admin-resetpw="${escapeHtml(u.email)}" data-admin-name="${escapeHtml(u.name || "")}">
+              🔑 Đặt lại MK
+            </button>
+            <button type="button" class="btn-ghost-danger" data-admin-delete="${escapeHtml(u.email)}">
+              Xóa
+            </button>
+          `;
+
+        return `
+          <article class="admin-user-card ${u.blacklisted ? "is-blacklisted" : ""}">
+            <div class="admin-user-top">
+              <div class="admin-user-identity">
+                <div class="admin-user-avatar ${avatarCls}">${escapeHtml(getInitials(u.name || u.email))}</div>
+                <div>
+                  <div class="admin-user-name-row">
+                    <span class="admin-user-name">${escapeHtml(u.name || "Chưa đặt tên")}</span>
+                    <span class="role-badge ${isRootAdmin ? "admin" : ""}">${isRootAdmin ? "👑 Admin" : "User"}</span>
+                    ${statusBadge}
+                  </div>
+                  <div class="admin-user-email">${escapeHtml(u.email)}</div>
+                  <div class="admin-user-meta">
+                    Đăng ký: ${u.createdAt ? formatDateTime(u.createdAt) : "—"} • Hoạt động gần nhất: ${u.lastActiveAt ? formatDateTime(u.lastActiveAt) : "Chưa có"}
+                  </div>
+                </div>
+              </div>
+              <div class="admin-actions-row">
+                ${actionBtns}
+              </div>
+            </div>
+
+            ${
+              u.blacklisted
+                ? `
+              <div class="blacklist-reason-banner">
+                <strong>🚫 Lý do Blacklist:</strong> ${escapeHtml(u.blacklistReason || "Bị hạn chế bởi Quản trị viên")}
+                ${u.blacklistedAt ? ` • <em>Thời điểm khóa: ${formatDateTime(u.blacklistedAt)}</em>` : ""}
+              </div>
+            `
+                : ""
+            }
+
+            <div class="admin-progress-grid">
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">📋 120 Bài Python</div>
+                <div class="admin-prog-val">${pyDone} / 120 (${pyPct}%)</div>
+                <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${pyPct}%"></div></div>
+              </div>
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">📘 100 Câu CT UET</div>
+                <div class="admin-prog-val">${ctDone} / 100 (${ctPct}%)</div>
+                <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${ctPct}%"></div></div>
+              </div>
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">📕 Đề GK / 📙 Thi Thử (100đ)</div>
+                <div class="admin-prog-val">GK: ${st.gkExams ? formatMarks(st.gkBest100) + "/100" : "—"} • Thử: ${st.mockExams ? formatMarks(st.mockBest100) + "/100" : "—"}</div>
+                <div class="admin-prog-label" style="margin-top: 2px;">(${(st.gkExams || 0) + (st.mockExams || 0)} lượt nộp)</div>
+              </div>
+              <div class="admin-prog-cell">
+                <div class="admin-prog-label">🎓 Đề CK / 🎲 Ngẫu nhiên</div>
+                <div class="admin-prog-val">CK: ${st.ckExams ? st.ckBest20 + "/20" : "—"} • Rand: ${st.randomExams ? Number(st.randomBest10 || 0).toFixed(1) + "đ" : "—"}</div>
+                <div class="admin-prog-label" style="margin-top: 2px;">Tổng nộp bài lẻ: ${st.validSubmissions || 0} lần</div>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  function updateAdminListOnly() {
+    const listBox = document.getElementById("adminUserListContainer");
+    const metaBox = document.getElementById("adminListMeta");
+    if (listBox) listBox.innerHTML = renderAdminUserCardsHtml();
+    if (metaBox) {
+      metaBox.textContent = `Hiển thị ${getFilteredAdminUsers().length} / ${adminState.users.length} tài khoản`;
+    }
+  }
+
+  function renderAdminWorkspace() {
+    if (!adminWorkspaceEl || !isAdminUser()) return;
+
+    const totalUsers = adminState.users.length;
+    const blockedCount = adminState.users.filter((u) => u.blacklisted).length;
+    const activeCount = totalUsers - blockedCount;
+    let totalDoneExercises = 0;
+    let totalExamRuns = 0;
+    for (const u of adminState.users) {
+      if (u.stats) {
+        totalDoneExercises += (u.stats.pyCompleted || 0) + (u.stats.ctCompleted || 0);
+        totalExamRuns += u.stats.totalExams || 0;
+      }
+    }
+
+    adminWorkspaceEl.innerHTML = `
+      <div class="admin-hero">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+          <div>
+            <h2 class="exam-hero-title">🛡️ Quản Lý Người Dùng &amp; Tiến Độ Toàn Hệ Thống</h2>
+            <p class="exam-hero-desc">
+              Tài khoản Quản trị viên: <strong>${escapeHtml(authState.user.email)}</strong> — Xem tiến độ học tập chi tiết của từng học viên, cấp tài khoản mới và khóa/mở khóa người dùng bằng <strong>Blacklist</strong>.
+            </p>
+          </div>
+          <div class="admin-actions-row">
+            <button type="button" class="btn-nav" id="adminRefreshBtn">
+              ${adminState.loading ? "⏳ Đang tải..." : "🔄 Làm mới dữ liệu"}
+            </button>
+            <button type="button" class="btn-start-exam" id="adminOpenCreateBtn">
+              ➕ Tạo User mới
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-stat-grid">
+        <div class="exam-stat-card">
+          <div class="exam-stat-label">Tổng số tài khoản</div>
+          <div class="exam-stat-value">${totalUsers}</div>
+        </div>
+        <div class="exam-stat-card">
+          <div class="exam-stat-label">Đang hoạt động</div>
+          <div class="exam-stat-value good">${activeCount}</div>
+        </div>
+        <div class="exam-stat-card">
+          <div class="exam-stat-label">Đang bị Blacklist</div>
+          <div class="exam-stat-value" style="color: ${blockedCount > 0 ? "var(--danger)" : "var(--text-main)"};">${blockedCount}</div>
+        </div>
+        <div class="exam-stat-card">
+          <div class="exam-stat-label">Tổng bài hoàn thành / Đề đã nộp</div>
+          <div class="exam-stat-value">${totalDoneExercises} bài • ${totalExamRuns} đề</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <input
+            type="search"
+            id="adminSearchInput"
+            class="search-input"
+            placeholder="Tìm người dùng theo Email hoặc Họ tên..."
+            value="${escapeHtml(adminState.search)}"
+          />
+        </div>
+
+        <div class="filter-group" role="tablist">
+          <button type="button" class="filter-chip ${adminState.filter === "all" ? "active" : ""}" data-admin-filter="all">Tất cả (${totalUsers})</button>
+          <button type="button" class="filter-chip ${adminState.filter === "active" ? "active" : ""}" data-admin-filter="active">Hoạt động (${activeCount})</button>
+          <button type="button" class="filter-chip ${adminState.filter === "blacklisted" ? "active" : ""}" data-admin-filter="blacklisted">🚫 Blacklist (${blockedCount})</button>
+          <button type="button" class="filter-chip ${adminState.filter === "admin" ? "active" : ""}" data-admin-filter="admin">👑 Admin</button>
+        </div>
+      </div>
+
+      <div class="list-meta" id="adminListMeta">
+        Hiển thị ${getFilteredAdminUsers().length} / ${totalUsers} tài khoản
+      </div>
+
+      <div id="adminUserListContainer" class="admin-user-stack">
+        ${renderAdminUserCardsHtml()}
+      </div>
+    `;
+  }
+
+  // ==================== SỰ KIỆN CHO ACCOUNT BAR, MODAL & ADMIN ====================
+  if (accountBarEl) {
+    accountBarEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-acct-cmd]");
+      if (!btn) return;
+      const cmd = btn.getAttribute("data-acct-cmd");
+
+      if (cmd === "open-login") {
+        openAuthModal("login");
+      } else if (cmd === "open-signup") {
+        openAuthModal("signup");
+      } else if (cmd === "open-profile") {
+        openProfileModal();
+      } else if (cmd === "goto-admin") {
+        if (isAdminUser()) {
+          activeTab = "admin";
+          syncUrl(false);
+          renderAll();
+          fetchAdminUsers();
+        }
+      } else if (cmd === "sync-now") {
+        await flushCloudSyncNow();
+      } else if (cmd === "logout") {
+        await handleUserLogout();
+      }
+    });
+  }
+
+  if (modalRootEl) {
+    modalRootEl.addEventListener("click", async (e) => {
+      if (e.target === modalRootEl || e.target.closest("[data-modal-close]")) {
+        if (!modalState || !modalState.busy) closeModal();
+        return;
+      }
+
+      const sw = e.target.closest("[data-auth-switch]");
+      if (sw && modalState && modalState.type === "auth" && !modalState.busy) {
+        modalState.tab = sw.getAttribute("data-auth-switch");
+        modalState.alert = null;
+        renderModal();
+        return;
+      }
+
+      if (e.target.closest("[data-toggle-pw]") && modalState && modalState.type === "auth") {
+        const nameEl = document.getElementById("authNameInput");
+        const emailEl = document.getElementById("authEmailInput");
+        const pwEl = document.getElementById("authPwInput");
+        const confEl = document.getElementById("authConfirmPwInput");
+        if (nameEl) modalState.name = nameEl.value;
+        if (emailEl) modalState.email = emailEl.value;
+        if (pwEl) modalState.password = pwEl.value;
+        if (confEl) modalState.confirmPassword = confEl.value;
+        modalState.showPw = !modalState.showPw;
+        renderModal();
+        return;
+      }
+
+      if (e.target.closest("[data-profile-sync-now]") && modalState && modalState.type === "profile") {
+        modalState.busy = true;
+        renderModal();
+        await flushCloudSyncNow();
+        const res = await callCloudApi("bootstrap");
+        modalState.busy = false;
+        if (res.ok) {
+          authState.user = res.user;
+          saveAuthSessionToStorage();
+          applyProgressPayload(res.progress);
+          saveUserCache(res.user.email, buildProgressPayload());
+          renderAll();
+          modalState.alert = {
+            kind: "success",
+            html: "✅ Đã đồng bộ mới nhất dữ liệu tài khoản với Cloud!",
+          };
+        } else {
+          modalState.alert = {
+            kind: "error",
+            html: escapeHtml(res.error || "Không thể đồng bộ."),
+          };
+        }
+        renderModal();
+      }
+    });
+
+    modalRootEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!modalState || modalState.busy) return;
+
+      // 1. Đăng nhập / Đăng ký
+      if (e.target.id === "authModalForm") {
+        const isLogin = modalState.tab === "login";
+        const nameEl = document.getElementById("authNameInput");
+        const emailEl = document.getElementById("authEmailInput");
+        const pwEl = document.getElementById("authPwInput");
+        const confEl = document.getElementById("authConfirmPwInput");
+        const mergeEl = document.getElementById("authMergeGuestChk");
+
+        modalState.name = nameEl ? nameEl.value.trim() : "";
+        modalState.email = emailEl ? emailEl.value.trim() : "";
+        modalState.password = pwEl ? pwEl.value : "";
+        modalState.confirmPassword = confEl ? confEl.value : "";
+        modalState.mergeGuest = mergeEl ? mergeEl.checked : false;
+
+        if (!isLogin && modalState.password !== modalState.confirmPassword) {
+          modalState.alert = {
+            kind: "error",
+            html: "Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.",
+          };
+          renderModal();
+          return;
+        }
+
+        modalState.busy = true;
+        modalState.alert = null;
+        renderModal();
+
+        const guestSummary = getGuestProgressSummary();
+        const shouldSendGuest = modalState.mergeGuest && guestSummary.hasAny;
+
+        const payload = isLogin
+          ? {
+              email: modalState.email,
+              password: modalState.password,
+              mergeGuest: shouldSendGuest,
+              guestProgress: shouldSendGuest ? guestSummary.snapshot : null,
+            }
+          : {
+              name: modalState.name,
+              email: modalState.email,
+              password: modalState.password,
+              guestProgress: shouldSendGuest ? guestSummary.snapshot : null,
+            };
+
+        const res = await callCloudApi(
+          isLogin ? "login" : "signup",
+          payload,
+          { skipGlobalAuthTrap: true }
+        );
+
+        if (!modalState) return;
+        modalState.busy = false;
+
+        if (res.ok && res.token && res.user) {
+          activateAuthenticatedSession(
+            res.token,
+            res.user,
+            res.progress,
+            shouldSendGuest
+          );
+          closeModal();
+          return;
+        }
+
+        if (res.code === "USER_BLACKLISTED") {
+          modalState.alert = {
+            kind: "error",
+            html: `<strong>🚫 Tài khoản đã bị Blacklist!</strong><br/>Lý do: ${escapeHtml(
+              res.reason || res.error || "Bị khóa quyền truy cập bởi Quản trị viên."
+            )}`,
+          };
+        } else {
+          modalState.alert = {
+            kind: "error",
+            html: escapeHtml(res.error || "Đăng nhập / Đăng ký thất bại."),
+          };
+        }
+        renderModal();
+        return;
+      }
+
+      // 2. Đổi tên hiển thị
+      if (e.target.id === "profileNameForm") {
+        const nameVal = document.getElementById("profNameInput").value.trim();
+        modalState.name = nameVal;
+        modalState.busy = true;
+        renderModal();
+
+        const res = await callCloudApi("update_profile", { name: nameVal });
+        if (!modalState) return;
+        modalState.busy = false;
+        if (res.ok && res.user) {
+          authState.user = res.user;
+          saveAuthSessionToStorage();
+          renderAll();
+          modalState.alert = {
+            kind: "success",
+            html: "✅ Đã cập nhật tên hiển thị thành công!",
+          };
+        } else {
+          modalState.alert = {
+            kind: "error",
+            html: escapeHtml(res.error || "Không thể cập nhật tên."),
+          };
+        }
+        renderModal();
+        return;
+      }
+
+      // 3. Đổi mật khẩu
+      if (e.target.id === "profilePwForm") {
+        const curPw = document.getElementById("profCurPw").value;
+        const newPw = document.getElementById("profNewPw").value;
+        const confPw = document.getElementById("profConfPw").value;
+
+        if (newPw !== confPw) {
+          modalState.alert = {
+            kind: "error",
+            html: "Mật khẩu mới xác nhận không khớp.",
+          };
+          renderModal();
+          return;
+        }
+
+        modalState.busy = true;
+        renderModal();
+        const res = await callCloudApi("change_password", {
+          currentPassword: curPw,
+          newPassword: newPw,
+        });
+        if (!modalState) return;
+        modalState.busy = false;
+
+        if (res.ok && res.token) {
+          authState.token = res.token;
+          authState.user = res.user;
+          saveAuthSessionToStorage();
+          modalState.alert = {
+            kind: "success",
+            html: "✅ Đã đổi mật khẩu thành công!",
+          };
+        } else {
+          modalState.alert = {
+            kind: "error",
+            html: escapeHtml(res.error || "Đổi mật khẩu thất bại."),
+          };
+        }
+        renderModal();
+        return;
+      }
+
+      // 4. Admin xác nhận Blacklist
+      if (e.target.id === "adminBlacklistForm") {
+        const reason = document.getElementById("blacklistReasonInput").value.trim();
+        modalState.reason = reason;
+        modalState.busy = true;
+        renderModal();
+
+        const res = await callCloudApi("admin_toggle_blacklist", {
+          targetEmail: modalState.targetEmail,
+          blacklisted: true,
+          reason,
+        });
+        if (!modalState) return;
+        modalState.busy = false;
+
+        if (res.ok && res.user) {
+          adminState.users = adminState.users.map((u) =>
+            u.email === res.user.email ? res.user : u
+          );
+          closeModal();
+          renderAdminWorkspace();
+        } else {
+          modalState.alert = {
+            kind: "error",
+            html: escapeHtml(res.error || "Không thể Blacklist người dùng này."),
+          };
+          renderModal();
+        }
+        return;
+      }
+
+      // 5. Admin tạo tài khoản mới
+      if (e.target.id === "adminCreateUserForm") {
+        const name = document.getElementById("admNewName").value.trim();
+        const email = document.getElementById("admNewEmail").value.trim();
+        const password = document.getElementById("admNewPw").value;
+
+        modalState.busy = true;
+        renderModal();
+        const res = await callCloudApi("admin_create_user", {
+          name,
+          email,
+          password,
+        });
+        if (!modalState) return;
+        modalState.busy = false;
+
+        if (res.ok && res.user) {
+          closeModal();
+          await fetchAdminUsers();
+        } else {
+          modalState.alert = {
+            kind: "error",
+            html: escapeHtml(res.error || "Không thể tạo tài khoản."),
+          };
+          renderModal();
+        }
+        return;
+      }
+
+      // 6. Admin đặt lại mật khẩu
+      if (e.target.id === "adminResetPwForm") {
+        const newPassword = document.getElementById("admResetPwInput").value;
+        modalState.busy = true;
+        renderModal();
+        const res = await callCloudApi("admin_reset_password", {
+          targetEmail: modalState.targetEmail,
+          newPassword,
+        });
+        if (!modalState) return;
+        modalState.busy = false;
+
+        if (res.ok) {
+          modalState.alert = {
+            kind: "success",
+            html: `✅ Đã đặt lại mật khẩu mới cho <strong>${escapeHtml(modalState.targetEmail)}</strong>!`,
+          };
+          renderModal();
+        } else {
+          modalState.alert = {
+            kind: "error",
+            html: escapeHtml(res.error || "Không thể đặt lại mật khẩu."),
+          };
+          renderModal();
+        }
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalState && !modalState.busy) {
+      closeModal();
+    }
+  });
+
+  if (adminWorkspaceEl) {
+    adminWorkspaceEl.addEventListener("input", (e) => {
+      if (e.target.id === "adminSearchInput") {
+        adminState.search = e.target.value;
+        updateAdminListOnly();
+      }
+    });
+
+    adminWorkspaceEl.addEventListener("click", async (e) => {
+      if (!isAdminUser()) return;
+
+      if (e.target.closest("#adminRefreshBtn")) {
+        await fetchAdminUsers();
+        return;
+      }
+
+      if (e.target.closest("#adminOpenCreateBtn")) {
+        modalState = {
+          type: "admin_create_user",
+          busy: false,
+          alert: null,
+        };
+        renderModal();
+        return;
+      }
+
+      const filterBtn = e.target.closest("[data-admin-filter]");
+      if (filterBtn) {
+        adminState.filter = filterBtn.getAttribute("data-admin-filter") || "all";
+        renderAdminWorkspace();
+        return;
+      }
+
+      const inspectBtn = e.target.closest("[data-admin-inspect]");
+      if (inspectBtn) {
+        const email = inspectBtn.getAttribute("data-admin-inspect");
+        inspectBtn.disabled = true;
+        inspectBtn.textContent = "⏳ Đang tải...";
+        const res = await callCloudApi("admin_get_user_progress", {
+          targetEmail: email,
+        });
+        renderAdminWorkspace();
+        if (res.ok && res.user) {
+          modalState = {
+            type: "admin_inspect",
+            user: res.user,
+            progress: res.progress,
+          };
+          renderModal();
+        } else {
+          window.alert(res.error || "Không thể tải tiến độ của người dùng này.");
+        }
+        return;
+      }
+
+      const blBtn = e.target.closest("[data-admin-blacklist]");
+      if (blBtn) {
+        modalState = {
+          type: "admin_blacklist",
+          targetEmail: blBtn.getAttribute("data-admin-blacklist"),
+          targetName: blBtn.getAttribute("data-admin-name") || "",
+          reason: "Tài khoản bị khóa quyền truy cập bởi Quản trị viên",
+          busy: false,
+          alert: null,
+        };
+        renderModal();
+        return;
+      }
+
+      const unblBtn = e.target.closest("[data-admin-unblacklist]");
+      if (unblBtn) {
+        const email = unblBtn.getAttribute("data-admin-unblacklist");
+        const ok = window.confirm(
+          `Gỡ tài khoản "${email}" khỏi Blacklist để người dùng có thể đăng nhập trở lại?`
+        );
+        if (!ok) return;
+        const res = await callCloudApi("admin_toggle_blacklist", {
+          targetEmail: email,
+          blacklisted: false,
+          reason: "",
+        });
+        if (res.ok && res.user) {
+          adminState.users = adminState.users.map((u) =>
+            u.email === res.user.email ? res.user : u
+          );
+          renderAdminWorkspace();
+        } else {
+          window.alert(res.error || "Không thể gỡ Blacklist.");
+        }
+        return;
+      }
+
+      const resetPwBtn = e.target.closest("[data-admin-resetpw]");
+      if (resetPwBtn) {
+        modalState = {
+          type: "admin_reset_pw",
+          targetEmail: resetPwBtn.getAttribute("data-admin-resetpw"),
+          targetName: resetPwBtn.getAttribute("data-admin-name") || "",
+          busy: false,
+          alert: null,
+        };
+        renderModal();
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-admin-delete]");
+      if (delBtn) {
+        const email = delBtn.getAttribute("data-admin-delete");
+        const ok = window.confirm(
+          `Bạn có chắc chắn muốn XÓA VĨNH VIỄN tài khoản "${email}" và toàn bộ tiến độ của người này khỏi hệ thống?`
+        );
+        if (!ok) return;
+        const res = await callCloudApi("admin_delete_user", {
+          targetEmail: email,
+        });
+        if (res.ok) {
+          adminState.users = adminState.users.filter((u) => u.email !== email);
+          renderAll();
+        } else {
+          window.alert(res.error || "Không thể xóa tài khoản.");
+        }
+      }
+    });
+  }
+
+  async function bootstrapAuthOnStartup() {
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    const health = await callCloudApi("health", {}, { skipGlobalAuthTrap: true });
+    if (health && typeof health.storageConfigured === "boolean") {
+      authState.storageConfigured = health.storageConfigured;
+    }
+
+    if (!isLoggedIn()) return;
+
+    authState.syncStatus = "syncing";
+    renderAccountBar();
+
+    const res = await callCloudApi("bootstrap");
+    if (!isLoggedIn()) return; // Đã bị đăng xuất nếu tài khoản bị Blacklist
+
+    if (res.ok && res.user) {
+      authState.user = res.user;
+      authState.syncStatus = "synced";
+      authState.syncError = "";
+      saveAuthSessionToStorage();
+
+      applyProgressPayload(res.progress);
+      saveUserCache(res.user.email, buildProgressPayload());
+
+      if (requestedTab === "admin" && isAdminUser()) {
+        activeTab = "admin";
+        syncUrl(true);
+      }
+      renderAll();
+    } else {
+      authState.syncStatus = "error";
+      authState.syncError = res.error || "Không thể kết nối đồng bộ Cloud.";
+      renderAccountBar();
+    }
+  }
+
+  // Tự động kiểm tra trạng thái tài khoản / Blacklist khi quay lại tab hoặc định kỳ 30s
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && isLoggedIn() && !cloudSyncTimer) {
+      callCloudApi("bootstrap").then((res) => {
+        if (res && res.ok && res.user && isLoggedIn()) {
+          authState.user = res.user;
+          saveAuthSessionToStorage();
+        }
+      });
+    }
+  });
+
+  setInterval(() => {
+    if (
+      document.visibilityState === "visible" &&
+      isLoggedIn() &&
+      !cloudSyncTimer
+    ) {
+      callCloudApi("bootstrap");
+    }
+  }, 30000);
+
   function reloadAllFromStorage() {
-    pyProgress = loadJson(STORAGE_KEY, {});
-    ctProgress = loadJson(CT_STORAGE_KEY, {});
-    randomExamHistory = loadArray(EXAM_HISTORY_KEY);
-    ckExamHistory = loadArray(CK_HISTORY_KEY);
-    gkExamHistory = loadArray(GK_HISTORY_KEY);
-    mockExamHistory = loadArray(MOCK_HISTORY_KEY);
+    loadAuthSessionFromStorage();
+    loadActiveStore();
     renderAll();
   }
 
@@ -2971,7 +4602,10 @@
     renderAll();
   });
 
+  loadAuthSessionFromStorage();
+  loadActiveStore();
   initFromUrl();
   syncUrl(true);
   renderAll();
+  bootstrapAuthOnStartup();
 })();

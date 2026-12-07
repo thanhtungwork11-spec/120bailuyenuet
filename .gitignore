@@ -1,0 +1,7 @@
+.local_cloud_db.json
+.local_cloud_db.json.tmp
+__pycache__/
+*.pyc
+.env
+.env.*
+.vercel/

@@ -306,7 +306,7 @@
       codingListDescEl.innerHTML = `Bấm vào bài tập <strong>${escapeHtml(cfg.shortLabel)}</strong> để mở trình viết code &amp; chấm tự động theo bộ Test Cases. Nộp chưa đúng (WA / RE / CE / TLE) <strong>không tính</strong> lượt nộp. Vượt qua đủ test cases mới đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.`;
     }
     if (resetCodingBtnEl) {
-      resetCodingBtnEl.textContent = `Đặt lại ${cfg.key === "coding-2" ? "Bài 2" : "Bài 1"}`;
+      resetCodingBtnEl.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span><span>Đặt lại ${cfg.key === "coding-2" ? "Bài 2" : "Bài 1"}</span>`;
     }
 
     let doneCount = 0;
@@ -317,6 +317,8 @@
     const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
     if (codingProgressPercentEl) codingProgressPercentEl.textContent = `${pct}%`;
+    const codingSubCountEl = document.getElementById("codingProgressSubCount");
+    if (codingSubCountEl) codingSubCountEl.textContent = `${doneCount} / ${total} bài`;
     if (codingProgressBarFillEl) codingProgressBarFillEl.style.width = `${pct}%`;
     if (codingProgressBarTrackEl) {
       codingProgressBarTrackEl.setAttribute("aria-valuemax", String(total));
@@ -337,7 +339,7 @@
     });
 
     if (codingListMetaEl) {
-      codingListMetaEl.textContent = `Hiển thị ${filtered.length} / ${total} bài tập viết code • Đã hoàn thành (AC): ${doneCount} bài`;
+      codingListMetaEl.textContent = `Hiển thị ${filtered.length} / ${total} bài tập · Đã hoàn thành (AC): ${doneCount} bài`;
     }
 
     if (filtered.length === 0) {
@@ -363,26 +365,28 @@
             tabindex="0"
             data-open-code-id="${p.id}"
           >
-            <div class="check-box" aria-hidden="true">
-              <svg viewBox="0 0 20 20" fill="none">
-                <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-
             <div class="exercise-main">
-              <span class="exercise-num">Bài ${numStr} • ${escapeHtml(p.code)}</span>
-              <span class="exercise-title-text">${escapeHtml(p.title)}</span>
+              <span class="material-symbols-outlined row-check-icon ${done ? "icon-filled" : ""}" aria-hidden="true">${done ? "check_box" : "check_box_outline_blank"}</span>
+              <span class="exercise-num">${escapeHtml(p.code)}</span>
+              <div class="row-title-group">
+                <span class="exercise-title-text">${escapeHtml(p.title)}</span>
+                <span class="exercise-sub">Bài ${numStr} · ${escapeHtml(p.topic)}</span>
+              </div>
             </div>
 
             <div class="exercise-right">
               <span class="diff-tag ${getDiffClass(p.difficulty)}">${escapeHtml(p.difficulty)}</span>
-              <span class="tag-section">${escapeHtml(p.topic)}</span>
               ${
                 subs > 0
-                  ? `<span class="tag-submissions" title="Số lần nộp Accepted">✓ ${subs} lần AC</span>`
+                  ? `<span class="tag-submissions" title="Số lần nộp Accepted">Đã AC: ${subs}</span>`
                   : ""
               }
-              <span class="open-action-hint">${done ? "✓ Đã hoàn thành" : "Viết code →"}</span>
+              ${
+                done
+                  ? `<span class="open-action-hint"><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Đã hoàn thành</span></span>`
+                  : `<span class="open-action-hint">Chưa làm</span>`
+              }
+              <span class="material-symbols-outlined row-trailing-arrow" aria-hidden="true">arrow_forward</span>
             </div>
           </div>
         `;
@@ -396,16 +400,16 @@
     if (!el) return;
     if (pyRuntimeStatus === "ready") {
       el.className = "runtime-badge ready";
-      el.textContent = "● Python 3 sẵn sàng";
+      el.textContent = "Sẵn sàng (Python 3.11)";
     } else if (pyRuntimeStatus === "loading") {
       el.className = "runtime-badge loading";
-      el.textContent = "⏳ Đang nạp Python 3...";
+      el.textContent = "Đang nạp Python 3.11...";
     } else if (pyRuntimeStatus === "error") {
       el.className = "runtime-badge";
-      el.textContent = "⚠️ Lỗi tải runtime (Bấm Chạy để thử lại)";
+      el.textContent = "Lỗi tải runtime (Bấm Chạy để thử lại)";
     } else {
       el.className = "runtime-badge";
-      el.textContent = "Python 3.11 (WASM)";
+      el.textContent = "Sẵn sàng (Python 3.11)";
     }
   }
 
@@ -510,24 +514,27 @@
       return `
         <div class="custom-input-drawer">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <strong style="font-size: 13px;">⌨️ Đầu vào tùy chỉnh (Custom Input khi bấm "Chạy"):</strong>
+            <label for="customStdinTextarea" style="font-size: 12.5px; font-weight: 600; color: #C4C5D7;">Nhập dữ liệu đầu vào tùy chỉnh:</label>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
               <button type="button" class="btn-copy-mini" id="resetCustomToSampleBtn">Lấy lại Input mẫu</button>
-              <button type="button" class="btn-copy-mini" id="disableCustomStdinBtn">Về Test case mẫu</button>
+              <button type="button" class="btn-copy-mini" id="disableCustomStdinBtn">Về Test mẫu</button>
             </div>
           </div>
-          <textarea id="customStdinTextarea" class="custom-stdin-area" rows="5" placeholder="Nhập dữ liệu stdin thử nghiệm tại đây...">${escapeHtml(sess.customStdin)}</textarea>
+          <textarea id="customStdinTextarea" class="custom-stdin-area" rows="4" placeholder="Nhập dữ liệu stdin thử nghiệm tại đây...">${escapeHtml(sess.customStdin)}</textarea>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap;">
-            <span style="font-size: 12px; color: #9da5b4;">Đang bật Input tùy chỉnh. Bấm <strong>Chạy (Ctrl+Enter)</strong> để xem stdout ở tab Kết quả chấm.</span>
-            <button type="button" class="btn-code-run" id="runCustomNowBtn">▶ Chạy với Input này</button>
+            <span style="font-size: 12px; color: #8E90A0;">Đang bật Input tùy chỉnh khi chạy thử.</span>
+            <button type="button" class="btn-code-run" id="runCustomNowBtn" style="height: 30px; font-size: 12.5px;">
+              <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+              <span>Chạy với Input này</span>
+            </button>
           </div>
         </div>
       `;
     }
 
     const customActiveBar = sess.customOpen
-      ? `<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 10px; border-radius: 6px; background: rgba(0, 122, 204, 0.14); border: 1px solid rgba(0, 122, 204, 0.35); font-size: 12px; color: #93c5fd;">
-          <span>⌨️ Đang dùng <strong>Input tùy chỉnh</strong> khi bấm Chạy</span>
+      ? `<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 10px; border-radius: 6px; background: rgba(183, 196, 255, 0.12); border: 1px solid rgba(183, 196, 255, 0.3); font-size: 12px; color: #B7C4FF;">
+          <span>Đang dùng <strong>Input tùy chỉnh</strong> khi bấm Chạy thử</span>
           <span style="display: inline-flex; gap: 6px;">
             <button type="button" class="btn-copy-mini" id="openStdinTabBtn">Sửa Input</button>
             <button type="button" class="btn-copy-mini" id="disableCustomStdinBtn">Về Test mẫu</button>
@@ -539,7 +546,7 @@
       return `
         ${customActiveBar}
         <div class="verdict-banner info">
-          <span>⏳ Đang biên dịch và thực thi code của bạn...</span>
+          <span>Đang biên dịch và thực thi code của bạn...</span>
         </div>
       `;
     }
@@ -548,9 +555,9 @@
     if (!res) {
       return `
         ${customActiveBar}
-        <div style="font-size: 13px; color: #9da5b4; padding: 4px 2px;">
-          💡 Bấm <strong>"▷ Chạy"</strong> (<code>Ctrl+Enter</code>) để kiểm tra thử với Test case mẫu, hoặc bấm <strong>"🚀 Nộp bài"</strong> (<code>Ctrl+Shift+Enter</code>) để chấm toàn bộ Test cases và tích xanh hoàn thành.
-        </div>
+        <p style="font-size: 14px; line-height: 21px; color: #C4C5D7;">
+          Bấm <strong style="color: #E2E1ED;">Chạy thử</strong> (<code>Ctrl+Enter</code>) để kiểm tra với test case mẫu, hoặc bấm <strong style="color: #FFB599;">Nộp bài</strong> (<code>Ctrl+Shift+Enter</code>) để chấm toàn bộ ${prob.testCases.length} test cases.
+        </p>
       `;
     }
 
@@ -558,7 +565,7 @@
       return `
         ${customActiveBar}
         <div class="verdict-banner re">
-          <span>⚠️ Không thể thực thi: ${escapeHtml(res.error || "Lỗi không xác định")}</span>
+          <span>Không thể thực thi: ${escapeHtml(res.error || "Lỗi không xác định")}</span>
         </div>
       `;
     }
@@ -715,6 +722,37 @@
     `;
   }
 
+  function formatRichProblemProse(rawText) {
+    const escaped = escapeHtml(rawText || "");
+    return escaped.replace(
+      /([A-Z]\[\]|[A-Z]\[i\]\[j\]|[A-Z]\[i\]|\bO\([NMLK0-9\s*+^log]+\)|\b[NMK]\b)/g,
+      '<code class="prob-inline-code">$1</code>'
+    );
+  }
+
+  function renderExampleCardHtml(exStr, idx) {
+    const raw = String(exStr || "").trim();
+    const arrowIdx = raw.indexOf("→");
+    if (arrowIdx !== -1) {
+      const leftRaw = raw
+        .slice(0, arrowIdx)
+        .trim()
+        .replace(/^Đầu vào:\s*/i, "")
+        .trim();
+      const rightRaw = raw
+        .slice(arrowIdx + 1)
+        .trim()
+        .replace(/^Đầu ra:\s*/i, "Kết quả: ")
+        .trim();
+      const leftLines = leftRaw
+        .split(/,\s*(?=[A-Za-z_]\w*\s*=)/)
+        .map((s) => `<div>${escapeHtml(s.trim())}</div>`)
+        .join("");
+      return `<article class="prob-example-card"><span class="prob-example-label">Ví dụ ${idx + 1}</span><div class="prob-example-surface">${leftLines}<div class="prob-example-arrow">→ ${escapeHtml(rightRaw)}</div></div></article>`;
+    }
+    return `<article class="prob-example-card"><span class="prob-example-label">Ví dụ ${idx + 1}</span><div class="prob-example-surface"><div>${escapeHtml(raw)}</div></div></article>`;
+  }
+
   function renderRightProblemPaneBodyHtml(prob) {
     const prog = getProbProgress(prob.id);
     const sampleTcs = prob.testCases.filter((t) => t.isSample);
@@ -724,8 +762,8 @@
         .map(
           (h, idx) => `
           <div class="hint-step-card">
-            <div class="hint-step-num">💡 Gợi ý nhỏ #${idx + 1}</div>
-            <div>${escapeHtml(h)}</div>
+            <div class="hint-step-num">${idx + 1}. Hướng tiếp cận #${idx + 1}:</div>
+            <div>${formatRichProblemProse(h)}</div>
           </div>
         `
         )
@@ -733,11 +771,11 @@
 
       const refBoxHtml = prog.completed
         ? `
-          <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
-              <strong style="color: #15803d; font-size: 14px;">✅ Đã hoàn thành bài tập — Mở khóa Code tham khảo</strong>
+          <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
+              <strong style="color: var(--green); font-size: 14px;">Đã hoàn thành bài tập — Mở khóa Code tham khảo</strong>
               <button type="button" class="btn-toggle-answer" id="toggleRefCodeBtn">
-                ${showStarterRefSol ? "Ẩn code mẫu" : "👁️ Xem code Python mẫu"}
+                ${showStarterRefSol ? "Ẩn code mẫu" : "Xem code Python mẫu"}
               </button>
             </div>
             ${
@@ -753,15 +791,16 @@
           </div>
         `
         : `
-          <div style="margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg-subtle); border: 1px dashed var(--border-strong); font-size: 13px; color: var(--text-muted);">
-            🔒 Hoàn thành bài tập (nộp đạt <strong>Accepted</strong>) để mở khóa code mẫu tham khảo tối ưu.
+          <div style="margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-low); border: 1px dashed var(--border); font-size: 13px; color: var(--text-secondary);">
+            Hoàn thành bài tập (nộp đạt <strong>Accepted</strong>) để mở khóa code Python tham khảo tối ưu.
           </div>
         `;
 
       return `
-        <div>
-          <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 14px;">
-            Các gợi ý dưới đây giúp bạn định hướng cấu trúc dữ liệu và thuật toán phù hợp trước khi tự tay cài đặt:
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <h2 class="prob-bold-heading">Định hướng thuật toán &amp; cấu trúc dữ liệu</h2>
+          <p class="prob-body-muted" style="margin-bottom: 4px;">
+            Tham khảo từng gợi ý dưới đây để lựa chọn cách cài đặt tối ưu cho bài toán:
           </p>
           ${hintsHtml}
           ${refBoxHtml}
@@ -769,9 +808,9 @@
       `;
     }
 
-    // Default: "desc" (Mô tả, Đầu vào, Đầu ra, Ví dụ, Ràng buộc, Lưu ý + Test case mẫu)
-    const examplesListHtml = (prob.examplesInline || [])
-      .map((ex) => `<li>${escapeHtml(ex)}</li>`)
+    // Default: "desc" (Mô tả bài toán, Đầu vào, Đầu ra, Ví dụ 2 cột, Ràng buộc chip, Lưu ý & Test mẫu)
+    const examplesCardsHtml = (prob.examplesInline || [])
+      .map((ex, idx) => renderExampleCardHtml(ex, idx))
       .join("");
 
     const constraintsListHtml = (prob.constraints || [])
@@ -781,23 +820,23 @@
     const sampleCardsHtml = sampleTcs
       .map(
         (tc, idx) => `
-        <div class="sample-example-card" style="margin-bottom: 12px;">
-          <div class="sample-example-title">Ví dụ ${idx + 1}</div>
+        <div class="sample-example-card">
+          <div class="sample-example-title">Test mẫu #${idx + 1}</div>
           ${
             tc.explanation
               ? `<div class="sample-example-desc">${escapeHtml(tc.explanation)}</div>`
               : ""
           }
-          <div style="margin-bottom: 12px;">
+          <div style="margin-bottom: 10px;">
             <div class="sample-io-header">
-              <span class="prob-bold-heading" style="margin-bottom: 0; font-size: 13.5px;">Đầu vào:</span>
+              <span style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);">Input (Stdin)</span>
               <button type="button" class="btn-copy-mini" data-copy-text="${escapeHtml(tc.input)}">Sao chép</button>
             </div>
             <pre class="io-pre-box">${escapeHtml(tc.input)}</pre>
           </div>
           <div>
             <div class="sample-io-header">
-              <span class="prob-bold-heading" style="margin-bottom: 0; font-size: 13.5px;">Đầu ra:</span>
+              <span style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);">Expected Output</span>
               <button type="button" class="btn-copy-mini" data-copy-text="${escapeHtml(tc.expectedOutput)}">Sao chép</button>
             </div>
             <pre class="io-pre-box">${escapeHtml(tc.expectedOutput)}</pre>
@@ -808,49 +847,64 @@
       .join("");
 
     return `
-      <div class="prob-section-block" style="white-space: pre-line;">${escapeHtml(prob.description)}</div>
+      <div class="prob-lead-text">${formatRichProblemProse(prob.description)}</div>
 
-      <div class="prob-section-block">
-        <div class="prob-bold-heading">Đầu vào:</div>
-        <div style="white-space: pre-line;">${escapeHtml(prob.inputFormat)}</div>
-      </div>
+      <div class="prob-io-stack">
+        <div class="prob-section-block">
+          <h2 class="prob-bold-heading">Đầu vào:</h2>
+          <div class="prob-body-muted">${formatRichProblemProse(prob.inputFormat)}</div>
+        </div>
 
-      <div class="prob-section-block">
-        <div class="prob-bold-heading">Đầu ra:</div>
-        <div style="white-space: pre-line;">${escapeHtml(prob.outputFormat)}</div>
-      </div>
-
-      <div class="prob-section-block">
-        <div class="prob-bold-heading">Ví dụ:</div>
-        <ul class="prob-bullet-list">${examplesListHtml}</ul>
-      </div>
-
-      <div class="prob-section-block">
-        <div class="prob-bold-heading">Ràng buộc:</div>
-        <ul class="prob-bullet-list">${constraintsListHtml}</ul>
+        <div class="prob-section-block">
+          <h2 class="prob-bold-heading">Đầu ra:</h2>
+          <div class="prob-body-muted">${formatRichProblemProse(prob.outputFormat)}</div>
+        </div>
       </div>
 
       ${
-        prob.note
+        examplesCardsHtml
           ? `
         <div class="prob-section-block">
-          <div class="prob-bold-heading">Lưu ý:</div>
-          <div>${escapeHtml(prob.note)}</div>
+          <h2 class="prob-bold-heading">Ví dụ</h2>
+          <div class="prob-examples-grid">${examplesCardsHtml}</div>
         </div>
       `
           : ""
       }
 
-      <hr class="prob-divider" />
-
-      <div>
-        <h4 class="sample-tc-heading">Test case mẫu (${sampleTcs.length})</h4>
-        <div class="sample-info-callout">
-          <span class="sample-info-icon" aria-hidden="true">i</span>
-          <span>Bạn có thể bấm <strong>Chạy</strong> để thử nghiệm ngay với test case mẫu bên dưới. Khi bấm <strong>Nộp bài</strong>, hệ thống sẽ chấm tự động trên toàn bộ ${prob.testCases.length} test cases chuẩn.</span>
+      ${
+        constraintsListHtml
+          ? `
+        <div class="prob-section-block">
+          <h2 class="prob-bold-heading">Ràng buộc</h2>
+          <ul class="prob-constraints-list">${constraintsListHtml}</ul>
         </div>
-        ${sampleCardsHtml}
-      </div>
+      `
+          : ""
+      }
+
+      ${
+        prob.note
+          ? `
+        <div class="prob-section-block">
+          <h2 class="prob-bold-heading">Lưu ý</h2>
+          <div class="prob-note-callout">${formatRichProblemProse(prob.note)}</div>
+        </div>
+      `
+          : ""
+      }
+
+      ${
+        sampleCardsHtml
+          ? `
+        <hr class="prob-divider" />
+        <div>
+          <h3 class="sample-tc-heading">Dữ liệu Test mẫu (${sampleTcs.length})</h3>
+          ${sampleCardsHtml}
+        </div>
+      `
+          : ""
+      }
     `;
   }
 
@@ -883,11 +937,13 @@
       .replace(/[^a-z0-9_]+/g, "_")
       .replace(/^_+|_+$/g, "");
     const fileName = `bai_${safeSlug || curIdx + 1}.${fileExt}`;
+    const lessonShort = cfg.key === "coding-2" ? "Bài 2" : "Bài 1";
+    const hintCount = (prob.hints || []).length;
     const snippetsHtml = getCodeSnippets(lang)
       .map(
         (sn, idx) => `
           <button type="button" class="vsc-snippet-item" data-snippet-idx="${idx}">
-            <span>⚡ ${escapeHtml(sn.label)}</span>
+            <span>${escapeHtml(sn.label)}</span>
             <small>${escapeHtml(sn.preview)}</small>
           </button>
         `
@@ -895,120 +951,135 @@
       .join("");
 
     codingIdeViewEl.innerHTML = `
-      <div class="coding-topbar">
+      <!-- 2. Streamlined Problem Navigation Bar -->
+      <nav aria-label="Điều hướng bài tập" class="coding-topbar">
         <div class="coding-topbar-left">
           <button type="button" class="btn-back-list" id="backToCodeListBtn">
-            ← Danh sách ${escapeHtml(cfg.shortLabel)}
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            <span>Danh sách ${escapeHtml(lessonShort)}</span>
           </button>
-          <span class="exercise-num">${escapeHtml(prob.code)}</span>
-          <span class="coding-prob-heading">${escapeHtml(prob.title)}</span>
-          <span class="diff-tag ${getDiffClass(prob.difficulty)}">${escapeHtml(prob.difficulty)}</span>
-          ${
-            prog.completed
-              ? `<span class="status-pill-badge active">✓ Đã hoàn thành (AC)</span>`
-              : ""
-          }
+
+          <div class="coding-prob-meta">
+            <span class="exercise-num">${escapeHtml(prob.code)}</span>
+            <h1 class="coding-prob-heading">${escapeHtml(prob.title)}</h1>
+            <span class="diff-tag ${getDiffClass(prob.difficulty)}">${escapeHtml(prob.difficulty)}</span>
+            ${
+              prog.completed
+                ? `<span class="status-pill-badge active">✓ Đã hoàn thành (AC)</span>`
+                : ""
+            }
+          </div>
         </div>
+
         <div class="coding-topbar-right">
           <button type="button" class="btn-nav" data-goto-code="${prevProb ? prevProb.id : ""}" ${!prevProb ? "disabled" : ""}>
-            ← Bài trước
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+            <span>Bài trước</span>
           </button>
           <button type="button" class="btn-nav" data-goto-code="${nextProb ? nextProb.id : ""}" ${!nextProb ? "disabled" : ""}>
-            Bài tiếp →
+            <span>Bài tiếp</span>
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
           </button>
         </div>
-      </div>
+      </nav>
 
+      <!-- 3. Main 7/5 Split Workspace -->
       <div class="coding-split-grid ${editorExpandedLayout ? "code-expanded" : ""}" id="codingSplitGrid">
-        <!-- NỬA Ô BÊN TRÁI: WORKBENCH CHUẨN VS CODE DARK+ & TERMINAL -->
-        <div class="coding-pane-card vscode-workbench">
-          <div class="vsc-titlebar">
-            <div class="vsc-title-left">
-              <span class="vsc-dots" aria-hidden="true">
-                <span class="vsc-dot red"></span>
-                <span class="vsc-dot yellow"></span>
-                <span class="vsc-dot green"></span>
-              </span>
-              <span class="vsc-workspace-label">VS CODE WORKSPACE • ${escapeHtml(cfg.shortLabel)}</span>
-              <span id="pyRuntimeBadge" class="runtime-badge">Python 3</span>
-            </div>
-            <span style="font-size: 11.5px; color: #9da5b4;">Ctrl+Space Gợi ý • Ctrl+F Tìm • Ctrl+/ Comment</span>
-          </div>
-
-          <div class="vsc-tabbar">
-            <div class="vsc-tabs-left">
-              <div class="vsc-file-tab">
-                <span class="vsc-file-icon ${lang === "javascript" ? "js" : ""}">${lang === "javascript" ? "JS" : "Py"}</span>
+        <!-- Left Pane: Dark Slate Code Editor & Terminal -->
+        <section aria-label="Trình soạn thảo code" class="vscode-workbench">
+          <!-- Unified Single-Row Editor Toolbar -->
+          <div class="vsc-unified-toolbar">
+            <div class="vsc-toolbar-left">
+              <div class="vsc-file-pill">
+                <span class="material-symbols-outlined" aria-hidden="true">code</span>
                 <span id="vscActiveFileName">${escapeHtml(fileName)}</span>
               </div>
-            </div>
-            <div class="vsc-tab-actions">
-              <select id="codeLangSelect" class="vsc-lang-select" aria-label="Chọn ngôn ngữ">
+
+              <select id="codeLangSelect" class="vsc-lang-select" aria-label="Chọn ngôn ngữ lập trình">
                 <option value="python" ${lang === "python" ? "selected" : ""}>Python 3.11</option>
-                <option value="javascript" ${lang === "javascript" ? "selected" : ""}>JavaScript (Node)</option>
+                <option value="javascript" ${lang === "javascript" ? "selected" : ""}>JavaScript</option>
               </select>
+
+              <span class="vsc-autosave-indicator">
+                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                <span id="vscSaveStatus">Đã lưu tự động</span>
+              </span>
+            </div>
+
+            <div class="vsc-toolbar-right">
               <div class="vsc-snippet-wrap">
-                <button type="button" class="vsc-tool-btn" id="toggleSnippetMenuBtn" title="Chèn nhanh mẫu code">⚡ Snippets ▾</button>
+                <button type="button" class="vsc-tool-btn" id="toggleSnippetMenuBtn" title="Chèn nhanh mẫu code">
+                  <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+                  <span>Snippets</span>
+                </button>
                 <div id="vscSnippetMenu" class="vsc-snippet-menu hidden">
                   ${snippetsHtml}
                 </div>
               </div>
-              <button type="button" class="vsc-tool-btn" id="vscSuggestBtn" title="Bật gợi ý code & built-in (Ctrl+Space)">💡 Gợi ý</button>
-              <button type="button" class="vsc-tool-btn" id="vscFindBtn" title="Tìm kiếm & thay thế (Ctrl+F)">🔍 Tìm</button>
-              <button type="button" class="vsc-tool-btn" id="vscFontMinusBtn" title="Giảm cỡ chữ">A-</button>
-              <button type="button" class="vsc-tool-btn" id="vscFontPlusBtn" title="Tăng cỡ chữ">A+</button>
-              <button type="button" class="vsc-tool-btn ${editorMinimapEnabled ? "active" : ""}" id="vscToggleMinimapBtn" title="Bật / tắt Minimap">🗺️ Minimap</button>
-              <button type="button" class="vsc-tool-btn ${editorExpandedLayout ? "active" : ""}" id="vscToggleExpandBtn" title="Mở rộng / thu gọn khung code">⤢</button>
-              <button type="button" class="vsc-tool-btn" id="resetCodeTemplateBtn" title="Khôi phục lại khung code ban đầu">↺ Đặt lại</button>
-            </div>
-          </div>
-
-          <div class="vsc-breadcrumbs">
-            <span id="vscBreadcrumbPath">src › ${escapeHtml(cfg.key)} › ${escapeHtml(fileName)}</span>
-            <span id="vscSaveStatus" style="color: #89d185;">✓ Đã lưu tự động</span>
-          </div>
-
-          <div class="vsc-toolbar-run">
-            <div class="editor-primary-btns">
-              <button type="button" class="btn-code-run" id="runSampleBtn" ${sess.running ? "disabled" : ""} title="Chạy thử với Test mẫu hoặc Input tự nhập (Ctrl + Enter)">
-                <span>▷</span>
-                <span>Chạy (Ctrl+Enter)</span>
+              <button type="button" class="vsc-tool-btn" id="vscSuggestBtn" title="Gợi ý code & built-in (Ctrl+Space)">
+                <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                <span>Gợi ý</span>
               </button>
-              <button type="button" class="btn-code-submit" id="submitJudgeBtn" ${sess.running ? "disabled" : ""} title="Nộp bài chấm toàn bộ Test Cases (Ctrl + Shift + Enter)">
-                <span>➢</span>
-                <span>Nộp bài (Ctrl+Shift+Enter)</span>
+              <button type="button" class="vsc-tool-btn" id="vscFindBtn" title="Tìm kiếm & thay thế (Ctrl+F)">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <span>Tìm</span>
               </button>
-            </div>
-            <div class="editor-utility-btns">
-              <button type="button" class="vsc-tool-btn ${sess.customOpen ? "active" : ""}" id="toggleCustomStdinBtn">
-                ${sess.customOpen ? "⌨️ Đang dùng Input tự nhập" : "⌨️ Input tự nhập"}
+              <button type="button" class="vsc-tool-btn" id="vscFontMinusBtn" aria-label="Thu nhỏ cỡ chữ" title="Giảm cỡ chữ">A-</button>
+              <button type="button" class="vsc-tool-btn" id="vscFontPlusBtn" aria-label="Tăng cỡ chữ" title="Tăng cỡ chữ">A+</button>
+              <button type="button" class="vsc-tool-btn ${editorMinimapEnabled ? "active" : ""}" id="vscToggleMinimapBtn" title="Bật / tắt Minimap">
+                <span class="material-symbols-outlined" aria-hidden="true">map</span>
+              </button>
+              <button type="button" class="vsc-tool-btn ${editorExpandedLayout ? "active" : ""}" id="vscToggleExpandBtn" title="Mở rộng / thu gọn khung code">
+                <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+              </button>
+              <button type="button" class="vsc-tool-btn" id="resetCodeTemplateBtn" title="Khôi phục lại khung code ban đầu">
+                <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
               </button>
             </div>
           </div>
 
+          <!-- Monaco / Dark+ Code Editor Host -->
           <div id="vscEditorHost" class="vsc-editor-host"></div>
 
+          <!-- Action & Integrated Terminal Panel -->
           <div class="vsc-terminal-panel">
             <div class="vsc-terminal-header">
-              <div class="vsc-terminal-tabs">
-                <button type="button" class="vsc-term-tab ${terminalTabMode === "results" ? "active" : ""}" data-term-tab="results">
-                  TERMINAL • KẾT QUẢ CHẤM
+              <div class="vsc-terminal-tabs" role="tablist" aria-label="Bảng kết quả">
+                <button type="button" role="tab" class="vsc-term-tab ${terminalTabMode === "results" ? "active" : ""}" data-term-tab="results">
+                  Terminal · Kết quả chấm
                 </button>
-                <button type="button" class="vsc-term-tab ${terminalTabMode === "stdin" ? "active" : ""}" data-term-tab="stdin" id="vscStdinTabBtn">
-                  STDIN • INPUT TỰ NHẬP${sess.customOpen ? " ●" : ""}
+                <button type="button" role="tab" class="vsc-term-tab ${terminalTabMode === "stdin" ? "active" : ""}" data-term-tab="stdin" id="vscStdinTabBtn">
+                  Input tự nhập (Stdin)${sess.customOpen ? " ●" : ""}
                 </button>
               </div>
-              <span style="font-size: 11px; color: #858585;">UTF-8 • Stdout & Judge</span>
+
+              <div class="vsc-terminal-actions">
+                <button type="button" class="btn-code-run" id="runSampleBtn" ${sess.running ? "disabled" : ""} title="Chạy thử với Test mẫu hoặc Input tự nhập (Ctrl + Enter)">
+                  <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                  <span>Chạy thử (Ctrl+Enter)</span>
+                </button>
+                <button type="button" class="btn-code-submit" id="submitJudgeBtn" ${sess.running ? "disabled" : ""} title="Nộp bài chấm toàn bộ Test Cases (Ctrl + Shift + Enter)">
+                  <span class="material-symbols-outlined" aria-hidden="true">send</span>
+                  <span>Nộp bài (Ctrl+Shift+Enter)</span>
+                </button>
+              </div>
             </div>
+
+            <div class="vsc-terminal-meta">
+              <span>UTF-8 · Stdout &amp; Judge</span>
+              <span id="pyRuntimeBadge" class="runtime-badge">Sẵn sàng (Python 3.11)</span>
+            </div>
+
             <div id="judgeConsoleBox" class="vsc-terminal-body">
               ${renderJudgeConsoleHtml(prob)}
             </div>
           </div>
 
+          <!-- Sleek Dark Slate Micro Status Strip -->
           <div class="vsc-statusbar">
             <div class="vsc-status-group">
-              <span>⎇ main*</span>
-              <span id="vscEngineBadge">VS Code Dark+ Highlight</span>
+              <span id="vscEngineBadge">VS Code Engine (Monaco Dark+)</span>
+              <span>·</span>
               <span>${prog.completed ? "✓ Accepted" : `${prob.testCases.length} Test cases`}</span>
             </div>
             <div class="vsc-status-group">
@@ -1018,28 +1089,27 @@
               <span id="vscStatusLangLabel">${lang === "javascript" ? "JavaScript" : "Python 3.11"}</span>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- NỬA Ô BÊN PHẢI: ĐỀ BÀI, ĐẦU VÀO/RA, VÍ DỤ, RÀNG BUỘC, LƯU Ý, TEST MẪU & TAB GỢI Ý NHỎ -->
-        <div class="coding-pane-card">
-          <div class="problem-pane-header">
-            <h3 class="problem-pane-title">Bài toán</h3>
-            <span class="tag-section">${escapeHtml(prob.topic)}</span>
-          </div>
+        <!-- Right Pane: Problem Description (Light Reading Surface) -->
+        <section aria-label="Đề bài" class="ide-problem-light-pane">
+          <div class="problem-tabs-header">
+            <div class="problem-subtabs" role="tablist" aria-label="Thông tin bài toán">
+              <button type="button" role="tab" class="problem-subtab-btn ${rightSubTab === "desc" ? "active" : ""}" data-prob-subtab="desc">
+                Mô tả bài toán
+              </button>
+              <button type="button" role="tab" class="problem-subtab-btn ${rightSubTab === "hint" ? "active" : ""}" data-prob-subtab="hint">
+                Gợi ý (${hintCount} cách)
+              </button>
+            </div>
 
-          <div class="problem-subtabs" role="tablist">
-            <button type="button" class="problem-subtab-btn ${rightSubTab === "desc" ? "active" : ""}" data-prob-subtab="desc">
-              Mô tả
-            </button>
-            <button type="button" class="problem-subtab-btn ${rightSubTab === "hint" ? "active" : ""}" data-prob-subtab="hint">
-              Gợi ý
-            </button>
+            <span class="problem-topic-pill">${escapeHtml(prob.topic)}</span>
           </div>
 
           <div id="rightProblemPaneBody" class="problem-pane-body">
             ${renderRightProblemPaneBodyHtml(prob)}
           </div>
-        </div>
+        </section>
       </div>
     `;
 
@@ -1064,12 +1134,12 @@
     if (resultsTab) resultsTab.classList.toggle("active", terminalTabMode === "results");
     if (stdinTab) {
       stdinTab.classList.toggle("active", terminalTabMode === "stdin");
-      stdinTab.textContent = `STDIN • INPUT TỰ NHẬP${sess.customOpen ? " ●" : ""}`;
+      stdinTab.textContent = `Input tự nhập (Stdin)${sess.customOpen ? " ●" : ""}`;
     }
     const customToggleBtn = document.getElementById("toggleCustomStdinBtn");
     if (customToggleBtn) {
       customToggleBtn.classList.toggle("active", sess.customOpen);
-      customToggleBtn.textContent = sess.customOpen ? "⌨️ Đang dùng Input tự nhập" : "⌨️ Input tự nhập";
+      customToggleBtn.textContent = sess.customOpen ? "Đang dùng Input tự nhập" : "Input tự nhập";
     }
   }
 
@@ -1220,13 +1290,13 @@
         minimap: editorMinimapEnabled,
         onChange: (val) => {
           const saveEl = document.getElementById("vscSaveStatus");
-          if (saveEl) saveEl.textContent = "● Đang lưu...";
+          if (saveEl) saveEl.textContent = "Đang lưu...";
           if (draftSaveTimer) clearTimeout(draftSaveTimer);
           draftSaveTimer = setTimeout(() => {
             const curLang = langSel && langSel.value === "javascript" ? "javascript" : "python";
             saveDraftCode(prob.id, val, curLang, false);
             const savedEl = document.getElementById("vscSaveStatus");
-            if (savedEl) savedEl.textContent = "✓ Đã lưu tự động";
+            if (savedEl) savedEl.textContent = "Đã lưu tự động";
           }, 300);
         },
         onCursorChange: (ln, col) => {
@@ -1268,6 +1338,7 @@
       allTotal += total;
       allDone += done;
       const isLessonDone = total > 0 && done === total;
+      const lessonPct = total > 0 ? Math.round((done / total) * 100) : 0;
       if (isLessonDone) lessonsDone++;
 
       return `
@@ -1277,29 +1348,34 @@
           tabindex="0"
           data-open-lesson="${cfg.key}"
         >
-          <div class="check-box" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none">
-              <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-
           <div class="exercise-main">
+            <span class="material-symbols-outlined row-check-icon ${isLessonDone ? "icon-filled" : ""}" aria-hidden="true">${isLessonDone ? "check_box" : "check_box_outline_blank"}</span>
             <span class="exercise-num">${escapeHtml(cfg.lessonBadge)}</span>
-            <div>
+            <div class="row-title-group">
               <span class="exercise-title-text">${escapeHtml(cfg.lessonTitle)}</span>
               <div class="lesson-row-sub">${escapeHtml(cfg.lessonDesc)}</div>
+              <div class="lesson-card-progress">
+                <div class="lesson-mini-track">
+                  <div class="lesson-mini-fill" style="width: ${lessonPct}%"></div>
+                </div>
+                <span style="font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums;">${done}/${total} bài (${lessonPct}%)</span>
+              </div>
             </div>
           </div>
 
           <div class="exercise-right">
             <span class="tag-section">${escapeHtml(cfg.topicsTag)}</span>
-            <span class="tag-submissions">${done}/${total} bài tập</span>
             ${
               subs > 0
-                ? `<span class="tag-submissions">${subs} lần AC</span>`
+                ? `<span class="tag-submissions">Đã AC: ${subs}</span>`
                 : ""
             }
-            <span class="open-action-hint">${isLessonDone ? "✓ Hoàn thành" : "Mở danh sách →"}</span>
+            ${
+              isLessonDone
+                ? `<span class="open-action-hint"><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Đã hoàn thành</span></span>`
+                : `<span class="open-action-hint">Mở danh sách</span>`
+            }
+            <span class="material-symbols-outlined row-trailing-arrow" aria-hidden="true">arrow_forward</span>
           </div>
         </div>
       `;
@@ -1310,21 +1386,26 @@
     codingLessonsViewEl.innerHTML = `
       <div class="progress-banner coding-banner">
         <div class="progress-info">
-          <div>
-            <h2 class="progress-heading">💻 Danh sách các Bài — Luyện Tập Viết Code</h2>
+          <div class="progress-copy">
+            <h1 class="progress-heading">Danh sách các Bài — Luyện Tập Viết Code</h1>
             <p class="progress-desc">
-              Chọn từng Bài bên dưới để mở danh sách bài tập lập trình. Hoàn thành hết các bài tập trong một Bài sẽ tự động đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.
+              Chọn từng Bài bên dưới để mở danh sách bài tập lập trình. Hoàn thành hết các bài tập trong một Bài sẽ tự động đánh dấu hoàn thành.
             </p>
           </div>
-          <div class="progress-percent">${overallPct}%</div>
+          <div class="progress-RightStat">
+            <div class="progress-percent">${overallPct}%</div>
+            <p class="progress-subcount">${allDone} / ${allTotal} bài</p>
+          </div>
         </div>
         <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${allTotal}" aria-valuenow="${allDone}">
           <div class="progress-fill" style="width: ${overallPct}%"></div>
         </div>
       </div>
 
-      <div class="list-meta">
-        Tổng cộng ${CODING_MODULE_ORDER.length} Bài (${allTotal} bài tập lập trình) • Đã hoàn thành: ${allDone}/${allTotal} bài tập (${lessonsDone}/${CODING_MODULE_ORDER.length} Bài)
+      <div class="list-meta-row">
+        <div class="list-meta">
+          Tổng cộng ${CODING_MODULE_ORDER.length} Bài (${allTotal} bài tập lập trình) · Đã hoàn thành: ${allDone}/${allTotal} bài tập (${lessonsDone}/${CODING_MODULE_ORDER.length} Bài)
+        </div>
       </div>
 
       <div class="exercise-list" id="codingLessonList" role="list">

@@ -3,221 +3,283 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luyện Tập &amp; Thi Thử Python UET</title>
+  <title>Luyện Tập Tư Duy Tính Toán &amp; Python UET</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Mulish:wght@600;700;800&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="top-shell">
-    <div class="brand-row">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">Py</div>
-        <div>
-          <h1 class="brand-title">Luyện Tập Tư Duy Tính Toán &amp; Python UET</h1>
-          <p class="brand-subtitle">120 Bài Hardcore • 100 Câu CT UET • Đề GK &amp; Thi Thử 100đ • Lưu Tiến Độ Cloud</p>
-        </div>
-      </div>
-
-      <div class="header-right-stack">
-        <div id="accountBar" class="account-bar" aria-live="polite">
-          <!-- Render động bởi app.js (Khách / User / Admin) -->
-        </div>
-        <div class="header-stats">
-        <div class="stat-pill" title="Tiến độ bộ 120 bài Python">
-          <span class="stat-check-dot"></span>
-          <span>120 Bài: <strong id="statCompleted">0/120</strong></span>
-        </div>
-        <div class="stat-pill" title="Tiến độ bộ 100 câu Tư duy tính toán UET">
-          <span class="stat-check-dot"></span>
-          <span>100 CT: <strong id="statCtCompleted">0/100</strong></span>
-        </div>
-        <div class="stat-pill" title="Tiến độ mục Luyện Tập Viết Code (Bài 1 &amp; Bài 2)">
-          <span class="stat-check-dot"></span>
-          <span>Viết Code: <strong id="statCodingCompleted">0/39</strong></span>
-        </div>
-        <div class="stat-pill" title="Tổng số lần nộp bài đúng (làm sai không tính lượt nộp)">
-          <span>Nộp hợp lệ: <strong id="statSubmissions">0</strong></span>
-        </div>
-        <label class="open-mode-toggle" title="Chọn cách mở bài tập khi bấm vào tiêu đề">
-          <input type="checkbox" id="newBrowserTabToggle" />
-          <span>Mở tab trình duyệt mới ↗</span>
-        </label>
-        <button type="button" id="resetAllBtn" class="btn-ghost-danger" title="Đặt lại tiến độ của tab danh sách đang xem">
-          Đặt lại tiến độ
-        </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Thanh chuyển đổi 2 Chuyên mục lớn riêng biệt -->
-    <div class="portal-switcher-bar" aria-label="Chọn mục học tập chính">
-      <div class="portal-switcher-inner">
-        <span class="portal-switcher-label">Chuyên mục:</span>
-        <button type="button" class="portal-switch-btn active" id="portalQuizBtn" data-portal="quiz">
-          📚 Trắc Nghiệm &amp; Đề Thi
-        </button>
-        <button type="button" class="portal-switch-btn" id="portalCodingBtn" data-portal="coding">
-          💻 Luyện Tập Viết Code <span class="portal-badge" id="portalCodingBadge">0/39</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Thanh Tab giống trình duyệt / IDE (Chỉ hiển thị trong mục Trắc Nghiệm & Đề Thi) -->
-    <nav class="tab-bar" id="tabBar" aria-label="Các tab đang mở">
-      <!-- Render động bởi app.js -->
-    </nav>
-  </header>
-
-  <main class="main-container" id="quizMainContainer">
-    <!-- VIEW 1: DANH SÁCH BÀI TẬP (Dùng chung UI chuẩn cho cả Tab 120 câu & Tab 100 câu CT UET) -->
-    <section id="listView" class="view-section">
-      <div class="progress-banner">
-        <div class="progress-info">
-          <div>
-            <h2 class="progress-heading" id="listBannerHeading">Danh sách 120 bài tập Python</h2>
-            <p class="progress-desc" id="listBannerDesc">
-              Bấm vào tiêu đề để mở tab làm bài. Nộp sai <strong>không tính</strong> lượt nộp. Hoàn thành bài mới mở khóa đáp án và đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.
-            </p>
+  <div class="app-viewport-shell">
+    <!-- 1. Compact Single-Row Global Header (Synchronized across Quiz & Coding Workspace) -->
+    <header class="top-shell">
+      <div class="global-header-bar">
+        <!-- Brand Emblem + Mode Switcher -->
+        <div class="header-left-cluster">
+          <div class="brand" title="Luyện Tập Tư Duy Tính Toán &amp; Python — Đại học Công nghệ (UET)">
+            <div class="uet-crest-logo" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="uetShieldGrad" x1="4" y1="3" x2="36" y2="37" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0037B0" />
+                    <stop offset="100%" stop-color="#1D4ED8" />
+                  </linearGradient>
+                </defs>
+                <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#uetShieldGrad)" />
+                <rect x="2.75" y="2.75" width="34.5" height="34.5" rx="9.25" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+                <path d="M12 13.5V21.5C12 25.6421 15.3579 29 19.5 29H20.5C24.6421 29 28 25.6421 28 21.5V13.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M16.5 17.5L20 14L23.5 17.5" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="20" cy="22" r="2.2" fill="#FDBA74" />
+              </svg>
+            </div>
+            <div class="brand-text-compact">
+              <span class="brand-title">Python UET</span>
+              <span class="brand-subtitle">Tư duy Tính toán</span>
+            </div>
           </div>
-          <div class="progress-percent" id="progressPercent">0%</div>
-        </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0" id="progressBarTrack">
-          <div class="progress-fill" id="progressBarFill" style="width: 0%"></div>
-        </div>
-      </div>
 
-      <!-- Bộ lọc & Tìm kiếm -->
-      <div class="toolbar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <input
-            type="search"
-            id="searchInput"
-            class="search-input"
-            placeholder="Tìm theo số bài hoặc tiêu đề..."
-          />
-        </div>
+          <div class="header-v-divider" aria-hidden="true"></div>
 
-        <div class="filter-group" role="tablist" aria-label="Lọc trạng thái bài tập">
-          <button type="button" class="filter-chip active" data-status="all">Tất cả</button>
-          <button type="button" class="filter-chip" data-status="todo">Chưa làm</button>
-          <button type="button" class="filter-chip" data-status="done">Đã hoàn thành</button>
-        </div>
-
-        <select id="sectionSelect" class="section-select" aria-label="Lọc theo chủ đề">
-          <!-- Render động theo bộ bài tập đang mở -->
-        </select>
-      </div>
-
-      <div class="list-meta" id="listMeta">Hiển thị bài tập</div>
-
-      <!-- Danh sách các tiêu đề bài tập -->
-      <div class="exercise-list" id="exerciseList" role="list">
-        <!-- Render bởi app.js -->
-      </div>
-    </section>
-
-    <!-- VIEW 2: NỘI DUNG BÀI TẬP ĐƠN LẺ TRONG TAB -->
-    <section id="exerciseView" class="view-section hidden">
-      <div id="exerciseWorkspace">
-        <!-- Render bởi app.js -->
-      </div>
-    </section>
-
-    <!-- VIEW 3: ĐỀ KIỂM TRA CK FILE 1 & KIỂM TRA NGẪU NHIÊN 20 CÂU -->
-    <section id="examView" class="view-section hidden">
-      <div id="examWorkspace">
-        <!-- Render bởi app.js -->
-      </div>
-    </section>
-
-    <!-- VIEW 4: ĐỀ THI GIỮA KỲ & ĐỀ THI THỬ TỔNG HỢP (100 ĐIỂM) -->
-    <section id="midtermView" class="view-section hidden">
-      <div id="midtermWorkspace">
-        <!-- Render bởi app.js -->
-      </div>
-    </section>
-
-    <!-- VIEW 5: QUẢN TRỊ NGƯỜI DÙNG & BLACKLIST (DÀNH RIÊNG CHO ADMIN) -->
-    <section id="adminView" class="view-section hidden">
-      <div id="adminWorkspace">
-        <!-- Render bởi app.js -->
-      </div>
-    </section>
-  </main>
-
-  <!-- MỤC RIÊNG BIỆT (KHÔNG PHẢI TAB): PHÒNG LUYỆN TẬP VIẾT CODE -->
-  <section id="codingPortal" class="coding-portal hidden" aria-label="Mục Luyện Tập Viết Code">
-    <!-- Màn hình 1: Danh sách các Bài (Bài 1, Bài 2, ...) -->
-    <div id="codingLessonsView" class="main-container">
-      <!-- Render động bởi coding_app.js -->
-    </div>
-
-    <!-- Màn hình 2: Danh sách bài tập trong Bài đã mở (giống giao diện 120 bài, có tích xanh) -->
-    <div id="codingListView" class="main-container hidden">
-      <div class="coding-lesson-crumb-row">
-        <button type="button" class="btn-back-list" id="backToLessonsBtn">
-          ← Quay lại danh sách các Bài
-        </button>
-      </div>
-      <div class="progress-banner coding-banner" id="codingBannerBox">
-        <div class="progress-info">
-          <div>
-            <h2 class="progress-heading" id="codingListHeading">💻 Bài 1: Luyện Viết Code (Set Map &amp; Mảng 1 Chiều)</h2>
-            <p class="progress-desc" id="codingListDesc">
-              Bấm vào bài tập để mở trình viết code &amp; chấm tự động theo bộ Test Cases. Nộp chưa đúng (WA / RE / CE / TLE) <strong>không tính</strong> lượt nộp. Vượt qua đủ test cases mới đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.
-            </p>
+          <!-- Segmented Mode Switcher -->
+          <div class="portal-switcher-track" role="tablist" aria-label="Chuyên mục">
+            <button type="button" role="tab" aria-selected="true" class="portal-switch-btn active" id="portalQuizBtn" data-portal="quiz">
+              <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+              <span>Trắc nghiệm &amp; Đề thi</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="portal-switch-btn" id="portalCodingBtn" data-portal="coding">
+              <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
+              <span>Viết Code (<span class="portal-badge" id="portalCodingBadge">0/39</span>)</span>
+            </button>
           </div>
-          <div class="progress-percent" id="codingProgressPercent">0%</div>
         </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" id="codingProgressBarTrack">
-          <div class="progress-fill" id="codingProgressBarFill" style="width: 0%"></div>
+
+        <!-- Compact Progress Summary + Account Controls + More Menu -->
+        <div class="header-right-cluster">
+          <div class="header-stats-pill" title="Tổng hợp tiến độ làm bài và số lượt nộp hợp lệ">
+            <span class="stat-inline-item">
+              <span class="stat-check-dot" aria-hidden="true"></span>
+              <span>120 Bài: <strong id="statCompleted">0/120</strong></span>
+            </span>
+            <span class="stat-sep" aria-hidden="true">·</span>
+            <span class="stat-inline-item hide-md">
+              <span>100 CT: <strong id="statCtCompleted">0/100</strong></span>
+            </span>
+            <span class="stat-sep hide-md" aria-hidden="true">·</span>
+            <span class="stat-inline-item hide-lg">
+              <span>Code: <strong id="statCodingCompleted">0/39</strong></span>
+            </span>
+            <span class="stat-sep hide-lg" aria-hidden="true">·</span>
+            <span class="stat-inline-item stat-muted">
+              <span>Hợp lệ: <strong id="statSubmissions">0</strong></span>
+            </span>
+          </div>
+
+          <div id="accountBar" class="account-bar" aria-live="polite">
+            <!-- Render động bởi app.js (Khách / User / Admin) -->
+          </div>
+
+          <!-- Secondary Actions Menu (Tài khoản, Mở tab mới, Đặt lại tiến độ, Đăng xuất) -->
+          <div class="header-more-wrap" id="headerMoreWrap">
+            <button
+              type="button"
+              id="headerMoreBtn"
+              class="btn-header-more"
+              aria-label="Tài khoản và tùy chọn khác"
+              aria-expanded="false"
+              title="Tùy chọn mở bài, đặt lại tiến độ và tài khoản"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
+            </button>
+
+            <div id="headerMoreDropdown" class="header-more-dropdown hidden" role="menu">
+              <div class="more-menu-section-label">Tùy chọn làm bài</div>
+              <label class="more-menu-toggle" title="Chọn cách mở bài tập khi bấm vào dòng bài tập">
+                <span class="more-menu-toggle-left">
+                  <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                  <span>Mở bài ở tab trình duyệt mới</span>
+                </span>
+                <input type="checkbox" id="newBrowserTabToggle" />
+              </label>
+
+              <div id="headerMoreAccountSlot" class="more-menu-account-slot"></div>
+
+              <div class="more-menu-divider"></div>
+              <button type="button" id="resetAllBtn" class="more-menu-item danger" title="Đặt lại tiến độ của danh sách đang xem">
+                <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                <span>Đặt lại tiến độ danh sách này</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="toolbar">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <input
-            type="search"
-            id="codingSearchInput"
-            class="search-input"
-            placeholder="Tìm theo mã bài, tên bài hoặc chủ đề..."
-          />
+      <!-- 2. Clean Single-Row Sub-Navigation for Exam & Quiz Categories -->
+      <nav class="tab-bar" id="tabBar" aria-label="Danh mục đề thi và bài tập">
+        <!-- Render động bởi app.js -->
+      </nav>
+    </header>
+
+    <!-- MAIN QUIZ & EXAM CONTAINER -->
+    <main class="main-container" id="quizMainContainer">
+      <!-- VIEW 1: DANH SÁCH BÀI TẬP (120 Bài Python & 100 Câu CT UET) -->
+      <section id="listView" class="view-section">
+        <div class="progress-banner">
+          <div class="progress-info">
+            <div class="progress-copy">
+              <h1 class="progress-heading" id="listBannerHeading">Danh sách 120 bài tập Python (Hardcore &amp; Lỗi hệ thống)</h1>
+              <p class="progress-desc" id="listBannerDesc">
+                Bấm vào bài để mở làm bài. Nộp sai không tính lượt nộp; hoàn thành để mở khóa đáp án chi tiết.
+              </p>
+            </div>
+            <div class="progress-RightStat">
+              <div class="progress-percent" id="progressPercent">0%</div>
+              <p class="progress-subcount" id="progressSubCount">0 / 120 bài</p>
+            </div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0" id="progressBarTrack">
+            <div class="progress-fill" id="progressBarFill" style="width: 0%"></div>
+          </div>
         </div>
 
-        <div class="filter-group" role="tablist" aria-label="Lọc trạng thái bài code">
-          <button type="button" class="filter-chip active" data-code-status="all">Tất cả</button>
-          <button type="button" class="filter-chip" data-code-status="todo">Chưa làm</button>
-          <button type="button" class="filter-chip" data-code-status="done">Đã hoàn thành</button>
+        <!-- Search & Filter Toolbar -->
+        <div class="toolbar" aria-label="Tìm kiếm và lọc bài tập">
+          <div class="search-wrap">
+            <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Tìm theo số bài hoặc tiêu đề (VD: Bài 12, MRO, Closure)..."
+            />
+          </div>
+
+          <div class="filter-group" role="tablist" aria-label="Lọc trạng thái bài tập">
+            <button type="button" class="filter-chip active" data-status="all">Tất cả</button>
+            <button type="button" class="filter-chip" data-status="todo">Chưa làm</button>
+            <button type="button" class="filter-chip" data-status="done">Đã hoàn thành</button>
+          </div>
+
+          <select id="sectionSelect" class="section-select" aria-label="Lọc theo chủ đề">
+            <!-- Render động theo bộ bài tập đang mở -->
+          </select>
         </div>
 
-        <select id="codingTopicSelect" class="section-select" aria-label="Lọc theo chủ đề lập trình">
+        <div class="list-meta-row">
+          <div class="list-meta" id="listMeta">Hiển thị 120 / 120 bài tập</div>
+        </div>
+
+        <!-- Danh sách các thẻ bài tập -->
+        <div class="exercise-list" id="exerciseList" role="list" aria-label="Danh sách bài tập">
+          <!-- Render bởi app.js -->
+        </div>
+      </section>
+
+      <!-- VIEW 2: NỘI DUNG BÀI TẬP ĐƠN LẺ TRONG TAB -->
+      <section id="exerciseView" class="view-section hidden">
+        <div id="exerciseWorkspace">
+          <!-- Render bởi app.js -->
+        </div>
+      </section>
+
+      <!-- VIEW 3: ĐỀ KIỂM TRA CK FILE 1 & KIỂM TRA NGẪU NHIÊN 20 CÂU -->
+      <section id="examView" class="view-section hidden">
+        <div id="examWorkspace">
+          <!-- Render bởi app.js -->
+        </div>
+      </section>
+
+      <!-- VIEW 4: ĐỀ THI GIỮA KỲ & ĐỀ THI THỬ TỔNG HỢP (100 ĐIỂM) -->
+      <section id="midtermView" class="view-section hidden">
+        <div id="midtermWorkspace">
+          <!-- Render bởi app.js -->
+        </div>
+      </section>
+
+      <!-- VIEW 5: QUẢN TRỊ NGƯỜI DÙNG & BLACKLIST (DÀNH RIÊNG CHO ADMIN) -->
+      <section id="adminView" class="view-section hidden">
+        <div id="adminWorkspace">
+          <!-- Render bởi app.js -->
+        </div>
+      </section>
+    </main>
+
+    <!-- MỤC RIÊNG BIỆT: PHÒNG LUYỆN TẬP VIẾT CODE -->
+    <section id="codingPortal" class="coding-portal hidden" aria-label="Mục Luyện Tập Viết Code">
+      <!-- Màn hình 1: Danh sách các Bài (Bài 1, Bài 2, ...) -->
+      <div id="codingLessonsView" class="main-container">
+        <!-- Render động bởi coding_app.js -->
+      </div>
+
+      <!-- Màn hình 2: Danh sách bài tập trong Bài đã mở -->
+      <div id="codingListView" class="main-container hidden">
+        <div class="coding-lesson-crumb-row">
+          <button type="button" class="btn-back-list" id="backToLessonsBtn">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            <span>Danh sách các Bài</span>
+          </button>
+        </div>
+
+        <div class="progress-banner coding-banner" id="codingBannerBox">
+          <div class="progress-info">
+            <div class="progress-copy">
+              <h1 class="progress-heading" id="codingListHeading">Bài 1: Luyện Viết Code (Set Map &amp; Mảng 1 Chiều)</h1>
+              <p class="progress-desc" id="codingListDesc">
+                Bấm vào bài tập để mở trình viết code &amp; chấm tự động theo bộ Test Cases. Nộp sai không tính lượt nộp; vượt qua đủ test cases để đánh dấu hoàn thành.
+              </p>
+            </div>
+            <div class="progress-RightStat">
+              <div class="progress-percent" id="codingProgressPercent">0%</div>
+              <p class="progress-subcount" id="codingProgressSubCount">0 / 14 bài</p>
+            </div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" id="codingProgressBarTrack">
+            <div class="progress-fill" id="codingProgressBarFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="toolbar" aria-label="Tìm kiếm và lọc bài code">
+          <div class="search-wrap">
+            <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+            <input
+              type="search"
+              id="codingSearchInput"
+              class="search-input"
+              placeholder="Tìm theo mã bài, tên bài hoặc chủ đề (VD: SM01, Set, Mảng 2D)..."
+            />
+          </div>
+
+          <div class="filter-group" role="tablist" aria-label="Lọc trạng thái bài code">
+            <button type="button" class="filter-chip active" data-code-status="all">Tất cả</button>
+            <button type="button" class="filter-chip" data-code-status="todo">Chưa làm</button>
+            <button type="button" class="filter-chip" data-code-status="done">Đã hoàn thành</button>
+          </div>
+
+          <select id="codingTopicSelect" class="section-select" aria-label="Lọc theo chủ đề lập trình">
+            <!-- Render bởi coding_app.js -->
+          </select>
+
+          <button type="button" id="resetCodingBtn" class="btn-ghost-danger" title="Đặt lại tiến độ bài học này">
+            <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+            <span>Đặt lại</span>
+          </button>
+        </div>
+
+        <div class="list-meta-row">
+          <div class="list-meta" id="codingListMeta">Hiển thị bài tập viết code</div>
+        </div>
+
+        <div class="exercise-list" id="codingExerciseList" role="list">
           <!-- Render bởi coding_app.js -->
-        </select>
-
-        <button type="button" id="resetCodingBtn" class="btn-ghost-danger" title="Đặt lại tiến độ mục Luyện Viết Code">
-          Đặt lại mục Code
-        </button>
+        </div>
       </div>
 
-      <div class="list-meta" id="codingListMeta">Hiển thị bài tập viết code</div>
-      <div class="exercise-list" id="codingExerciseList" role="list">
+      <!-- Màn hình 3: Workspace chia đôi 7/5 chuẩn mẫu (Trái: Dark Slate Editor & Terminal | Phải: Light Problem Surface) -->
+      <div id="codingIdeView" class="coding-ide-shell hidden">
         <!-- Render bởi coding_app.js -->
       </div>
-    </div>
-
-    <!-- Màn hình 2: Giao diện làm bài chia đôi (Trái: Ô viết code & Chấm bài | Phải: Đề bài, Test mẫu & Gợi ý) -->
-    <div id="codingIdeView" class="coding-ide-shell hidden">
-      <!-- Render bởi coding_app.js -->
-    </div>
-  </section>
+    </section>
+  </div>
 
   <!-- HỆ THỐNG MODAL XÁC THỰC, TÀI KHOẢN & QUẢN TRỊ ADMIN -->
   <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>

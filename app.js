@@ -834,27 +834,27 @@
 
     let html = `
       <button type="button" class="tab-item ${activeTab === "list" ? "active" : ""}" data-tab="list">
-        <span>📋</span>
+        <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
         <span class="tab-label">120 Bài Python (${pyStats.completed}/${pyStats.total})</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "ct-list" ? "active" : ""}" data-tab="ct-list">
-        <span>📘</span>
+        <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
         <span class="tab-label">100 Câu CT UET (${ctStats.completed}/${ctStats.total})</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "gk-midterm" ? "active" : ""}" data-tab="gk-midterm">
-        <span>📕</span>
-        <span class="tab-label">Đề GK UET - Tiếng Việt${gkBadge}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">description</span>
+        <span class="tab-label">Đề GK UET${gkBadge}</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "mock-synth" ? "active" : ""}" data-tab="mock-synth">
-        <span>📙</span>
-        <span class="tab-label">Đề Thi Thử Tổng Hợp${mockBadge}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+        <span class="tab-label">Đề Thi Thử${mockBadge}</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "ck-exam" ? "active" : ""}" data-tab="ck-exam">
-        <span>🎓</span>
-        <span class="tab-label">Đề CK UET - File 1${ckBadge}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">school</span>
+        <span class="tab-label">Đề CK UET${ckBadge}</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "exam" ? "active" : ""}" data-tab="exam">
-        <span>🎲</span>
+        <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
         <span class="tab-label">Thi ngẫu nhiên 20 câu${randBadge}</span>
       </button>
     `;
@@ -863,10 +863,14 @@
       const uBadge = adminState.users.length > 0 ? ` (${adminState.users.length})` : "";
       html += `
         <button type="button" class="tab-item admin-tab ${activeTab === "admin" ? "active" : ""}" data-tab="admin">
-          <span>🛡️</span>
+          <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
           <span class="tab-label">Quản lý User${uBadge}</span>
         </button>
       `;
+    }
+
+    if (openTabs.length > 0) {
+      html += `<span class="tab-open-divider" aria-hidden="true"></span>`;
     }
 
     for (const tabKey of openTabs) {
@@ -936,6 +940,10 @@
     const pct =
       stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
     progressPercentEl.textContent = `${pct}%`;
+    const subCountEl = document.getElementById("progressSubCount");
+    if (subCountEl) {
+      subCountEl.textContent = `${stats.completed} / ${stats.total} ${isCt ? "câu" : "bài"}`;
+    }
     progressBarFillEl.style.width = `${pct}%`;
     progressBarTrackEl.setAttribute("aria-valuemax", String(stats.total));
     progressBarTrackEl.setAttribute("aria-valuenow", String(stats.completed));
@@ -1010,11 +1018,7 @@
         return `
           <div class="exercise-row ${done ? "is-completed" : ""}" data-open-key="${tabKey}" data-open-href="${href}" role="listitem" tabindex="0">
             <div class="row-left">
-              <span class="status-checkbox ${done ? "checked" : ""}" title="${done ? "Đã hoàn thành" : "Chưa hoàn thành"}" aria-hidden="true">
-                <svg viewBox="0 0 20 20" fill="none">
-                  <path d="M4.5 10.5L8.25 14.25L15.5 6.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
+              <span class="material-symbols-outlined row-check-icon ${done ? "icon-filled" : ""}" aria-hidden="true">${done ? "check_box" : "check_box_outline_blank"}</span>
               <span class="exercise-num">${formatPrefix(bank, ex.id)}</span>
               <div class="row-title-group">
                 <div class="exercise-title">${escapeHtml(ex.title)}</div>
@@ -1022,9 +1026,19 @@
               </div>
             </div>
             <div class="row-right">
-              <span class="submission-badge" title="Số lần nộp bài hợp lệ (làm sai không tính)">Đã nộp: ${subs}</span>
-              <span class="status-label">${done ? "✓ Đã hoàn thành" : "Làm bài"}</span>
-              <a href="${href}" target="_blank" rel="noopener" class="btn-new-tab-icon" data-new-tab-link="1" title="Mở bài tập này trong tab trình duyệt mới">↗</a>
+              ${
+                done || subs > 0
+                  ? `<span class="submission-badge" title="Số lần nộp bài hợp lệ (làm sai không tính)">Đã nộp: ${subs}</span>`
+                  : ""
+              }
+              ${
+                done
+                  ? `<span class="status-label"><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Đã hoàn thành</span></span>`
+                  : `<span class="status-label">Chưa làm</span>`
+              }
+              <a href="${href}" target="_blank" rel="noopener" class="btn-new-tab-icon" data-new-tab-link="1" title="Mở bài tập này trong tab trình duyệt mới">
+                <span class="material-symbols-outlined" aria-hidden="true">${done ? "open_in_new" : "arrow_forward"}</span>
+              </a>
             </div>
           </div>
         `;
@@ -2699,10 +2713,14 @@
     renderAccountBar();
 
     if (portalQuizBtnEl) {
-      portalQuizBtnEl.classList.toggle("active", activePortal === "quiz");
+      const isQuiz = activePortal === "quiz";
+      portalQuizBtnEl.classList.toggle("active", isQuiz);
+      portalQuizBtnEl.setAttribute("aria-selected", isQuiz ? "true" : "false");
     }
     if (portalCodingBtnEl) {
-      portalCodingBtnEl.classList.toggle("active", activePortal === "coding");
+      const isCode = activePortal === "coding";
+      portalCodingBtnEl.classList.toggle("active", isCode);
+      portalCodingBtnEl.setAttribute("aria-selected", isCode ? "true" : "false");
     }
 
     if (isCodingPortal(activePortal)) {
@@ -3480,19 +3498,36 @@
 
   function renderAccountBar() {
     if (!accountBarEl) return;
+    const moreSlotEl = document.getElementById("headerMoreAccountSlot");
 
     if (!isLoggedIn()) {
       accountBarEl.innerHTML = `
-        <span class="guest-pill" title="Bạn đang dùng thử ở chế độ Khách. Đăng nhập để lưu tiến độ vĩnh viễn theo tài khoản trên mọi thiết bị.">
-          👤 Chế độ Khách (Lưu trên máy)
+        <span class="guest-pill" title="Chế độ Khách — Đăng nhập để đồng bộ tiến độ vĩnh viễn lên Cloud">
+          <span class="material-symbols-outlined" aria-hidden="true">person</span>
+          <span>Khách</span>
         </span>
         <button type="button" class="btn-auth-login" data-acct-cmd="open-login">
           Đăng nhập
         </button>
         <button type="button" class="btn-auth-signup" data-acct-cmd="open-signup">
-          ✨ Đăng ký lưu tiến độ
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_upload</span>
+          <span>Đăng ký</span>
         </button>
       `;
+      if (moreSlotEl) {
+        moreSlotEl.innerHTML = `
+          <div class="more-menu-divider"></div>
+          <div class="more-menu-section-label">Đồng bộ tài khoản</div>
+          <button type="button" class="more-menu-item" data-acct-cmd="open-login">
+            <span class="material-symbols-outlined" aria-hidden="true">login</span>
+            <span>Đăng nhập tài khoản</span>
+          </button>
+          <button type="button" class="more-menu-item" data-acct-cmd="open-signup">
+            <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+            <span>Đăng ký lưu tiến độ Cloud</span>
+          </button>
+        `;
+      }
       return;
     }
 
@@ -3500,32 +3535,71 @@
     const isAdmin = u.role === "admin";
     let syncHtml = "";
     if (authState.syncStatus === "syncing") {
-      syncHtml = `<span class="sync-pill syncing">⏳ Đang lưu Cloud...</span>`;
+      syncHtml = `
+        <span class="sync-pill syncing">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_sync</span>
+          <span>Đang lưu Cloud...</span>
+        </span>
+      `;
     } else if (authState.syncStatus === "error") {
-      syncHtml = `<button type="button" class="sync-pill error" data-acct-cmd="sync-now" title="${escapeHtml(authState.syncError || "Bấm để thử đồng bộ lại")}">⚠️ Chưa đồng bộ (Thử lại)</button>`;
+      syncHtml = `
+        <button type="button" class="sync-pill error" data-acct-cmd="sync-now" title="${escapeHtml(authState.syncError || "Bấm để thử đồng bộ lại")}">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+          <span>Thử đồng bộ lại</span>
+        </button>
+      `;
     } else {
-      syncHtml = `<span class="sync-pill synced" title="Tiến độ làm bài tự động lưu vào tài khoản ${escapeHtml(u.email)}">☁️ Đã lưu Cloud</span>`;
+      syncHtml = `
+        <span class="sync-pill synced" title="Tiến độ làm bài tự động lưu vào tài khoản ${escapeHtml(u.email)}">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_done</span>
+          <span>Đã lưu Cloud</span>
+        </span>
+      `;
     }
 
+    const displayName = escapeHtml(u.name || u.email);
     accountBarEl.innerHTML = `
       ${syncHtml}
-      <div class="user-chip" title="${escapeHtml(u.email)}">
-        <span class="user-avatar ${isAdmin ? "admin-avatar" : ""}">${escapeHtml(getInitials(u.name || u.email))}</span>
-        <span>${escapeHtml(u.name || u.email)}</span>
-        <span class="role-badge ${isAdmin ? "admin" : ""}">${isAdmin ? "👑 Admin" : "User"}</span>
-      </div>
+      <button type="button" class="user-chip-btn" data-acct-cmd="open-profile" title="Tài khoản: ${escapeHtml(u.email)}">
+        <span class="material-symbols-outlined" aria-hidden="true">${isAdmin ? "verified_user" : "account_circle"}</span>
+        <span>${displayName}${isAdmin ? " · Admin" : ""}</span>
+      </button>
       ${
         isAdmin
-          ? `<button type="button" class="btn-admin-jump" data-acct-cmd="goto-admin">🛡️ Quản lý User</button>`
+          ? `<button type="button" class="btn-admin-jump" data-acct-cmd="goto-admin">
+              <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
+              <span>Quản lý User</span>
+            </button>`
           : ""
       }
-      <button type="button" class="btn-acct-action" data-acct-cmd="open-profile">
-        ⚙️ Tài khoản
-      </button>
-      <button type="button" class="btn-acct-action" data-acct-cmd="logout">
-        Đăng xuất
-      </button>
     `;
+
+    if (moreSlotEl) {
+      moreSlotEl.innerHTML = `
+        <div class="more-menu-divider"></div>
+        <div class="more-menu-section-label">Tài khoản (${escapeHtml(u.email)})</div>
+        <button type="button" class="more-menu-item" data-acct-cmd="open-profile">
+          <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
+          <span>Thông tin &amp; Đổi mật khẩu</span>
+        </button>
+        <button type="button" class="more-menu-item" data-acct-cmd="sync-now">
+          <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+          <span>Đồng bộ Cloud ngay</span>
+        </button>
+        ${
+          isAdmin
+            ? `<button type="button" class="more-menu-item" data-acct-cmd="goto-admin">
+                <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+                <span>Bảng Quản lý User</span>
+              </button>`
+            : ""
+        }
+        <button type="button" class="more-menu-item danger" data-acct-cmd="logout">
+          <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+          <span>Đăng xuất</span>
+        </button>
+      `;
+    }
   }
 
   // ==================== HỆ THỐNG MODAL ====================
@@ -4260,32 +4334,74 @@
     `;
   }
 
-  // ==================== SỰ KIỆN CHO ACCOUNT BAR, MODAL & ADMIN ====================
+  // ==================== SỰ KIỆN CHO ACCOUNT BAR, MENU TÙY CHỌN, MODAL & ADMIN ====================
+  async function dispatchAccountCommand(cmd) {
+    if (cmd === "open-login") {
+      openAuthModal("login");
+    } else if (cmd === "open-signup") {
+      openAuthModal("signup");
+    } else if (cmd === "open-profile") {
+      openProfileModal();
+    } else if (cmd === "goto-admin") {
+      if (isAdminUser()) {
+        activePortal = "quiz";
+        activeTab = "admin";
+        syncUrl(false);
+        renderAll();
+        fetchAdminUsers();
+      }
+    } else if (cmd === "sync-now") {
+      await flushCloudSyncNow();
+    } else if (cmd === "logout") {
+      await handleUserLogout();
+    }
+  }
+
   if (accountBarEl) {
     accountBarEl.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-acct-cmd]");
       if (!btn) return;
-      const cmd = btn.getAttribute("data-acct-cmd");
+      await dispatchAccountCommand(btn.getAttribute("data-acct-cmd"));
+    });
+  }
 
-      if (cmd === "open-login") {
-        openAuthModal("login");
-      } else if (cmd === "open-signup") {
-        openAuthModal("signup");
-      } else if (cmd === "open-profile") {
-        openProfileModal();
-      } else if (cmd === "goto-admin") {
-        if (isAdminUser()) {
-          activePortal = "quiz";
-          activeTab = "admin";
-          syncUrl(false);
-          renderAll();
-          fetchAdminUsers();
-        }
-      } else if (cmd === "sync-now") {
-        await flushCloudSyncNow();
-      } else if (cmd === "logout") {
-        await handleUserLogout();
+  const headerMoreBtnEl = document.getElementById("headerMoreBtn");
+  const headerMoreDropdownEl = document.getElementById("headerMoreDropdown");
+  const headerMoreWrapEl = document.getElementById("headerMoreWrap");
+
+  function closeHeaderMoreMenu() {
+    if (headerMoreDropdownEl) headerMoreDropdownEl.classList.add("hidden");
+    if (headerMoreBtnEl) headerMoreBtnEl.setAttribute("aria-expanded", "false");
+  }
+
+  if (headerMoreBtnEl && headerMoreDropdownEl) {
+    headerMoreBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = headerMoreDropdownEl.classList.contains("hidden");
+      headerMoreDropdownEl.classList.toggle("hidden", !willOpen);
+      headerMoreBtnEl.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    headerMoreDropdownEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-acct-cmd]");
+      if (btn) {
+        closeHeaderMoreMenu();
+        await dispatchAccountCommand(btn.getAttribute("data-acct-cmd"));
+        return;
       }
+      if (e.target.closest("#resetAllBtn")) {
+        closeHeaderMoreMenu();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (headerMoreWrapEl && !headerMoreWrapEl.contains(e.target)) {
+        closeHeaderMoreMenu();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeHeaderMoreMenu();
     });
   }
 

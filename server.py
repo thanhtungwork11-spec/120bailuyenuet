@@ -103,12 +103,40 @@ def empty_progress() -> dict:
     return {
         "pyProgress": {},
         "ctProgress": {},
+        "codingProgress": {},
         "randomExamHistory": [],
         "ckExamHistory": [],
         "gkExamHistory": [],
         "mockExamHistory": [],
         "updatedAt": None,
     }
+
+
+def sanitize_coding_map(raw_map, max_id: int = 50) -> dict:
+    out = {}
+    if not isinstance(raw_map, dict):
+        return out
+    for k, v in raw_map.items():
+        try:
+            idx = int(k)
+        except Exception:
+            continue
+        if idx < 1 or idx > max_id or not isinstance(v, dict):
+            continue
+        completed = bool(v.get("completed"))
+        subs = max(0, int(v.get("validSubmissions") or 0))
+        saved_code = str(v.get("savedCode") or "")[:16000] if isinstance(v.get("savedCode"), str) else ""
+        lang = "javascript" if v.get("lang") == "javascript" else "python"
+        if not completed and subs == 0 and not saved_code.strip():
+            continue
+        out[str(idx)] = {
+            "completed": completed,
+            "validSubmissions": subs,
+            "completedAt": int(v["completedAt"]) if v.get("completedAt") else None,
+            "savedCode": saved_code,
+            "lang": lang,
+        }
+    return out
 
 
 def sanitize_bank_map(raw_map, max_id: int) -> dict:
@@ -145,12 +173,32 @@ def sanitize_progress(raw) -> dict:
     return {
         "pyProgress": sanitize_bank_map(src.get("pyProgress"), 120),
         "ctProgress": sanitize_bank_map(src.get("ctProgress"), 100),
+        "codingProgress": sanitize_coding_map(src.get("codingProgress"), 50),
         "randomExamHistory": sanitize_history(src.get("randomExamHistory")),
         "ckExamHistory": sanitize_history(src.get("ckExamHistory")),
         "gkExamHistory": sanitize_history(src.get("gkExamHistory")),
         "mockExamHistory": sanitize_history(src.get("mockExamHistory")),
         "updatedAt": now_ms(),
     }
+
+
+def merge_coding_maps(a_map, b_map) -> dict:
+    a = sanitize_coding_map(a_map, 50)
+    b = sanitize_coding_map(b_map, 50)
+    out = dict(a)
+    for k, bv in b.items():
+        av = out.get(k)
+        if not av:
+            out[k] = bv
+        else:
+            out[k] = {
+                "completed": bool(av.get("completed") or bv.get("completed")),
+                "validSubmissions": max(int(av.get("validSubmissions") or 0), int(bv.get("validSubmissions") or 0)),
+                "completedAt": av.get("completedAt") or bv.get("completedAt"),
+                "savedCode": av.get("savedCode") or bv.get("savedCode") or "",
+                "lang": av.get("lang") or bv.get("lang") or "python",
+            }
+    return out
 
 
 def merge_bank_maps(a_map, b_map, max_id: int) -> dict:
@@ -189,6 +237,7 @@ def merge_progress(cloud_raw, guest_raw) -> dict:
     return {
         "pyProgress": merge_bank_maps(c["pyProgress"], g["pyProgress"], 120),
         "ctProgress": merge_bank_maps(c["ctProgress"], g["ctProgress"], 100),
+        "codingProgress": merge_coding_maps(c["codingProgress"], g["codingProgress"]),
         "randomExamHistory": merge_histories(c["randomExamHistory"], g["randomExamHistory"]),
         "ckExamHistory": merge_histories(c["ckExamHistory"], g["ckExamHistory"]),
         "gkExamHistory": merge_histories(c["gkExamHistory"], g["gkExamHistory"]),
@@ -201,8 +250,11 @@ def compute_stats(prog) -> dict:
     p = prog or empty_progress()
     py_done = sum(1 for v in p.get("pyProgress", {}).values() if v and v.get("completed"))
     ct_done = sum(1 for v in p.get("ctProgress", {}).values() if v and v.get("completed"))
-    subs = sum(int(v.get("validSubmissions") or 0) for v in p.get("pyProgress", {}).values() if v) + sum(
-        int(v.get("validSubmissions") or 0) for v in p.get("ctProgress", {}).values() if v
+    code_done = sum(1 for v in p.get("codingProgress", {}).values() if v and v.get("completed"))
+    subs = (
+        sum(int(v.get("validSubmissions") or 0) for v in p.get("pyProgress", {}).values() if v)
+        + sum(int(v.get("validSubmissions") or 0) for v in p.get("ctProgress", {}).values() if v)
+        + sum(int(v.get("validSubmissions") or 0) for v in p.get("codingProgress", {}).values() if v)
     )
 
     def max_of(arr, field):
@@ -216,6 +268,7 @@ def compute_stats(prog) -> dict:
     return {
         "pyCompleted": py_done,
         "ctCompleted": ct_done,
+        "codingCompleted": code_done,
         "validSubmissions": subs,
         "randomExams": r_cnt,
         "randomBest10": max_of(p.get("randomExamHistory"), "score10"),

@@ -8,6 +8,7 @@
   const CK_HISTORY_KEY = "py_ck_exam_history_v1"; // Lịch sử làm Đề CK File 1 (20 câu)
   const GK_HISTORY_KEY = "py_gk_midterm_history_v1"; // Lịch sử làm Đề GK Tiếng Việt (100 điểm)
   const MOCK_HISTORY_KEY = "py_mock_synth_history_v1"; // Lịch sử làm Đề Thi Thử Tổng Hợp (100 điểm)
+  const CODING_STORAGE_KEY = "py_coding_progress_v1"; // Tiến độ mục Luyện Viết Code
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
   const AUTH_SESSION_KEY = "py_auth_session_v1";
@@ -18,6 +19,7 @@
   const pyExercises = window.EXERCISES || [];
   const ctExercises = window.CT_EXERCISES || [];
   const ckQuestions = window.CK_EXAM_QUESTIONS || [];
+  const codingProblems = window.CODING_PROBLEMS || [];
 
   const fallbackPaper = {
     title: "Đề Thi Tư Duy Tính Toán",
@@ -41,10 +43,14 @@
   // Dữ liệu lưu trữ
   let pyProgress = loadJson(STORAGE_KEY, {});
   let ctProgress = loadJson(CT_STORAGE_KEY, {});
+  let codingProgress = loadJson(CODING_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
   let gkExamHistory = loadArray(GK_HISTORY_KEY);
   let mockExamHistory = loadArray(MOCK_HISTORY_KEY);
+
+  // Chuyên mục chính đang mở: "quiz" (Trắc nghiệm & Đề thi) | "coding" (Phòng Luyện Viết Code)
+  let activePortal = "quiz";
 
   // Danh sách tab bài tập đang mở: "py:1", "ct:5"
   let openTabs = loadOpenTabs();
@@ -157,6 +163,12 @@
   const adminViewEl = document.getElementById("adminView");
   const adminWorkspaceEl = document.getElementById("adminWorkspace");
   const modalRootEl = document.getElementById("modalRoot");
+  const statCodingCompletedEl = document.getElementById("statCodingCompleted");
+  const portalQuizBtnEl = document.getElementById("portalQuizBtn");
+  const portalCodingBtnEl = document.getElementById("portalCodingBtn");
+  const portalCodingBadgeEl = document.getElementById("portalCodingBadge");
+  const quizMainContainerEl = document.getElementById("quizMainContainer");
+  const codingPortalEl = document.getElementById("codingPortal");
 
   // ==================== TRẠNG THÁI XÁC THỰC & ADMIN ====================
   const authState = {
@@ -235,6 +247,7 @@
     return {
       pyProgress: pyProgress || {},
       ctProgress: ctProgress || {},
+      codingProgress: codingProgress || {},
       randomExamHistory: Array.isArray(randomExamHistory)
         ? randomExamHistory
         : [],
@@ -249,6 +262,7 @@
     const p = payload && typeof payload === "object" ? payload : {};
     pyProgress = p.pyProgress && typeof p.pyProgress === "object" ? p.pyProgress : {};
     ctProgress = p.ctProgress && typeof p.ctProgress === "object" ? p.ctProgress : {};
+    codingProgress = p.codingProgress && typeof p.codingProgress === "object" ? p.codingProgress : {};
     randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
     ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
     gkExamHistory = Array.isArray(p.gkExamHistory) ? p.gkExamHistory : [];
@@ -259,6 +273,7 @@
     return {
       pyProgress: loadJson(STORAGE_KEY, {}),
       ctProgress: loadJson(CT_STORAGE_KEY, {}),
+      codingProgress: loadJson(CODING_STORAGE_KEY, {}),
       randomExamHistory: loadArray(EXAM_HISTORY_KEY),
       ckExamHistory: loadArray(CK_HISTORY_KEY),
       gkExamHistory: loadArray(GK_HISTORY_KEY),
@@ -270,6 +285,7 @@
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(CT_STORAGE_KEY);
+      localStorage.removeItem(CODING_STORAGE_KEY);
       localStorage.removeItem(EXAM_HISTORY_KEY);
       localStorage.removeItem(CK_HISTORY_KEY);
       localStorage.removeItem(GK_HISTORY_KEY);
@@ -285,15 +301,19 @@
     const ctDone = Object.values(snap.ctProgress || {}).filter(
       (v) => v && v.completed
     ).length;
+    const codeDone = Object.values(snap.codingProgress || {}).filter(
+      (v) => v && v.completed
+    ).length;
     const exams =
       snap.randomExamHistory.length +
       snap.ckExamHistory.length +
       snap.gkExamHistory.length +
       snap.mockExamHistory.length;
-    const hasAny = pyDone > 0 || ctDone > 0 || exams > 0;
+    const hasAny = pyDone > 0 || ctDone > 0 || codeDone > 0 || exams > 0;
     const parts = [];
     if (pyDone > 0) parts.push(`${pyDone} bài Python`);
     if (ctDone > 0) parts.push(`${ctDone} câu CT`);
+    if (codeDone > 0) parts.push(`${codeDone} bài Code`);
     if (exams > 0) parts.push(`${exams} lượt thi`);
     return {
       hasAny,
@@ -392,6 +412,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(pyProgress));
         localStorage.setItem(CT_STORAGE_KEY, JSON.stringify(ctProgress));
+        localStorage.setItem(CODING_STORAGE_KEY, JSON.stringify(codingProgress));
         localStorage.setItem(
           EXAM_HISTORY_KEY,
           JSON.stringify(randomExamHistory)
@@ -576,9 +597,12 @@
   // ==================== ĐỒNG BỘ URL ====================
   function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
+    const portalParam = params.get("portal");
     const baiParam = Number(params.get("bai"));
     const ctParam = Number(params.get("ct"));
     const tabParam = params.get("tab");
+
+    activePortal = portalParam === "coding" ? "coding" : "quiz";
 
     if (
       tabParam === "ct-list" ||
@@ -619,6 +643,29 @@
 
   function syncUrl(replace) {
     const url = new URL(window.location.href);
+    if (activePortal === "coding") {
+      url.searchParams.delete("bai");
+      url.searchParams.delete("ct");
+      url.searchParams.delete("tab");
+      url.searchParams.set("portal", "coding");
+      if (
+        window.UET_CODING_UI &&
+        typeof window.UET_CODING_UI.getActiveProbId === "function"
+      ) {
+        const pid = window.UET_CODING_UI.getActiveProbId();
+        if (pid) url.searchParams.set("prob", String(pid));
+        else url.searchParams.delete("prob");
+      }
+      document.title = "Luyện Tập Viết Code — Python UET";
+      try {
+        if (replace) window.history.replaceState({ activePortal }, "", url.toString());
+        else window.history.pushState({ activePortal }, "", url.toString());
+      } catch (_) {}
+      return;
+    }
+
+    url.searchParams.delete("portal");
+    url.searchParams.delete("prob");
     url.searchParams.delete("bai");
     url.searchParams.delete("ct");
     url.searchParams.delete("tab");
@@ -675,13 +722,31 @@
     return { completed, total: list.length, submissions };
   }
 
+  function countCodingStats() {
+    let completed = 0;
+    let submissions = 0;
+    for (const prob of codingProblems) {
+      const p = codingProgress[prob.id];
+      if (p && p.completed) completed++;
+      if (p) submissions += Number(p.validSubmissions) || 0;
+    }
+    return { completed, total: codingProblems.length, submissions };
+  }
+
   function renderHeaderStats() {
     const pyStats = countBankStats("py");
     const ctStats = countBankStats("ct");
+    const codeStats = countCodingStats();
     statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
     statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
+    if (statCodingCompletedEl) {
+      statCodingCompletedEl.textContent = `${codeStats.completed}/${codeStats.total}`;
+    }
+    if (portalCodingBadgeEl) {
+      portalCodingBadgeEl.textContent = `${codeStats.completed}/${codeStats.total}`;
+    }
     statSubmissionsEl.textContent = String(
-      pyStats.submissions + ctStats.submissions
+      pyStats.submissions + ctStats.submissions + codeStats.submissions
     );
   }
 
@@ -2580,6 +2645,31 @@
 
     renderHeaderStats();
     renderAccountBar();
+
+    if (portalQuizBtnEl) {
+      portalQuizBtnEl.classList.toggle("active", activePortal === "quiz");
+    }
+    if (portalCodingBtnEl) {
+      portalCodingBtnEl.classList.toggle("active", activePortal === "coding");
+    }
+
+    if (activePortal === "coding") {
+      tabBarEl.classList.add("hidden");
+      if (quizMainContainerEl) quizMainContainerEl.classList.add("hidden");
+      if (codingPortalEl) codingPortalEl.classList.remove("hidden");
+      if (
+        window.UET_CODING_UI &&
+        typeof window.UET_CODING_UI.render === "function"
+      ) {
+        window.UET_CODING_UI.render();
+      }
+      return;
+    }
+
+    tabBarEl.classList.remove("hidden");
+    if (quizMainContainerEl) quizMainContainerEl.classList.remove("hidden");
+    if (codingPortalEl) codingPortalEl.classList.add("hidden");
+
     renderTabBar();
 
     listViewEl.classList.add("hidden");
@@ -3713,6 +3803,10 @@
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
         .sort((a, b) => a - b);
+      const codeDoneIds = Object.entries(p.codingProgress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
 
       const allExams = [
         ...(p.gkExamHistory || []).map((r) => ({
@@ -3758,6 +3852,10 @@
                 <div class="admin-prog-val">${ctDoneIds.length} / 100 câu</div>
               </div>
               <div class="admin-prog-cell">
+                <div class="admin-prog-label">Luyện Viết Code</div>
+                <div class="admin-prog-val">${codeDoneIds.length} / ${codingProblems.length} bài</div>
+              </div>
+              <div class="admin-prog-cell">
                 <div class="admin-prog-label">Lượt nộp đúng</div>
                 <div class="admin-prog-val">${u.stats ? u.stats.validSubmissions : 0} lần</div>
               </div>
@@ -3789,6 +3887,19 @@
                   ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành câu nào.</span>`
                   : ctDoneIds
                       .map((id) => `<span class="done-ex-pill">CT ${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              💻 Các bài Luyện Viết Code đã hoàn thành (${codeDoneIds.length}/${codingProblems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 16px;">
+              ${
+                codeDoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài lập trình nào.</span>`
+                  : codeDoneIds
+                      .map((id) => `<span class="done-ex-pill">Code #${formatNum(id)} ✓</span>`)
                       .join("")
               }
             </div>
@@ -3872,8 +3983,11 @@
         const st = u.stats || {};
         const pyDone = st.pyCompleted || 0;
         const ctDone = st.ctCompleted || 0;
+        const codeDone = st.codingCompleted || 0;
+        const codeTotal = codingProblems.length || 14;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
+        const codePct = Math.min(100, Math.round((codeDone / codeTotal) * 100));
 
         const avatarCls = isRootAdmin
           ? "is-admin"
@@ -3954,6 +4068,11 @@
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${ctPct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
+                <div class="admin-prog-label">💻 Luyện Viết Code</div>
+                <div class="admin-prog-val">${codeDone} / ${codeTotal} (${codePct}%)</div>
+                <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${codePct}%"></div></div>
+              </div>
+              <div class="admin-prog-cell">
                 <div class="admin-prog-label">📕 Đề GK / 📙 Thi Thử (100đ)</div>
                 <div class="admin-prog-val">GK: ${st.gkExams ? formatMarks(st.gkBest100) + "/100" : "—"} • Thử: ${st.mockExams ? formatMarks(st.mockBest100) + "/100" : "—"}</div>
                 <div class="admin-prog-label" style="margin-top: 2px;">(${(st.gkExams || 0) + (st.mockExams || 0)} lượt nộp)</div>
@@ -3989,7 +4108,10 @@
     let totalExamRuns = 0;
     for (const u of adminState.users) {
       if (u.stats) {
-        totalDoneExercises += (u.stats.pyCompleted || 0) + (u.stats.ctCompleted || 0);
+        totalDoneExercises +=
+          (u.stats.pyCompleted || 0) +
+          (u.stats.ctCompleted || 0) +
+          (u.stats.codingCompleted || 0);
         totalExamRuns += u.stats.totalExams || 0;
       }
     }
@@ -4080,6 +4202,7 @@
         openProfileModal();
       } else if (cmd === "goto-admin") {
         if (isAdminUser()) {
+          activePortal = "quiz";
           activeTab = "admin";
           syncUrl(false);
           renderAll();
@@ -4597,8 +4720,64 @@
     });
   }
 
+  if (portalQuizBtnEl) {
+    portalQuizBtnEl.addEventListener("click", () => {
+      if (activePortal === "quiz") return;
+      activePortal = "quiz";
+      syncUrl(false);
+      renderAll();
+    });
+  }
+
+  if (portalCodingBtnEl) {
+    portalCodingBtnEl.addEventListener("click", () => {
+      activePortal = "coding";
+      if (
+        window.UET_CODING_UI &&
+        typeof window.UET_CODING_UI.openList === "function" &&
+        window.UET_CODING_UI.getActiveProbId() === null
+      ) {
+        window.UET_CODING_UI.openList(false);
+      }
+      syncUrl(false);
+      renderAll();
+    });
+  }
+
+  window.UET_APP_BRIDGE = {
+    getCodingProgress: () => codingProgress,
+    getCodingItem: (id) =>
+      codingProgress[id] || {
+        completed: false,
+        validSubmissions: 0,
+        savedCode: "",
+        lang: "python",
+      },
+    setCodingItem: (id, itemData, syncCloud = true) => {
+      codingProgress[id] = itemData;
+      persistAllCurrentData(syncCloud);
+      renderHeaderStats();
+    },
+    resetCodingProgress: () => {
+      codingProgress = {};
+      persistAllCurrentData(true);
+      renderHeaderStats();
+    },
+    syncCodingUrl: (replace = false) => {
+      if (activePortal === "coding") {
+        syncUrl(replace);
+      }
+    },
+  };
+
   window.addEventListener("popstate", () => {
     initFromUrl();
+    if (
+      window.UET_CODING_UI &&
+      typeof window.UET_CODING_UI.syncFromUrl === "function"
+    ) {
+      window.UET_CODING_UI.syncFromUrl();
+    }
     renderAll();
   });
 

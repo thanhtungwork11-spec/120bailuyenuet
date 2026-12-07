@@ -173,12 +173,40 @@ function emptyProgress() {
   return {
     pyProgress: {},
     ctProgress: {},
+    codingProgress: {},
     randomExamHistory: [],
     ckExamHistory: [],
     gkExamHistory: [],
     mockExamHistory: [],
     updatedAt: null,
   };
+}
+
+function sanitizeCodingMap(rawMap, maxId = 50) {
+  const out = {};
+  if (!rawMap || typeof rawMap !== "object") return out;
+  for (const [k, v] of Object.entries(rawMap)) {
+    const id = Number(k);
+    if (!Number.isInteger(id) || id < 1 || id > maxId) continue;
+    if (!v || typeof v !== "object") continue;
+    const completed = Boolean(v.completed);
+    const validSubmissions = Math.max(
+      0,
+      Math.floor(Number(v.validSubmissions) || 0)
+    );
+    const savedCode =
+      typeof v.savedCode === "string" ? v.savedCode.slice(0, 16000) : "";
+    const lang = v.lang === "javascript" ? "javascript" : "python";
+    if (!completed && validSubmissions === 0 && !savedCode.trim()) continue;
+    out[String(id)] = {
+      completed,
+      validSubmissions,
+      completedAt: v.completedAt ? Number(v.completedAt) : null,
+      savedCode,
+      lang,
+    };
+  }
+  return out;
 }
 
 function sanitizeBankMap(rawMap, maxId) {
@@ -212,12 +240,37 @@ function sanitizeProgress(raw) {
   return {
     pyProgress: sanitizeBankMap(src.pyProgress, 120),
     ctProgress: sanitizeBankMap(src.ctProgress, 100),
+    codingProgress: sanitizeCodingMap(src.codingProgress, 50),
     randomExamHistory: sanitizeHistoryArray(src.randomExamHistory),
     ckExamHistory: sanitizeHistoryArray(src.ckExamHistory),
     gkExamHistory: sanitizeHistoryArray(src.gkExamHistory),
     mockExamHistory: sanitizeHistoryArray(src.mockExamHistory),
     updatedAt: Date.now(),
   };
+}
+
+function mergeCodingMaps(aMap, bMap) {
+  const a = sanitizeCodingMap(aMap, 50);
+  const b = sanitizeCodingMap(bMap, 50);
+  const out = { ...a };
+  for (const [k, bv] of Object.entries(b)) {
+    const av = out[k];
+    if (!av) {
+      out[k] = bv;
+    } else {
+      out[k] = {
+        completed: Boolean(av.completed || bv.completed),
+        validSubmissions: Math.max(
+          av.validSubmissions || 0,
+          bv.validSubmissions || 0
+        ),
+        completedAt: av.completedAt || bv.completedAt || null,
+        savedCode: av.savedCode || bv.savedCode || "",
+        lang: av.lang || bv.lang || "python",
+      };
+    }
+  }
+  return out;
 }
 
 function mergeBankMaps(aMap, bMap, maxId) {
@@ -261,6 +314,7 @@ function mergeProgress(cloudRaw, guestRaw) {
   return {
     pyProgress: mergeBankMaps(c.pyProgress, g.pyProgress, 120),
     ctProgress: mergeBankMaps(c.ctProgress, g.ctProgress, 100),
+    codingProgress: mergeCodingMaps(c.codingProgress, g.codingProgress),
     randomExamHistory: mergeHistoryArrays(c.randomExamHistory, g.randomExamHistory),
     ckExamHistory: mergeHistoryArrays(c.ckExamHistory, g.ckExamHistory),
     gkExamHistory: mergeHistoryArrays(c.gkExamHistory, g.gkExamHistory),
@@ -282,6 +336,11 @@ function computeStats(prog) {
     if (v && v.completed) ctCompleted++;
     validSubmissions += Number(v && v.validSubmissions) || 0;
   }
+  let codingCompleted = 0;
+  for (const v of Object.values(p.codingProgress || {})) {
+    if (v && v.completed) codingCompleted++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
 
   const maxOf = (arr, field) => {
     let best = 0;
@@ -300,6 +359,7 @@ function computeStats(prog) {
   return {
     pyCompleted,
     ctCompleted,
+    codingCompleted,
     validSubmissions,
     randomExams,
     randomBest10: maxOf(p.randomExamHistory, "score10"),

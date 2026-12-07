@@ -2263,6 +2263,13 @@ body {
   box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
 }
 
+.portal-switch-btn[data-portal="coding-2"].active {
+  background: linear-gradient(135deg, #0d9488, #0284c7);
+  border-color: #0d9488;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
+}
+
 .portal-badge {
   display: inline-flex;
   align-items: center;
@@ -2290,6 +2297,11 @@ body {
 .coding-banner {
   border-color: #fed7aa;
   background: linear-gradient(135deg, #ffffff 0%, #fff7ed 100%);
+}
+
+.coding-banner.theme-coding-2 {
+  border-color: #99f6e4;
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
 }
 
 .diff-tag {

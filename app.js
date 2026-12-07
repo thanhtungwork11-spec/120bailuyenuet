@@ -8,7 +8,8 @@
   const CK_HISTORY_KEY = "py_ck_exam_history_v1"; // Lịch sử làm Đề CK File 1 (20 câu)
   const GK_HISTORY_KEY = "py_gk_midterm_history_v1"; // Lịch sử làm Đề GK Tiếng Việt (100 điểm)
   const MOCK_HISTORY_KEY = "py_mock_synth_history_v1"; // Lịch sử làm Đề Thi Thử Tổng Hợp (100 điểm)
-  const CODING_STORAGE_KEY = "py_coding_progress_v1"; // Tiến độ mục Luyện Viết Code
+  const CODING_STORAGE_KEY = "py_coding_progress_v1"; // Tiến độ Luyện Viết Code - Bài 1
+  const CODING2_STORAGE_KEY = "py_coding2_progress_v1"; // Tiến độ Luyện Viết Code - Bài 2 (Mảng 2 Chiều)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
   const AUTH_SESSION_KEY = "py_auth_session_v1";
@@ -20,6 +21,7 @@
   const ctExercises = window.CT_EXERCISES || [];
   const ckQuestions = window.CK_EXAM_QUESTIONS || [];
   const codingProblems = window.CODING_PROBLEMS || [];
+  const coding2Problems = window.CODING2_PROBLEMS || [];
 
   const fallbackPaper = {
     title: "Đề Thi Tư Duy Tính Toán",
@@ -44,12 +46,13 @@
   let pyProgress = loadJson(STORAGE_KEY, {});
   let ctProgress = loadJson(CT_STORAGE_KEY, {});
   let codingProgress = loadJson(CODING_STORAGE_KEY, {});
+  let coding2Progress = loadJson(CODING2_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
   let gkExamHistory = loadArray(GK_HISTORY_KEY);
   let mockExamHistory = loadArray(MOCK_HISTORY_KEY);
 
-  // Chuyên mục chính đang mở: "quiz" (Trắc nghiệm & Đề thi) | "coding" (Phòng Luyện Viết Code)
+  // Chuyên mục chính đang mở: "quiz" | "coding" (Bài 1) | "coding-2" (Bài 2)
   let activePortal = "quiz";
 
   // Danh sách tab bài tập đang mở: "py:1", "ct:5"
@@ -164,9 +167,12 @@
   const adminWorkspaceEl = document.getElementById("adminWorkspace");
   const modalRootEl = document.getElementById("modalRoot");
   const statCodingCompletedEl = document.getElementById("statCodingCompleted");
+  const statCoding2CompletedEl = document.getElementById("statCoding2Completed");
   const portalQuizBtnEl = document.getElementById("portalQuizBtn");
   const portalCodingBtnEl = document.getElementById("portalCodingBtn");
+  const portalCoding2BtnEl = document.getElementById("portalCoding2Btn");
   const portalCodingBadgeEl = document.getElementById("portalCodingBadge");
+  const portalCoding2BadgeEl = document.getElementById("portalCoding2Badge");
   const quizMainContainerEl = document.getElementById("quizMainContainer");
   const codingPortalEl = document.getElementById("codingPortal");
 
@@ -248,6 +254,7 @@
       pyProgress: pyProgress || {},
       ctProgress: ctProgress || {},
       codingProgress: codingProgress || {},
+      coding2Progress: coding2Progress || {},
       randomExamHistory: Array.isArray(randomExamHistory)
         ? randomExamHistory
         : [],
@@ -263,6 +270,7 @@
     pyProgress = p.pyProgress && typeof p.pyProgress === "object" ? p.pyProgress : {};
     ctProgress = p.ctProgress && typeof p.ctProgress === "object" ? p.ctProgress : {};
     codingProgress = p.codingProgress && typeof p.codingProgress === "object" ? p.codingProgress : {};
+    coding2Progress = p.coding2Progress && typeof p.coding2Progress === "object" ? p.coding2Progress : {};
     randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
     ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
     gkExamHistory = Array.isArray(p.gkExamHistory) ? p.gkExamHistory : [];
@@ -274,6 +282,7 @@
       pyProgress: loadJson(STORAGE_KEY, {}),
       ctProgress: loadJson(CT_STORAGE_KEY, {}),
       codingProgress: loadJson(CODING_STORAGE_KEY, {}),
+      coding2Progress: loadJson(CODING2_STORAGE_KEY, {}),
       randomExamHistory: loadArray(EXAM_HISTORY_KEY),
       ckExamHistory: loadArray(CK_HISTORY_KEY),
       gkExamHistory: loadArray(GK_HISTORY_KEY),
@@ -286,6 +295,7 @@
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(CT_STORAGE_KEY);
       localStorage.removeItem(CODING_STORAGE_KEY);
+      localStorage.removeItem(CODING2_STORAGE_KEY);
       localStorage.removeItem(EXAM_HISTORY_KEY);
       localStorage.removeItem(CK_HISTORY_KEY);
       localStorage.removeItem(GK_HISTORY_KEY);
@@ -301,9 +311,11 @@
     const ctDone = Object.values(snap.ctProgress || {}).filter(
       (v) => v && v.completed
     ).length;
-    const codeDone = Object.values(snap.codingProgress || {}).filter(
-      (v) => v && v.completed
-    ).length;
+    const codeDone =
+      Object.values(snap.codingProgress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.coding2Progress || {}).filter((v) => v && v.completed)
+        .length;
     const exams =
       snap.randomExamHistory.length +
       snap.ckExamHistory.length +
@@ -413,6 +425,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(pyProgress));
         localStorage.setItem(CT_STORAGE_KEY, JSON.stringify(ctProgress));
         localStorage.setItem(CODING_STORAGE_KEY, JSON.stringify(codingProgress));
+        localStorage.setItem(CODING2_STORAGE_KEY, JSON.stringify(coding2Progress));
         localStorage.setItem(
           EXAM_HISTORY_KEY,
           JSON.stringify(randomExamHistory)
@@ -594,6 +607,19 @@
     return copy;
   }
 
+  function isCodingPortal(portal) {
+    return portal === "coding" || portal === "coding-2";
+  }
+
+  function getCodingStore(modKey) {
+    return modKey === "coding-2" ? coding2Progress : codingProgress;
+  }
+
+  function setCodingStore(modKey, nextObj) {
+    if (modKey === "coding-2") coding2Progress = nextObj;
+    else codingProgress = nextObj;
+  }
+
   // ==================== ĐỒNG BỘ URL ====================
   function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
@@ -602,7 +628,7 @@
     const ctParam = Number(params.get("ct"));
     const tabParam = params.get("tab");
 
-    activePortal = portalParam === "coding" ? "coding" : "quiz";
+    activePortal = isCodingPortal(portalParam) ? portalParam : "quiz";
 
     if (
       tabParam === "ct-list" ||
@@ -643,20 +669,23 @@
 
   function syncUrl(replace) {
     const url = new URL(window.location.href);
-    if (activePortal === "coding") {
+    if (isCodingPortal(activePortal)) {
       url.searchParams.delete("bai");
       url.searchParams.delete("ct");
       url.searchParams.delete("tab");
-      url.searchParams.set("portal", "coding");
+      url.searchParams.set("portal", activePortal);
       if (
         window.UET_CODING_UI &&
         typeof window.UET_CODING_UI.getActiveProbId === "function"
       ) {
-        const pid = window.UET_CODING_UI.getActiveProbId();
+        const pid = window.UET_CODING_UI.getActiveProbId(activePortal);
         if (pid) url.searchParams.set("prob", String(pid));
         else url.searchParams.delete("prob");
       }
-      document.title = "Luyện Tập Viết Code — Python UET";
+      document.title =
+        activePortal === "coding-2"
+          ? "Viết Code Bài 2: Mảng 2 Chiều — Python UET"
+          : "Viết Code Bài 1: Set Map & Mảng 1D — Python UET";
       try {
         if (replace) window.history.replaceState({ activePortal }, "", url.toString());
         else window.history.pushState({ activePortal }, "", url.toString());
@@ -722,31 +751,41 @@
     return { completed, total: list.length, submissions };
   }
 
-  function countCodingStats() {
+  function countCodingStats(list, progMap) {
     let completed = 0;
     let submissions = 0;
-    for (const prob of codingProblems) {
-      const p = codingProgress[prob.id];
+    for (const prob of list) {
+      const p = progMap[prob.id];
       if (p && p.completed) completed++;
       if (p) submissions += Number(p.validSubmissions) || 0;
     }
-    return { completed, total: codingProblems.length, submissions };
+    return { completed, total: list.length, submissions };
   }
 
   function renderHeaderStats() {
     const pyStats = countBankStats("py");
     const ctStats = countBankStats("ct");
-    const codeStats = countCodingStats();
+    const code1Stats = countCodingStats(codingProblems, codingProgress);
+    const code2Stats = countCodingStats(coding2Problems, coding2Progress);
     statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
     statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
     if (statCodingCompletedEl) {
-      statCodingCompletedEl.textContent = `${codeStats.completed}/${codeStats.total}`;
+      statCodingCompletedEl.textContent = `${code1Stats.completed}/${code1Stats.total}`;
+    }
+    if (statCoding2CompletedEl) {
+      statCoding2CompletedEl.textContent = `${code2Stats.completed}/${code2Stats.total}`;
     }
     if (portalCodingBadgeEl) {
-      portalCodingBadgeEl.textContent = `${codeStats.completed}/${codeStats.total}`;
+      portalCodingBadgeEl.textContent = `${code1Stats.completed}/${code1Stats.total}`;
+    }
+    if (portalCoding2BadgeEl) {
+      portalCoding2BadgeEl.textContent = `${code2Stats.completed}/${code2Stats.total}`;
     }
     statSubmissionsEl.textContent = String(
-      pyStats.submissions + ctStats.submissions + codeStats.submissions
+      pyStats.submissions +
+        ctStats.submissions +
+        code1Stats.submissions +
+        code2Stats.submissions
     );
   }
 
@@ -2652,8 +2691,11 @@
     if (portalCodingBtnEl) {
       portalCodingBtnEl.classList.toggle("active", activePortal === "coding");
     }
+    if (portalCoding2BtnEl) {
+      portalCoding2BtnEl.classList.toggle("active", activePortal === "coding-2");
+    }
 
-    if (activePortal === "coding") {
+    if (isCodingPortal(activePortal)) {
       tabBarEl.classList.add("hidden");
       if (quizMainContainerEl) quizMainContainerEl.classList.add("hidden");
       if (codingPortalEl) codingPortalEl.classList.remove("hidden");
@@ -2661,7 +2703,7 @@
         window.UET_CODING_UI &&
         typeof window.UET_CODING_UI.render === "function"
       ) {
-        window.UET_CODING_UI.render();
+        window.UET_CODING_UI.render(activePortal);
       }
       return;
     }
@@ -3807,6 +3849,10 @@
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
         .sort((a, b) => a - b);
+      const code2DoneIds = Object.entries(p.coding2Progress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
 
       const allExams = [
         ...(p.gkExamHistory || []).map((r) => ({
@@ -3852,8 +3898,8 @@
                 <div class="admin-prog-val">${ctDoneIds.length} / 100 câu</div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">Luyện Viết Code</div>
-                <div class="admin-prog-val">${codeDoneIds.length} / ${codingProblems.length} bài</div>
+                <div class="admin-prog-label">Viết Code (Bài 1 &amp; 2)</div>
+                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length}</div>
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Lượt nộp đúng</div>
@@ -3892,14 +3938,27 @@
             </div>
 
             <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
-              💻 Các bài Luyện Viết Code đã hoàn thành (${codeDoneIds.length}/${codingProblems.length}):
+              💻 Code Bài 1 (Set Map &amp; Mảng 1D) đã xong (${codeDoneIds.length}/${codingProblems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
+              ${
+                codeDoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : codeDoneIds
+                      .map((id) => `<span class="done-ex-pill">B1 #${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              🧩 Code Bài 2 (Mảng 2 Chiều) đã xong (${code2DoneIds.length}/${coding2Problems.length}):
             </div>
             <div class="completed-pills-wrap" style="margin-bottom: 16px;">
               ${
-                codeDoneIds.length === 0
-                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài lập trình nào.</span>`
-                  : codeDoneIds
-                      .map((id) => `<span class="done-ex-pill">Code #${formatNum(id)} ✓</span>`)
+                code2DoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : code2DoneIds
+                      .map((id) => `<span class="done-ex-pill">B2 #${formatNum(id)} ✓</span>`)
                       .join("")
               }
             </div>
@@ -3984,10 +4043,13 @@
         const pyDone = st.pyCompleted || 0;
         const ctDone = st.ctCompleted || 0;
         const codeDone = st.codingCompleted || 0;
+        const code2Done = st.coding2Completed || 0;
         const codeTotal = codingProblems.length || 14;
+        const code2Total = coding2Problems.length || 25;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
         const codePct = Math.min(100, Math.round((codeDone / codeTotal) * 100));
+        const code2Pct = Math.min(100, Math.round((code2Done / code2Total) * 100));
 
         const avatarCls = isRootAdmin
           ? "is-admin"
@@ -4068,9 +4130,9 @@
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${ctPct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">💻 Luyện Viết Code</div>
-                <div class="admin-prog-val">${codeDone} / ${codeTotal} (${codePct}%)</div>
-                <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${codePct}%"></div></div>
+                <div class="admin-prog-label">💻 Code Bài 1 / 🧩 Bài 2</div>
+                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} (${codePct}%) • B2: ${code2Done}/${code2Total} (${code2Pct}%)</div>
+                <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${Math.round(((codeDone + code2Done) / (codeTotal + code2Total)) * 100)}%"></div></div>
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">📕 Đề GK / 📙 Thi Thử (100đ)</div>
@@ -4111,7 +4173,8 @@
         totalDoneExercises +=
           (u.stats.pyCompleted || 0) +
           (u.stats.ctCompleted || 0) +
-          (u.stats.codingCompleted || 0);
+          (u.stats.codingCompleted || 0) +
+          (u.stats.coding2Completed || 0);
         totalExamRuns += u.stats.totalExams || 0;
       }
     }
@@ -4720,51 +4783,54 @@
     });
   }
 
-  if (portalQuizBtnEl) {
-    portalQuizBtnEl.addEventListener("click", () => {
-      if (activePortal === "quiz") return;
-      activePortal = "quiz";
-      syncUrl(false);
-      renderAll();
-    });
-  }
-
-  if (portalCodingBtnEl) {
-    portalCodingBtnEl.addEventListener("click", () => {
-      activePortal = "coding";
-      if (
-        window.UET_CODING_UI &&
-        typeof window.UET_CODING_UI.openList === "function" &&
-        window.UET_CODING_UI.getActiveProbId() === null
-      ) {
-        window.UET_CODING_UI.openList(false);
+  document.querySelectorAll(".portal-switch-btn[data-portal]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetPortal = btn.getAttribute("data-portal") || "quiz";
+      if (targetPortal === "quiz") {
+        if (activePortal === "quiz") return;
+        activePortal = "quiz";
+        syncUrl(false);
+        renderAll();
+        return;
       }
-      syncUrl(false);
-      renderAll();
+      if (isCodingPortal(targetPortal)) {
+        activePortal = targetPortal;
+        if (
+          window.UET_CODING_UI &&
+          typeof window.UET_CODING_UI.openList === "function" &&
+          window.UET_CODING_UI.getActiveProbId(targetPortal) === null
+        ) {
+          window.UET_CODING_UI.openList(false, targetPortal);
+        }
+        syncUrl(false);
+        renderAll();
+      }
     });
-  }
+  });
 
   window.UET_APP_BRIDGE = {
-    getCodingProgress: () => codingProgress,
-    getCodingItem: (id) =>
-      codingProgress[id] || {
+    getActiveModule: () =>
+      isCodingPortal(activePortal) ? activePortal : "coding",
+    getCodingProgress: (modKey = "coding") => getCodingStore(modKey),
+    getCodingItem: (id, modKey = "coding") =>
+      getCodingStore(modKey)[id] || {
         completed: false,
         validSubmissions: 0,
         savedCode: "",
         lang: "python",
       },
-    setCodingItem: (id, itemData, syncCloud = true) => {
-      codingProgress[id] = itemData;
+    setCodingItem: (id, itemData, syncCloud = true, modKey = "coding") => {
+      getCodingStore(modKey)[id] = itemData;
       persistAllCurrentData(syncCloud);
       renderHeaderStats();
     },
-    resetCodingProgress: () => {
-      codingProgress = {};
+    resetCodingProgress: (modKey = "coding") => {
+      setCodingStore(modKey, {});
       persistAllCurrentData(true);
       renderHeaderStats();
     },
     syncCodingUrl: (replace = false) => {
-      if (activePortal === "coding") {
+      if (isCodingPortal(activePortal)) {
         syncUrl(replace);
       }
     },

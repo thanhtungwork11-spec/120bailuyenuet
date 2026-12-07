@@ -1,12 +1,35 @@
 (function () {
   "use strict";
 
-  const problems = window.CODING_PROBLEMS || [];
-  const probMap = new Map(problems.map((p) => [p.id, p]));
+  const CODING_MODULES = {
+    coding: {
+      key: "coding",
+      heading: "💻 Bài 1: Luyện Viết Code (Set Map & Mảng 1 Chiều)",
+      shortLabel: "Bài 1 (Set Map & Mảng 1D)",
+      bannerTheme: "",
+      problems: window.CODING_PROBLEMS || [],
+    },
+    "coding-2": {
+      key: "coding-2",
+      heading: "🧩 Bài 2: Luyện Viết Code (Mảng 2 Chiều)",
+      shortLabel: "Bài 2 (Mảng 2 Chiều)",
+      bannerTheme: "theme-coding-2",
+      problems: window.CODING2_PROBLEMS || [],
+    },
+  };
+
+  for (const cfg of Object.values(CODING_MODULES)) {
+    cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
+    cfg.activeProbId = null;
+    cfg.filter = { status: "all", topic: "all", search: "" };
+  }
 
   // DOM Elements
   const codingListViewEl = document.getElementById("codingListView");
   const codingIdeViewEl = document.getElementById("codingIdeView");
+  const codingBannerBoxEl = document.getElementById("codingBannerBox");
+  const codingListHeadingEl = document.getElementById("codingListHeading");
+  const codingListDescEl = document.getElementById("codingListDesc");
   const codingProgressPercentEl = document.getElementById("codingProgressPercent");
   const codingProgressBarTrackEl = document.getElementById("codingProgressBarTrack");
   const codingProgressBarFillEl = document.getElementById("codingProgressBarFill");
@@ -17,18 +40,17 @@
   const resetCodingBtnEl = document.getElementById("resetCodingBtn");
 
   // State
-  let activeProbId = null; // null = list view, number = IDE view
+  let activeModule = "coding"; // "coding" | "coding-2"
   let rightSubTab = "desc"; // "desc" | "hint"
   let showStarterRefSol = false;
-  let listFilter = {
-    status: "all", // "all" | "todo" | "done"
-    topic: "all",
-    search: "",
-  };
 
-  // Per-problem transient IDE state: { [id]: { customOpen, customStdin, running, consoleResult } }
+  // Per-problem transient IDE state keyed by `${moduleKey}:${id}`
   const ideSession = {};
   let draftSaveTimer = null;
+
+  function getModConfig(modKey = activeModule) {
+    return CODING_MODULES[modKey] || CODING_MODULES.coding;
+  }
 
   // ==================== WEB WORKER JUDGE CONTROLLER ====================
   let judgeWorker = null;
@@ -167,29 +189,30 @@
     return window.UET_APP_BRIDGE || null;
   }
 
-  function getProbProgress(id) {
+  function getProbProgress(id, modKey = activeModule) {
     const b = getBridge();
     if (!b) {
       return { completed: false, validSubmissions: 0, savedCode: "", lang: "python" };
     }
-    return b.getCodingItem(id);
+    return b.getCodingItem(id, modKey);
   }
 
-  function getIdeSession(prob) {
-    if (!ideSession[prob.id]) {
+  function getIdeSession(prob, modKey = activeModule) {
+    const skey = `${modKey}:${prob.id}`;
+    if (!ideSession[skey]) {
       const sampleTc = prob.testCases.find((t) => t.isSample) || prob.testCases[0];
-      ideSession[prob.id] = {
+      ideSession[skey] = {
         customOpen: false,
         customStdin: sampleTc ? sampleTc.input : "",
         running: false,
         consoleResult: null,
       };
     }
-    return ideSession[prob.id];
+    return ideSession[skey];
   }
 
-  function getCurrentCode(prob) {
-    const prog = getProbProgress(prob.id);
+  function getCurrentCode(prob, modKey = activeModule) {
+    const prog = getProbProgress(prob.id, modKey);
     const lang = prog.lang === "javascript" ? "javascript" : "python";
     if (prog.savedCode && prog.savedCode.length > 0) {
       return prog.savedCode;
@@ -197,10 +220,10 @@
     return lang === "javascript" ? prob.starterJs : prob.starterPython;
   }
 
-  function saveDraftCode(probId, code, lang, syncCloud = false) {
+  function saveDraftCode(probId, code, lang, syncCloud = false, modKey = activeModule) {
     const b = getBridge();
     if (!b) return;
-    const prev = b.getCodingItem(probId);
+    const prev = b.getCodingItem(probId, modKey);
     b.setCodingItem(
       probId,
       {
@@ -210,7 +233,8 @@
         savedCode: code,
         lang: lang || prev.lang || "python",
       },
-      syncCloud
+      syncCloud,
+      modKey
     );
   }
 
@@ -223,26 +247,49 @@
   // ==================== TOPIC SELECT & LIST VIEW ====================
   function populateCodingTopics() {
     if (!codingTopicSelectEl) return;
+    const cfg = getModConfig();
+    const list = cfg.problems;
     const topics = [];
-    for (const p of problems) {
+    for (const p of list) {
       if (!topics.includes(p.topic)) topics.push(p.topic);
     }
-    let html = `<option value="all">Tất cả chủ đề (${problems.length} bài)</option>`;
+    let html = `<option value="all">Tất cả chủ đề (${list.length} bài)</option>`;
     for (const t of topics) {
-      const cnt = problems.filter((p) => p.topic === t).length;
-      html += `<option value="${escapeHtml(t)}" ${listFilter.topic === t ? "selected" : ""}>Chủ đề: ${escapeHtml(t)} (${cnt} bài)</option>`;
+      const cnt = list.filter((p) => p.topic === t).length;
+      html += `<option value="${escapeHtml(t)}" ${cfg.filter.topic === t ? "selected" : ""}>Chủ đề: ${escapeHtml(t)} (${cnt} bài)</option>`;
     }
     codingTopicSelectEl.innerHTML = html;
   }
 
+  function syncListFilterControls() {
+    const cfg = getModConfig();
+    if (codingSearchInputEl) codingSearchInputEl.value = cfg.filter.search || "";
+    document.querySelectorAll("[data-code-status]").forEach((c) => {
+      c.classList.toggle("active", (c.getAttribute("data-code-status") || "all") === cfg.filter.status);
+    });
+  }
+
   function renderCodingListRows() {
     if (!codingExerciseListEl) return;
+    const cfg = getModConfig();
+    const list = cfg.problems;
+
+    if (codingBannerBoxEl) {
+      codingBannerBoxEl.className = `progress-banner coding-banner ${cfg.bannerTheme || ""}`.trim();
+    }
+    if (codingListHeadingEl) codingListHeadingEl.textContent = cfg.heading;
+    if (codingListDescEl) {
+      codingListDescEl.innerHTML = `Bấm vào bài tập <strong>${escapeHtml(cfg.shortLabel)}</strong> để mở trình viết code &amp; chấm tự động theo bộ Test Cases. Nộp chưa đúng (WA / RE / CE / TLE) <strong>không tính</strong> lượt nộp. Vượt qua đủ test cases mới đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.`;
+    }
+    if (resetCodingBtnEl) {
+      resetCodingBtnEl.textContent = `Đặt lại ${cfg.key === "coding-2" ? "Bài 2" : "Bài 1"}`;
+    }
 
     let doneCount = 0;
-    for (const p of problems) {
-      if (getProbProgress(p.id).completed) doneCount++;
+    for (const p of list) {
+      if (getProbProgress(p.id, cfg.key).completed) doneCount++;
     }
-    const total = problems.length;
+    const total = list.length;
     const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
     if (codingProgressPercentEl) codingProgressPercentEl.textContent = `${pct}%`;
@@ -252,12 +299,12 @@
       codingProgressBarTrackEl.setAttribute("aria-valuenow", String(doneCount));
     }
 
-    const q = listFilter.search.trim().toLowerCase();
-    const filtered = problems.filter((p) => {
-      const prog = getProbProgress(p.id);
-      if (listFilter.status === "done" && !prog.completed) return false;
-      if (listFilter.status === "todo" && prog.completed) return false;
-      if (listFilter.topic !== "all" && p.topic !== listFilter.topic) return false;
+    const q = cfg.filter.search.trim().toLowerCase();
+    const filtered = list.filter((p) => {
+      const prog = getProbProgress(p.id, cfg.key);
+      if (cfg.filter.status === "done" && !prog.completed) return false;
+      if (cfg.filter.status === "todo" && prog.completed) return false;
+      if (cfg.filter.topic !== "all" && p.topic !== cfg.filter.topic) return false;
       if (q) {
         const hay = `${p.id} ${p.code} ${p.title} ${p.topic}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -280,7 +327,7 @@
 
     codingExerciseListEl.innerHTML = filtered
       .map((p) => {
-        const prog = getProbProgress(p.id);
+        const prog = getProbProgress(p.id, cfg.key);
         const done = Boolean(prog.completed);
         const subs = Number(prog.validSubmissions) || 0;
         const numStr = String(p.id).padStart(2, "0");
@@ -696,27 +743,29 @@
 
   function renderCodingIde() {
     if (!codingIdeViewEl) return;
-    const prob = probMap.get(activeProbId);
+    const cfg = getModConfig();
+    const prob = cfg.probMap.get(cfg.activeProbId);
     if (!prob) {
-      activeProbId = null;
-      renderCodingPortal();
+      cfg.activeProbId = null;
+      renderCodingPortal(cfg.key);
       return;
     }
 
-    const prog = getProbProgress(prob.id);
+    const prog = getProbProgress(prob.id, cfg.key);
     const lang = prog.lang === "javascript" ? "javascript" : "python";
-    const codeText = getCurrentCode(prob);
-    const sess = getIdeSession(prob);
+    const codeText = getCurrentCode(prob, cfg.key);
+    const sess = getIdeSession(prob, cfg.key);
 
-    const curIdx = problems.findIndex((x) => x.id === prob.id);
-    const prevProb = curIdx > 0 ? problems[curIdx - 1] : null;
-    const nextProb = curIdx < problems.length - 1 ? problems[curIdx + 1] : null;
+    const list = cfg.problems;
+    const curIdx = list.findIndex((x) => x.id === prob.id);
+    const prevProb = curIdx > 0 ? list[curIdx - 1] : null;
+    const nextProb = curIdx < list.length - 1 ? list[curIdx + 1] : null;
 
     codingIdeViewEl.innerHTML = `
       <div class="coding-topbar">
         <div class="coding-topbar-left">
           <button type="button" class="btn-back-list" id="backToCodeListBtn">
-            ← Danh sách bài code
+            ← Danh sách ${escapeHtml(cfg.shortLabel)}
           </button>
           <span class="exercise-num">${escapeHtml(prob.code)}</span>
           <span class="coding-prob-heading">${escapeHtml(prob.title)}</span>
@@ -823,18 +872,21 @@
     bindEditorEvents(prob);
   }
 
-  function refreshJudgeConsoleOnly(prob) {
+  function refreshJudgeConsoleOnly(prob, modKey = activeModule) {
     const box = document.getElementById("judgeConsoleBox");
-    if (box) box.innerHTML = renderJudgeConsoleHtml(prob);
+    if (box && activeModule === modKey && getModConfig(modKey).activeProbId === prob.id) {
+      box.innerHTML = renderJudgeConsoleHtml(prob);
+    }
     const runBtn = document.getElementById("runSampleBtn");
     const subBtn = document.getElementById("submitJudgeBtn");
-    const sess = getIdeSession(prob);
+    const sess = getIdeSession(prob, modKey);
     if (runBtn) runBtn.disabled = sess.running;
     if (subBtn) subBtn.disabled = sess.running;
   }
 
   async function handleRunSample(prob) {
-    const sess = getIdeSession(prob);
+    const modKey = activeModule;
+    const sess = getIdeSession(prob, modKey);
     if (sess.running) return;
     const ta = document.getElementById("codeEditorTextarea");
     const langSel = document.getElementById("codeLangSelect");
@@ -844,14 +896,14 @@
     const code = ta.value;
     const lang = langSel.value === "javascript" ? "javascript" : "python";
     if (customTa) sess.customStdin = customTa.value;
-    saveDraftCode(prob.id, code, lang, false);
+    saveDraftCode(prob.id, code, lang, false, modKey);
 
     if (!code.trim()) {
       sess.consoleResult = {
         ok: false,
         error: "Bạn chưa nhập code để chạy thử.",
       };
-      refreshJudgeConsoleOnly(prob);
+      refreshJudgeConsoleOnly(prob, modKey);
       return;
     }
 
@@ -871,7 +923,7 @@
       : sampleTc;
 
     sess.running = true;
-    refreshJudgeConsoleOnly(prob);
+    refreshJudgeConsoleOnly(prob, modKey);
 
     const execRes = await executeBatchInWorker(lang, code, [testToRun]);
     sess.running = false;
@@ -879,11 +931,12 @@
       ...execRes,
       mode: "run",
     };
-    refreshJudgeConsoleOnly(prob);
+    refreshJudgeConsoleOnly(prob, modKey);
   }
 
   async function handleSubmitJudge(prob) {
-    const sess = getIdeSession(prob);
+    const modKey = activeModule;
+    const sess = getIdeSession(prob, modKey);
     if (sess.running) return;
     const ta = document.getElementById("codeEditorTextarea");
     const langSel = document.getElementById("codeLangSelect");
@@ -897,12 +950,12 @@
         ok: false,
         error: "Bạn chưa viết code giải bài toán trước khi nộp bài.",
       };
-      refreshJudgeConsoleOnly(prob);
+      refreshJudgeConsoleOnly(prob, modKey);
       return;
     }
 
     sess.running = true;
-    refreshJudgeConsoleOnly(prob);
+    refreshJudgeConsoleOnly(prob, modKey);
 
     const execRes = await executeBatchInWorker(lang, code, prob.testCases);
     sess.running = false;
@@ -921,7 +974,7 @@
 
     const b = getBridge();
     if (b) {
-      const prev = b.getCodingItem(prob.id);
+      const prev = b.getCodingItem(prob.id, modKey);
       if (allPassed) {
         b.setCodingItem(
           prob.id,
@@ -932,10 +985,12 @@
             savedCode: code,
             lang,
           },
-          true
+          true,
+          modKey
         );
-        // Re-render topbar & right pane if newly unlocked
-        renderCodingIde();
+        if (activeModule === modKey && getModConfig(modKey).activeProbId === prob.id) {
+          renderCodingIde();
+        }
         return;
       } else {
         // Nộp sai KHÔNG tính lượt nộp và KHÔNG đánh dấu hoàn thành, chỉ lưu nháp code
@@ -948,12 +1003,13 @@
             savedCode: code,
             lang,
           },
-          false
+          false,
+          modKey
         );
       }
     }
 
-    refreshJudgeConsoleOnly(prob);
+    refreshJudgeConsoleOnly(prob, modKey);
   }
 
   function bindEditorEvents(prob) {
@@ -1042,64 +1098,78 @@
     });
   }
 
-  function renderCodingPortal() {
+  function renderCodingPortal(modKey) {
+    if (modKey && CODING_MODULES[modKey]) {
+      activeModule = modKey;
+    }
     if (!codingListViewEl || !codingIdeViewEl) return;
 
     ensureWorker(true);
+    const cfg = getModConfig();
 
-    if (activeProbId && probMap.has(activeProbId)) {
+    if (cfg.activeProbId && cfg.probMap.has(cfg.activeProbId)) {
       codingListViewEl.classList.add("hidden");
       codingIdeViewEl.classList.remove("hidden");
       renderCodingIde();
     } else {
-      activeProbId = null;
+      cfg.activeProbId = null;
       codingIdeViewEl.classList.add("hidden");
       codingListViewEl.classList.remove("hidden");
+      syncListFilterControls();
       populateCodingTopics();
       renderCodingListRows();
     }
   }
 
-  function openProblem(probId, pushUrl = true) {
-    if (!probMap.has(probId)) return;
-    activeProbId = probId;
+  function openProblem(probId, pushUrl = true, modKey = activeModule) {
+    if (modKey && CODING_MODULES[modKey]) activeModule = modKey;
+    const cfg = getModConfig();
+    if (!cfg.probMap.has(probId)) return;
+    cfg.activeProbId = probId;
     rightSubTab = "desc";
     showStarterRefSol = false;
     const b = getBridge();
     if (pushUrl && b) b.syncCodingUrl(false);
-    renderCodingPortal();
+    renderCodingPortal(cfg.key);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function openList(pushUrl = true) {
-    activeProbId = null;
+  function openList(pushUrl = true, modKey = activeModule) {
+    if (modKey && CODING_MODULES[modKey]) activeModule = modKey;
+    const cfg = getModConfig();
+    cfg.activeProbId = null;
     const b = getBridge();
     if (pushUrl && b) b.syncCodingUrl(false);
-    renderCodingPortal();
+    renderCodingPortal(cfg.key);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function syncFromUrl() {
     const params = new URLSearchParams(window.location.search);
+    const portalParam = params.get("portal");
+    if (portalParam && CODING_MODULES[portalParam]) {
+      activeModule = portalParam;
+    }
+    const cfg = getModConfig();
     const pId = Number(params.get("prob"));
-    if (pId && probMap.has(pId)) {
-      activeProbId = pId;
+    if (pId && cfg.probMap.has(pId)) {
+      cfg.activeProbId = pId;
     } else {
-      activeProbId = null;
+      cfg.activeProbId = null;
     }
   }
 
   // ==================== GLOBAL EVENTS FOR CODING PORTAL ====================
   if (codingSearchInputEl) {
     codingSearchInputEl.addEventListener("input", (e) => {
-      listFilter.search = e.target.value;
+      getModConfig().filter.search = e.target.value;
       renderCodingListRows();
     });
   }
 
   document.querySelectorAll("[data-code-status]").forEach((chip) => {
     chip.addEventListener("click", () => {
-      listFilter.status = chip.getAttribute("data-code-status") || "all";
+      getModConfig().filter.status = chip.getAttribute("data-code-status") || "all";
       document.querySelectorAll("[data-code-status]").forEach((c) => {
         c.classList.toggle("active", c === chip);
       });
@@ -1109,21 +1179,24 @@
 
   if (codingTopicSelectEl) {
     codingTopicSelectEl.addEventListener("change", (e) => {
-      listFilter.topic = e.target.value || "all";
+      getModConfig().filter.topic = e.target.value || "all";
       renderCodingListRows();
     });
   }
 
   if (resetCodingBtnEl) {
     resetCodingBtnEl.addEventListener("click", () => {
+      const cfg = getModConfig();
       const ok = window.confirm(
-        'Bạn có chắc muốn đặt lại toàn bộ tiến độ của mục "Luyện Tập Viết Code" (xóa dấu tích xanh và code đã lưu)? Các mục Trắc nghiệm & Đề thi vẫn giữ nguyên.'
+        `Bạn có chắc muốn đặt lại toàn bộ tiến độ của mục "${cfg.shortLabel}" (xóa dấu tích xanh và code đã lưu)? Các mục khác vẫn giữ nguyên.`
       );
       if (!ok) return;
-      for (const k of Object.keys(ideSession)) delete ideSession[k];
+      for (const k of Object.keys(ideSession)) {
+        if (k.startsWith(`${cfg.key}:`)) delete ideSession[k];
+      }
       const b = getBridge();
-      if (b) b.resetCodingProgress();
-      renderCodingPortal();
+      if (b) b.resetCodingProgress(cfg.key);
+      renderCodingPortal(cfg.key);
     });
   }
 
@@ -1131,7 +1204,7 @@
     codingExerciseListEl.addEventListener("click", (e) => {
       const row = e.target.closest("[data-open-code-id]");
       if (!row) return;
-      openProblem(Number(row.getAttribute("data-open-code-id")), true);
+      openProblem(Number(row.getAttribute("data-open-code-id")), true, activeModule);
     });
 
     codingExerciseListEl.addEventListener("keydown", (e) => {
@@ -1139,7 +1212,7 @@
         const row = e.target.closest("[data-open-code-id]");
         if (row) {
           e.preventDefault();
-          openProblem(Number(row.getAttribute("data-open-code-id")), true);
+          openProblem(Number(row.getAttribute("data-open-code-id")), true, activeModule);
         }
       }
     });
@@ -1147,7 +1220,8 @@
 
   if (codingIdeViewEl) {
     codingIdeViewEl.addEventListener("change", (e) => {
-      const prob = probMap.get(activeProbId);
+      const cfg = getModConfig();
+      const prob = cfg.probMap.get(cfg.activeProbId);
       if (!prob) return;
 
       if (e.target.id === "codeLangSelect") {
@@ -1160,32 +1234,34 @@
         if (!curCode || isDefaultPy || isDefaultJs) {
           nextCode = newLang === "javascript" ? prob.starterJs : prob.starterPython;
         }
-        saveDraftCode(prob.id, nextCode, newLang, false);
+        saveDraftCode(prob.id, nextCode, newLang, false, cfg.key);
         renderCodingIde();
       }
     });
 
     codingIdeViewEl.addEventListener("input", (e) => {
-      const prob = probMap.get(activeProbId);
+      const cfg = getModConfig();
+      const prob = cfg.probMap.get(cfg.activeProbId);
       if (!prob) return;
       if (e.target.id === "customStdinTextarea") {
-        getIdeSession(prob).customStdin = e.target.value;
+        getIdeSession(prob, cfg.key).customStdin = e.target.value;
       }
     });
 
     codingIdeViewEl.addEventListener("click", async (e) => {
-      const prob = probMap.get(activeProbId);
+      const cfg = getModConfig();
+      const prob = cfg.probMap.get(cfg.activeProbId);
       if (!prob) return;
 
       if (e.target.closest("#backToCodeListBtn")) {
-        openList(true);
+        openList(true, cfg.key);
         return;
       }
 
       const gotoBtn = e.target.closest("[data-goto-code]");
       if (gotoBtn) {
         const targetId = Number(gotoBtn.getAttribute("data-goto-code"));
-        if (targetId) openProblem(targetId, true);
+        if (targetId) openProblem(targetId, true, cfg.key);
         return;
       }
 
@@ -1265,7 +1341,7 @@
         const langSel = document.getElementById("codeLangSelect");
         const lang = langSel && langSel.value === "javascript" ? "javascript" : "python";
         const fresh = lang === "javascript" ? prob.starterJs : prob.starterPython;
-        saveDraftCode(prob.id, fresh, lang, false);
+        saveDraftCode(prob.id, fresh, lang, false, cfg.key);
         renderCodingIde();
       }
     });
@@ -1278,11 +1354,12 @@
     openProblem,
     openList,
     syncFromUrl,
-    getActiveProbId: () => activeProbId,
+    getActiveProbId: (modKey = activeModule) => getModConfig(modKey).activeProbId,
   };
 
-  // Re-render if initial URL already pointed to ?portal=coding
-  if (new URLSearchParams(window.location.search).get("portal") === "coding") {
-    renderCodingPortal();
+  // Re-render if initial URL already pointed to ?portal=coding or ?portal=coding-2
+  const initPortal = new URLSearchParams(window.location.search).get("portal");
+  if (initPortal && CODING_MODULES[initPortal]) {
+    renderCodingPortal(initPortal);
   }
 })();

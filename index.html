@@ -33,9 +33,13 @@
           <span class="stat-check-dot"></span>
           <span>100 CT: <strong id="statCtCompleted">0/100</strong></span>
         </div>
-        <div class="stat-pill" title="Tiến độ mục Luyện Viết Code">
+        <div class="stat-pill" title="Tiến độ mục Luyện Viết Code — Bài 1 (Set Map & Mảng 1D)">
           <span class="stat-check-dot"></span>
-          <span>Code: <strong id="statCodingCompleted">0/14</strong></span>
+          <span>Code 1: <strong id="statCodingCompleted">0/14</strong></span>
+        </div>
+        <div class="stat-pill" title="Tiến độ mục Luyện Viết Code — Bài 2 (Mảng 2 Chiều)">
+          <span class="stat-check-dot"></span>
+          <span>Code 2: <strong id="statCoding2Completed">0/25</strong></span>
         </div>
         <div class="stat-pill" title="Tổng số lần nộp bài đúng (làm sai không tính lượt nộp)">
           <span>Nộp hợp lệ: <strong id="statSubmissions">0</strong></span>
@@ -51,7 +55,7 @@
       </div>
     </div>
 
-    <!-- Thanh chuyển đổi 2 Mục lớn riêng biệt của hệ thống -->
+    <!-- Thanh chuyển đổi các Chuyên mục riêng biệt (Trắc nghiệm & Từng chuyên mục Viết Code) -->
     <div class="portal-switcher-bar" aria-label="Chọn mục học tập chính">
       <div class="portal-switcher-inner">
         <span class="portal-switcher-label">Chuyên mục:</span>
@@ -59,7 +63,10 @@
           📚 Trắc Nghiệm &amp; Đề Thi
         </button>
         <button type="button" class="portal-switch-btn" id="portalCodingBtn" data-portal="coding">
-          💻 Luyện Tập Viết Code <span class="portal-badge" id="portalCodingBadge">0/14</span>
+          💻 Viết Code • Bài 1 (Set Map &amp; Mảng 1D) <span class="portal-badge" id="portalCodingBadge">0/14</span>
+        </button>
+        <button type="button" class="portal-switch-btn" id="portalCoding2Btn" data-portal="coding-2">
+          🧩 Viết Code • Bài 2 (Mảng 2 Chiều) <span class="portal-badge" id="portalCoding2Badge">0/25</span>
         </button>
       </div>
     </div>
@@ -154,11 +161,11 @@
   <section id="codingPortal" class="coding-portal hidden" aria-label="Mục Luyện Tập Viết Code">
     <!-- Màn hình 1: Danh sách bài tập viết code (giống giao diện 120 bài, có tích xanh) -->
     <div id="codingListView" class="main-container">
-      <div class="progress-banner coding-banner">
+      <div class="progress-banner coding-banner" id="codingBannerBox">
         <div class="progress-info">
           <div>
-            <h2 class="progress-heading">💻 Danh sách bài tập Luyện Viết Code</h2>
-            <p class="progress-desc">
+            <h2 class="progress-heading" id="codingListHeading">💻 Bài 1: Luyện Viết Code (Set Map &amp; Mảng 1 Chiều)</h2>
+            <p class="progress-desc" id="codingListDesc">
               Bấm vào bài tập để mở trình viết code &amp; chấm tự động theo bộ Test Cases. Nộp chưa đúng (WA / RE / CE / TLE) <strong>không tính</strong> lượt nộp. Vượt qua đủ test cases mới đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.
             </p>
           </div>
@@ -217,6 +224,7 @@
   <script src="midterm_data.js"></script>
   <script src="mock_exam_data.js"></script>
   <script src="coding_data.js"></script>
+  <script src="coding2_data.js"></script>
   <script src="app.js"></script>
   <script src="coding_app.js"></script>
 </body>

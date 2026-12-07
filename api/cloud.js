@@ -174,6 +174,7 @@ function emptyProgress() {
     pyProgress: {},
     ctProgress: {},
     codingProgress: {},
+    coding2Progress: {},
     randomExamHistory: [],
     ckExamHistory: [],
     gkExamHistory: [],
@@ -241,6 +242,7 @@ function sanitizeProgress(raw) {
     pyProgress: sanitizeBankMap(src.pyProgress, 120),
     ctProgress: sanitizeBankMap(src.ctProgress, 100),
     codingProgress: sanitizeCodingMap(src.codingProgress, 50),
+    coding2Progress: sanitizeCodingMap(src.coding2Progress, 100),
     randomExamHistory: sanitizeHistoryArray(src.randomExamHistory),
     ckExamHistory: sanitizeHistoryArray(src.ckExamHistory),
     gkExamHistory: sanitizeHistoryArray(src.gkExamHistory),
@@ -249,9 +251,9 @@ function sanitizeProgress(raw) {
   };
 }
 
-function mergeCodingMaps(aMap, bMap) {
-  const a = sanitizeCodingMap(aMap, 50);
-  const b = sanitizeCodingMap(bMap, 50);
+function mergeCodingMaps(aMap, bMap, maxId = 50) {
+  const a = sanitizeCodingMap(aMap, maxId);
+  const b = sanitizeCodingMap(bMap, maxId);
   const out = { ...a };
   for (const [k, bv] of Object.entries(b)) {
     const av = out[k];
@@ -314,7 +316,8 @@ function mergeProgress(cloudRaw, guestRaw) {
   return {
     pyProgress: mergeBankMaps(c.pyProgress, g.pyProgress, 120),
     ctProgress: mergeBankMaps(c.ctProgress, g.ctProgress, 100),
-    codingProgress: mergeCodingMaps(c.codingProgress, g.codingProgress),
+    codingProgress: mergeCodingMaps(c.codingProgress, g.codingProgress, 50),
+    coding2Progress: mergeCodingMaps(c.coding2Progress, g.coding2Progress, 100),
     randomExamHistory: mergeHistoryArrays(c.randomExamHistory, g.randomExamHistory),
     ckExamHistory: mergeHistoryArrays(c.ckExamHistory, g.ckExamHistory),
     gkExamHistory: mergeHistoryArrays(c.gkExamHistory, g.gkExamHistory),
@@ -341,6 +344,11 @@ function computeStats(prog) {
     if (v && v.completed) codingCompleted++;
     validSubmissions += Number(v && v.validSubmissions) || 0;
   }
+  let coding2Completed = 0;
+  for (const v of Object.values(p.coding2Progress || {})) {
+    if (v && v.completed) coding2Completed++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
 
   const maxOf = (arr, field) => {
     let best = 0;
@@ -360,6 +368,7 @@ function computeStats(prog) {
     pyCompleted,
     ctCompleted,
     codingCompleted,
+    coding2Completed,
     validSubmissions,
     randomExams,
     randomBest10: maxOf(p.randomExamHistory, "score10"),

@@ -41,9 +41,22 @@
       bannerTheme: "theme-coding-3",
       problems: window.CODING3_PROBLEMS || [],
     },
+    "coding-4": {
+      key: "coding-4",
+      lessonNum: 4,
+      lessonBadge: "Bài 04",
+      lessonTitle: "OOP & Kế Thừa - Đa Hình",
+      lessonDesc:
+        "30 bài tập lập trình hướng đối tượng: khai báo lớp, chuẩn hóa dữ liệu, sắp xếp danh sách đối tượng, kế thừa lớp Person và đa hình Vehicle.",
+      topicsTag: "Class • Sắp xếp • Kế thừa",
+      heading: "Bài 4: OOP & Kế Thừa - Đa Hình",
+      shortLabel: "Bài 4 (OOP & Kế Thừa)",
+      bannerTheme: "theme-coding-4",
+      problems: window.CODING4_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -737,14 +750,24 @@
 
   function formatRichProblemProse(rawText) {
     const escaped = escapeHtml(rawText || "");
-    return escaped.replace(
-      /(?<![\p{L}\p{N}_])([A-Z]\[\]|[A-Z]\[i\]\[j\]|[A-Z]\[i\]|O\([NMLK0-9\s*+^log]+\)|[NMKST])(?![\p{L}\p{N}_])/gu,
-      '<code class="prob-inline-code">$1</code>'
-    );
+    const segments = escaped.split(/(`[^`]+`)/g);
+    return segments
+      .map((seg) => {
+        if (seg.startsWith("`") && seg.endsWith("`") && seg.length > 2) {
+          return `<code class="prob-inline-code">${seg.slice(1, -1)}</code>`;
+        }
+        return seg
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(
+            /(?<![\p{L}\p{N}_])([A-Z]\[\]|[A-Z]\[i\]\[j\]|[A-Z]\[i\]|O\([NMLK0-9\s*+^log]+\)|[NMKST])(?![\p{L}\p{N}_])/gu,
+            '<code class="prob-inline-code">$1</code>'
+          );
+      })
+      .join("");
   }
 
   function renderExampleCardHtml(exStr, idx) {
-    const raw = String(exStr || "").trim();
+    const raw = String(exStr || "").replace(/`/g, "").trim();
     const arrowIdx = raw.indexOf("→");
     if (arrowIdx !== -1) {
       const leftRaw = raw
@@ -1519,7 +1542,9 @@
     const lessonParam = Number(params.get("lesson"));
     const probParam = Number(params.get("prob"));
 
-    if (portalParam === "coding-3" || lessonParam === 3) {
+    if (portalParam === "coding-4" || lessonParam === 4) {
+      activeModule = "coding-4";
+    } else if (portalParam === "coding-3" || lessonParam === 3) {
       activeModule = "coding-3";
     } else if (portalParam === "coding-2" || lessonParam === 2) {
       activeModule = "coding-2";
@@ -1868,9 +1893,14 @@
       modKey && CODING_MODULES[modKey] ? CODING_MODULES[modKey].activeProbId : null,
   };
 
-  // Re-render if initial URL already pointed to ?portal=coding / coding-2 / coding-3
+  // Re-render if initial URL already pointed to ?portal=coding / coding-2 / coding-3 / coding-4
   const initPortal = new URLSearchParams(window.location.search).get("portal");
-  if (initPortal === "coding" || initPortal === "coding-2" || initPortal === "coding-3") {
+  if (
+    initPortal === "coding" ||
+    initPortal === "coding-2" ||
+    initPortal === "coding-3" ||
+    initPortal === "coding-4"
+  ) {
     renderCodingPortal();
   }
 })();

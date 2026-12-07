@@ -11,6 +11,7 @@
   const CODING_STORAGE_KEY = "py_coding_progress_v1"; // Tiến độ Luyện Viết Code - Bài 1
   const CODING2_STORAGE_KEY = "py_coding2_progress_v1"; // Tiến độ Luyện Viết Code - Bài 2 (Mảng 2 Chiều)
   const CODING3_STORAGE_KEY = "py_coding3_progress_v1"; // Tiến độ Luyện Viết Code - Bài 3 (Xâu Ký Tự)
+  const CODING4_STORAGE_KEY = "py_coding4_progress_v1"; // Tiến độ Luyện Viết Code - Bài 4 (OOP & Kế Thừa)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
   const AUTH_SESSION_KEY = "py_auth_session_v1";
@@ -24,6 +25,7 @@
   const codingProblems = window.CODING_PROBLEMS || [];
   const coding2Problems = window.CODING2_PROBLEMS || [];
   const coding3Problems = window.CODING3_PROBLEMS || [];
+  const coding4Problems = window.CODING4_PROBLEMS || [];
 
   const fallbackPaper = {
     title: "Đề Thi Tư Duy Tính Toán",
@@ -50,6 +52,7 @@
   let codingProgress = loadJson(CODING_STORAGE_KEY, {});
   let coding2Progress = loadJson(CODING2_STORAGE_KEY, {});
   let coding3Progress = loadJson(CODING3_STORAGE_KEY, {});
+  let coding4Progress = loadJson(CODING4_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
   let gkExamHistory = loadArray(GK_HISTORY_KEY);
@@ -256,6 +259,7 @@
       codingProgress: codingProgress || {},
       coding2Progress: coding2Progress || {},
       coding3Progress: coding3Progress || {},
+      coding4Progress: coding4Progress || {},
       randomExamHistory: Array.isArray(randomExamHistory)
         ? randomExamHistory
         : [],
@@ -273,6 +277,7 @@
     codingProgress = p.codingProgress && typeof p.codingProgress === "object" ? p.codingProgress : {};
     coding2Progress = p.coding2Progress && typeof p.coding2Progress === "object" ? p.coding2Progress : {};
     coding3Progress = p.coding3Progress && typeof p.coding3Progress === "object" ? p.coding3Progress : {};
+    coding4Progress = p.coding4Progress && typeof p.coding4Progress === "object" ? p.coding4Progress : {};
     randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
     ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
     gkExamHistory = Array.isArray(p.gkExamHistory) ? p.gkExamHistory : [];
@@ -286,6 +291,7 @@
       codingProgress: loadJson(CODING_STORAGE_KEY, {}),
       coding2Progress: loadJson(CODING2_STORAGE_KEY, {}),
       coding3Progress: loadJson(CODING3_STORAGE_KEY, {}),
+      coding4Progress: loadJson(CODING4_STORAGE_KEY, {}),
       randomExamHistory: loadArray(EXAM_HISTORY_KEY),
       ckExamHistory: loadArray(CK_HISTORY_KEY),
       gkExamHistory: loadArray(GK_HISTORY_KEY),
@@ -300,6 +306,7 @@
       localStorage.removeItem(CODING_STORAGE_KEY);
       localStorage.removeItem(CODING2_STORAGE_KEY);
       localStorage.removeItem(CODING3_STORAGE_KEY);
+      localStorage.removeItem(CODING4_STORAGE_KEY);
       localStorage.removeItem(EXAM_HISTORY_KEY);
       localStorage.removeItem(CK_HISTORY_KEY);
       localStorage.removeItem(GK_HISTORY_KEY);
@@ -321,6 +328,8 @@
       Object.values(snap.coding2Progress || {}).filter((v) => v && v.completed)
         .length +
       Object.values(snap.coding3Progress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.coding4Progress || {}).filter((v) => v && v.completed)
         .length;
     const exams =
       snap.randomExamHistory.length +
@@ -433,6 +442,7 @@
         localStorage.setItem(CODING_STORAGE_KEY, JSON.stringify(codingProgress));
         localStorage.setItem(CODING2_STORAGE_KEY, JSON.stringify(coding2Progress));
         localStorage.setItem(CODING3_STORAGE_KEY, JSON.stringify(coding3Progress));
+        localStorage.setItem(CODING4_STORAGE_KEY, JSON.stringify(coding4Progress));
         localStorage.setItem(
           EXAM_HISTORY_KEY,
           JSON.stringify(randomExamHistory)
@@ -615,17 +625,24 @@
   }
 
   function isCodingPortal(portal) {
-    return portal === "coding" || portal === "coding-2" || portal === "coding-3";
+    return (
+      portal === "coding" ||
+      portal === "coding-2" ||
+      portal === "coding-3" ||
+      portal === "coding-4"
+    );
   }
 
   function getCodingStore(modKey) {
+    if (modKey === "coding-4") return coding4Progress;
     if (modKey === "coding-3") return coding3Progress;
     if (modKey === "coding-2") return coding2Progress;
     return codingProgress;
   }
 
   function setCodingStore(modKey, nextObj) {
-    if (modKey === "coding-3") coding3Progress = nextObj;
+    if (modKey === "coding-4") coding4Progress = nextObj;
+    else if (modKey === "coding-3") coding3Progress = nextObj;
     else if (modKey === "coding-2") coding2Progress = nextObj;
     else codingProgress = nextObj;
   }
@@ -701,7 +718,9 @@
         const lRaw = Number(url.searchParams.get("lesson"));
         const pRaw = Number(url.searchParams.get("prob"));
         lessonNum =
-          lRaw === 3 || url.searchParams.get("portal") === "coding-3"
+          lRaw === 4 || url.searchParams.get("portal") === "coding-4"
+            ? 4
+            : lRaw === 3 || url.searchParams.get("portal") === "coding-3"
             ? 3
             : lRaw === 2 || url.searchParams.get("portal") === "coding-2"
             ? 2
@@ -712,7 +731,9 @@
       }
 
       document.title =
-        lessonNum === 3
+        lessonNum === 4
+          ? "Viết Code Bài 4: OOP & Kế Thừa - Đa Hình — Python UET"
+          : lessonNum === 3
           ? "Viết Code Bài 3: Xâu Ký Tự — Python UET"
           : lessonNum === 2
           ? "Viết Code Bài 2: Mảng 2 Chiều — Python UET"
@@ -802,10 +823,16 @@
     const code1Stats = countCodingStats(codingProblems, codingProgress);
     const code2Stats = countCodingStats(coding2Problems, coding2Progress);
     const code3Stats = countCodingStats(coding3Problems, coding3Progress);
+    const code4Stats = countCodingStats(coding4Problems, coding4Progress);
     statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
     statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
-    const totalCodingDone = code1Stats.completed + code2Stats.completed + code3Stats.completed;
-    const totalCodingProblems = code1Stats.total + code2Stats.total + code3Stats.total;
+    const totalCodingDone =
+      code1Stats.completed +
+      code2Stats.completed +
+      code3Stats.completed +
+      code4Stats.completed;
+    const totalCodingProblems =
+      code1Stats.total + code2Stats.total + code3Stats.total + code4Stats.total;
     if (statCodingCompletedEl) {
       statCodingCompletedEl.textContent = `${totalCodingDone}/${totalCodingProblems}`;
     }
@@ -817,7 +844,8 @@
         ctStats.submissions +
         code1Stats.submissions +
         code2Stats.submissions +
-        code3Stats.submissions
+        code3Stats.submissions +
+        code4Stats.submissions
     );
   }
 
@@ -3960,6 +3988,10 @@
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
         .sort((a, b) => a - b);
+      const code4DoneIds = Object.entries(p.coding4Progress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
 
       const allExams = [
         ...(p.gkExamHistory || []).map((r) => ({
@@ -4005,8 +4037,8 @@
                 <div class="admin-prog-val">${ctDoneIds.length} / 100 câu</div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">Viết Code (Bài 1, 2 &amp; 3)</div>
-                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length}</div>
+                <div class="admin-prog-label">Viết Code (Bài 1, 2, 3 &amp; 4)</div>
+                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length}</div>
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Lượt nộp đúng</div>
@@ -4073,12 +4105,25 @@
             <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
               🔤 Code Bài 3 (Xâu Ký Tự) đã xong (${code3DoneIds.length}/${coding3Problems.length}):
             </div>
-            <div class="completed-pills-wrap" style="margin-bottom: 16px;">
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
               ${
                 code3DoneIds.length === 0
                   ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
                   : code3DoneIds
                       .map((id) => `<span class="done-ex-pill">B3 #${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              🧱 Code Bài 4 (OOP &amp; Kế Thừa) đã xong (${code4DoneIds.length}/${coding4Problems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 16px;">
+              ${
+                code4DoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : code4DoneIds
+                      .map((id) => `<span class="done-ex-pill">B4 #${formatNum(id)} ✓</span>`)
                       .join("")
               }
             </div>
@@ -4165,13 +4210,18 @@
         const codeDone = st.codingCompleted || 0;
         const code2Done = st.coding2Completed || 0;
         const code3Done = st.coding3Completed || 0;
+        const code4Done = st.coding4Completed || 0;
         const codeTotal = codingProblems.length || 14;
         const code2Total = coding2Problems.length || 25;
         const code3Total = coding3Problems.length || 40;
+        const code4Total = coding4Problems.length || 30;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
-        const allCodeTotal = codeTotal + code2Total + code3Total;
-        const allCodePct = Math.min(100, Math.round(((codeDone + code2Done + code3Done) / allCodeTotal) * 100));
+        const allCodeTotal = codeTotal + code2Total + code3Total + code4Total;
+        const allCodePct = Math.min(
+          100,
+          Math.round(((codeDone + code2Done + code3Done + code4Done) / allCodeTotal) * 100)
+        );
 
         const avatarCls = isRootAdmin
           ? "is-admin"
@@ -4252,8 +4302,8 @@
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${ctPct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">💻 Viết Code (B1 / B2 / B3)</div>
-                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total}</div>
+                <div class="admin-prog-label">💻 Viết Code (B1 / B2 / B3 / B4)</div>
+                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total}</div>
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${allCodePct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
@@ -4297,7 +4347,8 @@
           (u.stats.ctCompleted || 0) +
           (u.stats.codingCompleted || 0) +
           (u.stats.coding2Completed || 0) +
-          (u.stats.coding3Completed || 0);
+          (u.stats.coding3Completed || 0) +
+          (u.stats.coding4Completed || 0);
         totalExamRuns += u.stats.totalExams || 0;
       }
     }

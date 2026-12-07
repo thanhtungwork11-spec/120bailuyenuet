@@ -64,6 +64,14 @@
   const ideSession = {};
   let draftSaveTimer = null;
 
+  // VS Code Workbench state
+  let activeVsCodeEditor = null;
+  let editorFontSize = 14;
+  let editorMinimapEnabled = false;
+  let editorExpandedLayout = false;
+  let terminalTabMode = "results"; // "results" | "stdin"
+  let snippetMenuOpen = false;
+
   function getModConfig(modKey = activeModule) {
     return CODING_MODULES[modKey] || CODING_MODULES.coding;
   }
@@ -401,46 +409,135 @@
     }
   }
 
-  function updateLineNumbers() {
-    const ta = document.getElementById("codeEditorTextarea");
-    const gutter = document.getElementById("codeLineGutter");
-    if (!ta || !gutter) return;
-    const lineCount = Math.max(1, ta.value.split("\n").length);
-    const nums = [];
-    for (let i = 1; i <= lineCount; i++) nums.push(i);
-    gutter.textContent = nums.join("\n");
-    gutter.scrollTop = ta.scrollTop;
+  function disposeActiveVsCodeEditor() {
+    if (activeVsCodeEditor && typeof activeVsCodeEditor.dispose === "function") {
+      try {
+        activeVsCodeEditor.dispose();
+      } catch (_) {}
+    }
+    activeVsCodeEditor = null;
   }
 
-  function updateCursorPosInfo() {
+  function getEditorCodeValue() {
+    if (activeVsCodeEditor && typeof activeVsCodeEditor.getValue === "function") {
+      return activeVsCodeEditor.getValue();
+    }
     const ta = document.getElementById("codeEditorTextarea");
+    return ta ? ta.value : "";
+  }
+
+  function updateEngineBadgeDom(engine) {
+    const el = document.getElementById("vscEngineBadge");
+    if (!el) return;
+    if (engine === "monaco") {
+      el.textContent = "VS Code Engine (Monaco Dark+)";
+      el.title = "Monaco Editor + Tô màu Python built-in & Pylance IntelliSense";
+    } else {
+      el.textContent = "VS Code Dark+ Highlight";
+      el.title = "Bộ tô màu Dark+ tức thì (đang tải Monaco hoặc offline)";
+    }
+  }
+
+  function getCodeSnippets(lang) {
+    if (lang === "javascript") {
+      return [
+        {
+          label: "Đọc toàn bộ Input (tokens)",
+          preview: "fs.readFileSync(0, 'utf8')",
+          code: "const data = require('fs').readFileSync(0, 'utf8').trim().split(/\\s+/);\n",
+        },
+        {
+          label: "Khởi tạo Set / Map",
+          preview: "new Set() / new Map()",
+          code: "const s = new Set();\nconst freq = new Map();\n",
+        },
+      ];
+    }
+    return [
+      {
+        label: "Nhập n và mảng 1D",
+        preview: "n = int(input()); a = list(...)",
+        code: "n = int(input())\na = list(map(int, input().split()))\n",
+      },
+      {
+        label: "Nhập 2 số n, m",
+        preview: "n, m = map(int, input().split())",
+        code: "n, m = map(int, input().split())\n",
+      },
+      {
+        label: "Nhập ma trận n×m (2D)",
+        preview: "[list(map(int, ...)) for _ in range(n)]",
+        code: "n, m = map(int, input().split())\na = [list(map(int, input().split())) for _ in range(n)]\n",
+      },
+      {
+        label: "Đếm tần suất (Counter)",
+        preview: "from collections import Counter",
+        code: "from collections import Counter\ncnt = Counter(a)\n",
+      },
+      {
+        label: "Đọc nhanh sys.stdin",
+        preview: "sys.stdin.read().split()",
+        code: "import sys\ndata = sys.stdin.read().split()\n",
+      },
+      {
+        label: "Sắp xếp & Lọc trùng (set)",
+        preview: "sorted(set(a))",
+        code: "res = sorted(set(a))\nprint(*res)\n",
+      },
+    ];
+  }
+
+  function updateCursorPosInfo(ln, col) {
     const posEl = document.getElementById("editorCursorInfo");
-    if (!ta || !posEl) return;
+    if (!posEl) return;
+    if (typeof ln === "number" && typeof col === "number") {
+      posEl.textContent = `Ln ${ln}, Col ${col}`;
+      return;
+    }
+    const ta = document.getElementById("codeEditorTextarea");
+    if (!ta) {
+      posEl.textContent = "Ln 1, Col 1";
+      return;
+    }
     const upto = ta.value.slice(0, ta.selectionStart || 0);
     const lines = upto.split("\n");
-    const ln = lines.length;
-    const col = lines[lines.length - 1].length + 1;
-    posEl.textContent = `Dòng ${ln}, Cột ${col}`;
+    posEl.textContent = `Ln ${lines.length}, Col ${lines[lines.length - 1].length + 1}`;
   }
 
   function renderJudgeConsoleHtml(prob) {
     const sess = getIdeSession(prob);
-    let customHtml = "";
-    if (sess.customOpen) {
-      customHtml = `
+    if (terminalTabMode === "stdin") {
+      return `
         <div class="custom-input-drawer">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
             <strong style="font-size: 13px;">⌨️ Đầu vào tùy chỉnh (Custom Input khi bấm "Chạy"):</strong>
-            <button type="button" class="btn-copy-mini" id="resetCustomToSampleBtn">Lấy lại Input mẫu</button>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn-copy-mini" id="resetCustomToSampleBtn">Lấy lại Input mẫu</button>
+              <button type="button" class="btn-copy-mini" id="disableCustomStdinBtn">Về Test case mẫu</button>
+            </div>
           </div>
-          <textarea id="customStdinTextarea" class="custom-stdin-area" rows="4" placeholder="Nhập dữ liệu stdin thử nghiệm tại đây...">${escapeHtml(sess.customStdin)}</textarea>
+          <textarea id="customStdinTextarea" class="custom-stdin-area" rows="5" placeholder="Nhập dữ liệu stdin thử nghiệm tại đây...">${escapeHtml(sess.customStdin)}</textarea>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 12px; color: #9da5b4;">Đang bật Input tùy chỉnh. Bấm <strong>Chạy (Ctrl+Enter)</strong> để xem stdout ở tab Kết quả chấm.</span>
+            <button type="button" class="btn-code-run" id="runCustomNowBtn">▶ Chạy với Input này</button>
+          </div>
         </div>
       `;
     }
 
+    const customActiveBar = sess.customOpen
+      ? `<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 10px; border-radius: 6px; background: rgba(0, 122, 204, 0.14); border: 1px solid rgba(0, 122, 204, 0.35); font-size: 12px; color: #93c5fd;">
+          <span>⌨️ Đang dùng <strong>Input tùy chỉnh</strong> khi bấm Chạy</span>
+          <span style="display: inline-flex; gap: 6px;">
+            <button type="button" class="btn-copy-mini" id="openStdinTabBtn">Sửa Input</button>
+            <button type="button" class="btn-copy-mini" id="disableCustomStdinBtn">Về Test mẫu</button>
+          </span>
+        </div>`
+      : "";
+
     if (sess.running) {
       return `
-        ${customHtml}
+        ${customActiveBar}
         <div class="verdict-banner info">
           <span>⏳ Đang biên dịch và thực thi code của bạn...</span>
         </div>
@@ -450,16 +547,16 @@
     const res = sess.consoleResult;
     if (!res) {
       return `
-        ${customHtml}
-        <div style="font-size: 13px; color: var(--text-muted); padding: 4px 2px;">
-          💡 Bấm <strong>"Chạy"</strong> (<code>Ctrl+Enter</code>) để kiểm tra thử với Test case mẫu, hoặc bấm <strong>"Nộp bài"</strong> (<code>Ctrl+Shift+Enter</code>) để chấm toàn bộ Test cases và tích xanh hoàn thành.
+        ${customActiveBar}
+        <div style="font-size: 13px; color: #9da5b4; padding: 4px 2px;">
+          💡 Bấm <strong>"▷ Chạy"</strong> (<code>Ctrl+Enter</code>) để kiểm tra thử với Test case mẫu, hoặc bấm <strong>"🚀 Nộp bài"</strong> (<code>Ctrl+Shift+Enter</code>) để chấm toàn bộ Test cases và tích xanh hoàn thành.
         </div>
       `;
     }
 
     if (!res.ok) {
       return `
-        ${customHtml}
+        ${customActiveBar}
         <div class="verdict-banner re">
           <span>⚠️ Không thể thực thi: ${escapeHtml(res.error || "Lỗi không xác định")}</span>
         </div>
@@ -489,7 +586,7 @@
       }
 
       return `
-        ${customHtml}
+        ${customActiveBar}
         <div class="verdict-banner ${bannerCls}">
           <span>${titleTxt}</span>
           <span style="font-size: 12.5px; font-weight: 600;">⏱ ${r.timeMs} ms</span>
@@ -608,7 +705,7 @@
     }
 
     return `
-      ${customHtml}
+      ${customActiveBar}
       <div class="verdict-banner ${bannerCls}">
         <span>${headline}</span>
         <span style="font-size: 12.5px;">Tổng thời gian: ${totalTime} ms</span>
@@ -762,10 +859,14 @@
     const cfg = getModConfig();
     const prob = cfg.probMap.get(cfg.activeProbId);
     if (!prob) {
+      disposeActiveVsCodeEditor();
       cfg.activeProbId = null;
       renderCodingPortal(cfg.key);
       return;
     }
+
+    disposeActiveVsCodeEditor();
+    snippetMenuOpen = false;
 
     const prog = getProbProgress(prob.id, cfg.key);
     const lang = prog.lang === "javascript" ? "javascript" : "python";
@@ -776,6 +877,22 @@
     const curIdx = list.findIndex((x) => x.id === prob.id);
     const prevProb = curIdx > 0 ? list[curIdx - 1] : null;
     const nextProb = curIdx < list.length - 1 ? list[curIdx + 1] : null;
+    const fileExt = lang === "javascript" ? "js" : "py";
+    const safeSlug = String(prob.code || curIdx + 1)
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const fileName = `bai_${safeSlug || curIdx + 1}.${fileExt}`;
+    const snippetsHtml = getCodeSnippets(lang)
+      .map(
+        (sn, idx) => `
+          <button type="button" class="vsc-snippet-item" data-snippet-idx="${idx}">
+            <span>⚡ ${escapeHtml(sn.label)}</span>
+            <small>${escapeHtml(sn.preview)}</small>
+          </button>
+        `
+      )
+      .join("");
 
     codingIdeViewEl.innerHTML = `
       <div class="coding-topbar">
@@ -802,61 +919,104 @@
         </div>
       </div>
 
-      <div class="coding-split-grid">
-        <!-- NỬA Ô BÊN TRÁI: TRÌNH VIẾT CODE & CHẤM BÀI -->
-        <div class="coding-pane-card">
-          <div class="editor-header-top">
-            <div class="lang-select-group">
-              <label class="lang-select-label" for="codeLangSelect">Ngôn ngữ:</label>
-              <select id="codeLangSelect" class="lang-select-dropdown">
-                <option value="python" ${lang === "python" ? "selected" : ""}>Python</option>
-                <option value="javascript" ${lang === "javascript" ? "selected" : ""}>JavaScript (Node)</option>
-              </select>
+      <div class="coding-split-grid ${editorExpandedLayout ? "code-expanded" : ""}" id="codingSplitGrid">
+        <!-- NỬA Ô BÊN TRÁI: WORKBENCH CHUẨN VS CODE DARK+ & TERMINAL -->
+        <div class="coding-pane-card vscode-workbench">
+          <div class="vsc-titlebar">
+            <div class="vsc-title-left">
+              <span class="vsc-dots" aria-hidden="true">
+                <span class="vsc-dot red"></span>
+                <span class="vsc-dot yellow"></span>
+                <span class="vsc-dot green"></span>
+              </span>
+              <span class="vsc-workspace-label">VS CODE WORKSPACE • ${escapeHtml(cfg.shortLabel)}</span>
+              <span id="pyRuntimeBadge" class="runtime-badge">Python 3</span>
             </div>
-            <span id="pyRuntimeBadge" class="runtime-badge">Python 3</span>
+            <span style="font-size: 11.5px; color: #9da5b4;">Ctrl+Space Gợi ý • Ctrl+F Tìm • Ctrl+/ Comment</span>
           </div>
 
-          <div class="editor-actions-bar">
+          <div class="vsc-tabbar">
+            <div class="vsc-tabs-left">
+              <div class="vsc-file-tab">
+                <span class="vsc-file-icon ${lang === "javascript" ? "js" : ""}">${lang === "javascript" ? "JS" : "Py"}</span>
+                <span id="vscActiveFileName">${escapeHtml(fileName)}</span>
+              </div>
+            </div>
+            <div class="vsc-tab-actions">
+              <select id="codeLangSelect" class="vsc-lang-select" aria-label="Chọn ngôn ngữ">
+                <option value="python" ${lang === "python" ? "selected" : ""}>Python 3.11</option>
+                <option value="javascript" ${lang === "javascript" ? "selected" : ""}>JavaScript (Node)</option>
+              </select>
+              <div class="vsc-snippet-wrap">
+                <button type="button" class="vsc-tool-btn" id="toggleSnippetMenuBtn" title="Chèn nhanh mẫu code">⚡ Snippets ▾</button>
+                <div id="vscSnippetMenu" class="vsc-snippet-menu hidden">
+                  ${snippetsHtml}
+                </div>
+              </div>
+              <button type="button" class="vsc-tool-btn" id="vscSuggestBtn" title="Bật gợi ý code & built-in (Ctrl+Space)">💡 Gợi ý</button>
+              <button type="button" class="vsc-tool-btn" id="vscFindBtn" title="Tìm kiếm & thay thế (Ctrl+F)">🔍 Tìm</button>
+              <button type="button" class="vsc-tool-btn" id="vscFontMinusBtn" title="Giảm cỡ chữ">A-</button>
+              <button type="button" class="vsc-tool-btn" id="vscFontPlusBtn" title="Tăng cỡ chữ">A+</button>
+              <button type="button" class="vsc-tool-btn ${editorMinimapEnabled ? "active" : ""}" id="vscToggleMinimapBtn" title="Bật / tắt Minimap">🗺️ Minimap</button>
+              <button type="button" class="vsc-tool-btn ${editorExpandedLayout ? "active" : ""}" id="vscToggleExpandBtn" title="Mở rộng / thu gọn khung code">⤢</button>
+              <button type="button" class="vsc-tool-btn" id="resetCodeTemplateBtn" title="Khôi phục lại khung code ban đầu">↺ Đặt lại</button>
+            </div>
+          </div>
+
+          <div class="vsc-breadcrumbs">
+            <span id="vscBreadcrumbPath">src › ${escapeHtml(cfg.key)} › ${escapeHtml(fileName)}</span>
+            <span id="vscSaveStatus" style="color: #89d185;">✓ Đã lưu tự động</span>
+          </div>
+
+          <div class="vsc-toolbar-run">
             <div class="editor-primary-btns">
               <button type="button" class="btn-code-run" id="runSampleBtn" ${sess.running ? "disabled" : ""} title="Chạy thử với Test mẫu hoặc Input tự nhập (Ctrl + Enter)">
                 <span>▷</span>
-                <span>Chạy</span>
+                <span>Chạy (Ctrl+Enter)</span>
               </button>
               <button type="button" class="btn-code-submit" id="submitJudgeBtn" ${sess.running ? "disabled" : ""} title="Nộp bài chấm toàn bộ Test Cases (Ctrl + Shift + Enter)">
                 <span>➢</span>
-                <span>Nộp bài</span>
+                <span>Nộp bài (Ctrl+Shift+Enter)</span>
               </button>
             </div>
             <div class="editor-utility-btns">
-              <button type="button" class="btn-acct-action" id="toggleCustomStdinBtn">
-                ${sess.customOpen ? "Ẩn Input tự nhập" : "⌨️ Input tự nhập"}
-              </button>
-              <button type="button" class="btn-acct-action" id="resetCodeTemplateBtn" title="Khôi phục lại khung code ban đầu">
-                ↺ Đặt lại code
+              <button type="button" class="vsc-tool-btn ${sess.customOpen ? "active" : ""}" id="toggleCustomStdinBtn">
+                ${sess.customOpen ? "⌨️ Đang dùng Input tự nhập" : "⌨️ Input tự nhập"}
               </button>
             </div>
           </div>
 
-          <div class="code-editor-box">
-            <pre id="codeLineGutter" class="code-line-gutter" aria-hidden="true">1</pre>
-            <textarea
-              id="codeEditorTextarea"
-              class="code-textarea-dark"
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
-              autocorrect="off"
-              placeholder="# Nhập code giải bài toán tại đây..."
-            >${escapeHtml(codeText)}</textarea>
+          <div id="vscEditorHost" class="vsc-editor-host"></div>
+
+          <div class="vsc-terminal-panel">
+            <div class="vsc-terminal-header">
+              <div class="vsc-terminal-tabs">
+                <button type="button" class="vsc-term-tab ${terminalTabMode === "results" ? "active" : ""}" data-term-tab="results">
+                  TERMINAL • KẾT QUẢ CHẤM
+                </button>
+                <button type="button" class="vsc-term-tab ${terminalTabMode === "stdin" ? "active" : ""}" data-term-tab="stdin" id="vscStdinTabBtn">
+                  STDIN • INPUT TỰ NHẬP${sess.customOpen ? " ●" : ""}
+                </button>
+              </div>
+              <span style="font-size: 11px; color: #858585;">UTF-8 • Stdout & Judge</span>
+            </div>
+            <div id="judgeConsoleBox" class="vsc-terminal-body">
+              ${renderJudgeConsoleHtml(prob)}
+            </div>
           </div>
 
-          <div class="code-editor-footer">
-            <span id="editorCursorInfo">Dòng 1, Cột 1</span>
-            <span>Tab: Thụt lề 4 cách • Ctrl+Enter: Chạy • Ctrl+Shift+Enter: Nộp bài</span>
-          </div>
-
-          <div id="judgeConsoleBox" class="judge-console-wrap">
-            ${renderJudgeConsoleHtml(prob)}
+          <div class="vsc-statusbar">
+            <div class="vsc-status-group">
+              <span>⎇ main*</span>
+              <span id="vscEngineBadge">VS Code Dark+ Highlight</span>
+              <span>${prog.completed ? "✓ Accepted" : `${prob.testCases.length} Test cases`}</span>
+            </div>
+            <div class="vsc-status-group">
+              <span id="editorCursorInfo">Ln 1, Col 1</span>
+              <span>Spaces: 4</span>
+              <span id="vscFontSizeLabel">${editorFontSize}px</span>
+              <span id="vscStatusLangLabel">${lang === "javascript" ? "JavaScript" : "Python 3.11"}</span>
+            </div>
           </div>
         </div>
 
@@ -884,35 +1044,48 @@
     `;
 
     updateRuntimeBadgeDom();
-    updateLineNumbers();
-    bindEditorEvents(prob);
+    updateCursorPosInfo(1, 1);
+    bindEditorEvents(prob, codeText);
   }
 
   function refreshJudgeConsoleOnly(prob, modKey = activeModule) {
+    const sess = getIdeSession(prob, modKey);
     const box = document.getElementById("judgeConsoleBox");
     if (box && activeModule === modKey && getModConfig(modKey).activeProbId === prob.id) {
       box.innerHTML = renderJudgeConsoleHtml(prob);
     }
     const runBtn = document.getElementById("runSampleBtn");
     const subBtn = document.getElementById("submitJudgeBtn");
-    const sess = getIdeSession(prob, modKey);
     if (runBtn) runBtn.disabled = sess.running;
     if (subBtn) subBtn.disabled = sess.running;
+
+    const resultsTab = document.querySelector('.vsc-term-tab[data-term-tab="results"]');
+    const stdinTab = document.getElementById("vscStdinTabBtn");
+    if (resultsTab) resultsTab.classList.toggle("active", terminalTabMode === "results");
+    if (stdinTab) {
+      stdinTab.classList.toggle("active", terminalTabMode === "stdin");
+      stdinTab.textContent = `STDIN • INPUT TỰ NHẬP${sess.customOpen ? " ●" : ""}`;
+    }
+    const customToggleBtn = document.getElementById("toggleCustomStdinBtn");
+    if (customToggleBtn) {
+      customToggleBtn.classList.toggle("active", sess.customOpen);
+      customToggleBtn.textContent = sess.customOpen ? "⌨️ Đang dùng Input tự nhập" : "⌨️ Input tự nhập";
+    }
   }
 
   async function handleRunSample(prob) {
     const modKey = activeModule;
     const sess = getIdeSession(prob, modKey);
     if (sess.running) return;
-    const ta = document.getElementById("codeEditorTextarea");
     const langSel = document.getElementById("codeLangSelect");
     const customTa = document.getElementById("customStdinTextarea");
-    if (!ta || !langSel) return;
+    if (!langSel) return;
 
-    const code = ta.value;
+    const code = getEditorCodeValue();
     const lang = langSel.value === "javascript" ? "javascript" : "python";
     if (customTa) sess.customStdin = customTa.value;
     saveDraftCode(prob.id, code, lang, false, modKey);
+    terminalTabMode = "results";
 
     if (!code.trim()) {
       sess.consoleResult = {
@@ -954,12 +1127,12 @@
     const modKey = activeModule;
     const sess = getIdeSession(prob, modKey);
     if (sess.running) return;
-    const ta = document.getElementById("codeEditorTextarea");
     const langSel = document.getElementById("codeLangSelect");
-    if (!ta || !langSel) return;
+    if (!langSel) return;
 
-    const code = ta.value;
+    const code = getEditorCodeValue();
     const lang = langSel.value === "javascript" ? "javascript" : "python";
+    terminalTabMode = "results";
 
     if (!code.trim()) {
       sess.consoleResult = {
@@ -1028,90 +1201,51 @@
     refreshJudgeConsoleOnly(prob, modKey);
   }
 
-  function bindEditorEvents(prob) {
-    const ta = document.getElementById("codeEditorTextarea");
-    const gutter = document.getElementById("codeLineGutter");
+  function bindEditorEvents(prob, initialCode) {
+    const host = document.getElementById("vscEditorHost");
     const langSel = document.getElementById("codeLangSelect");
-    if (!ta) return;
+    if (!host) return;
 
-    ta.addEventListener("scroll", () => {
-      if (gutter) gutter.scrollTop = ta.scrollTop;
-    });
+    disposeActiveVsCodeEditor();
 
-    ta.addEventListener("click", updateCursorPosInfo);
-    ta.addEventListener("keyup", updateCursorPosInfo);
+    const lang = langSel && langSel.value === "javascript" ? "javascript" : "python";
+    const initVal = typeof initialCode === "string" ? initialCode : getCurrentCode(prob, activeModule);
 
-    ta.addEventListener("input", () => {
-      updateLineNumbers();
-      updateCursorPosInfo();
-      if (draftSaveTimer) clearTimeout(draftSaveTimer);
-      draftSaveTimer = setTimeout(() => {
-        const lang = langSel && langSel.value === "javascript" ? "javascript" : "python";
-        saveDraftCode(prob.id, ta.value, lang, false);
-      }, 300);
-    });
-
-    ta.addEventListener("keydown", (e) => {
-      // Shortcut: Ctrl+Enter => Run, Ctrl+Shift+Enter => Submit
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        if (e.shiftKey) {
-          handleSubmitJudge(prob);
-        } else {
+    if (window.UET_VSCODE && typeof window.UET_VSCODE.createEditor === "function") {
+      activeVsCodeEditor = window.UET_VSCODE.createEditor({
+        container: host,
+        initialCode: initVal,
+        language: lang,
+        fontSize: editorFontSize,
+        minimap: editorMinimapEnabled,
+        onChange: (val) => {
+          const saveEl = document.getElementById("vscSaveStatus");
+          if (saveEl) saveEl.textContent = "● Đang lưu...";
+          if (draftSaveTimer) clearTimeout(draftSaveTimer);
+          draftSaveTimer = setTimeout(() => {
+            const curLang = langSel && langSel.value === "javascript" ? "javascript" : "python";
+            saveDraftCode(prob.id, val, curLang, false);
+            const savedEl = document.getElementById("vscSaveStatus");
+            if (savedEl) savedEl.textContent = "✓ Đã lưu tự động";
+          }, 300);
+        },
+        onCursorChange: (ln, col) => {
+          updateCursorPosInfo(ln, col);
+        },
+        onRunShortcut: () => {
           handleRunSample(prob);
-        }
-        return;
-      }
-
-      // Smart Tab / Shift+Tab (4 spaces)
-      if (e.key === "Tab") {
-        e.preventDefault();
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        const val = ta.value;
-
-        if (e.shiftKey) {
-          const lineStart = val.lastIndexOf("\n", start - 1) + 1;
-          const prefix = val.slice(lineStart, lineStart + 4);
-          let removeCount = 0;
-          while (removeCount < prefix.length && prefix[removeCount] === " ") {
-            removeCount++;
-          }
-          if (removeCount > 0) {
-            ta.value =
-              val.slice(0, lineStart) + val.slice(lineStart + removeCount);
-            ta.selectionStart = Math.max(lineStart, start - removeCount);
-            ta.selectionEnd = Math.max(lineStart, end - removeCount);
-            ta.dispatchEvent(new Event("input"));
-          }
-        } else {
-          ta.value = val.slice(0, start) + "    " + val.slice(end);
-          ta.selectionStart = ta.selectionEnd = start + 4;
-          ta.dispatchEvent(new Event("input"));
-        }
-        return;
-      }
-
-      // Smart auto-indent on Enter (especially after ':' in Python or '{' in JS)
-      if (e.key === "Enter") {
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        const val = ta.value;
-        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
-        const currentLine = val.slice(lineStart, start);
-        const indentMatch = /^([ \t]*)/.exec(currentLine);
-        let indent = indentMatch ? indentMatch[1] : "";
-        const trimmedRight = currentLine.trimEnd();
-        if (trimmedRight.endsWith(":") || trimmedRight.endsWith("{")) {
-          indent += "    ";
-        }
-        e.preventDefault();
-        const insertStr = "\n" + indent;
-        ta.value = val.slice(0, start) + insertStr + val.slice(end);
-        ta.selectionStart = ta.selectionEnd = start + insertStr.length;
-        ta.dispatchEvent(new Event("input"));
-      }
-    });
+        },
+        onSubmitShortcut: () => {
+          handleSubmitJudge(prob);
+        },
+        onEngineChange: (engine) => {
+          updateEngineBadgeDom(engine);
+        },
+      });
+      updateEngineBadgeDom(activeVsCodeEditor.getEngine ? activeVsCodeEditor.getEngine() : "fallback");
+    } else {
+      host.innerHTML = `<textarea id="codeEditorTextarea" class="code-textarea-dark" spellcheck="false">${escapeHtml(initVal)}</textarea>`;
+    }
   }
 
   function renderLessonsHub() {
@@ -1208,8 +1342,12 @@
     if (!codingLessonsViewEl || !codingListViewEl || !codingIdeViewEl) return;
 
     ensureWorker(true);
+    if (window.UET_VSCODE && typeof window.UET_VSCODE.preload === "function") {
+      window.UET_VSCODE.preload();
+    }
 
     if (!activeModule || !CODING_MODULES[activeModule]) {
+      disposeActiveVsCodeEditor();
       codingListViewEl.classList.add("hidden");
       codingIdeViewEl.classList.add("hidden");
       codingLessonsViewEl.classList.remove("hidden");
@@ -1225,6 +1363,7 @@
       codingIdeViewEl.classList.remove("hidden");
       renderCodingIde();
     } else {
+      disposeActiveVsCodeEditor();
       cfg.activeProbId = null;
       codingIdeViewEl.classList.add("hidden");
       codingListViewEl.classList.remove("hidden");
@@ -1390,11 +1529,11 @@
 
       if (e.target.id === "codeLangSelect") {
         const newLang = e.target.value === "javascript" ? "javascript" : "python";
-        const ta = document.getElementById("codeEditorTextarea");
-        const curCode = ta ? ta.value.trim() : "";
+        const rawCode = getEditorCodeValue();
+        const curCode = rawCode.trim();
         const isDefaultPy = curCode === prob.starterPython.trim();
         const isDefaultJs = curCode === prob.starterJs.trim();
-        let nextCode = ta ? ta.value : "";
+        let nextCode = rawCode;
         if (!curCode || isDefaultPy || isDefaultJs) {
           nextCode = newLang === "javascript" ? prob.starterJs : prob.starterPython;
         }
@@ -1416,6 +1555,116 @@
       const cfg = getModConfig();
       const prob = cfg.probMap.get(cfg.activeProbId);
       if (!prob) return;
+
+      if (!e.target.closest("#vscSnippetMenu") && !e.target.closest("#toggleSnippetMenuBtn")) {
+        snippetMenuOpen = false;
+        const menuEl = document.getElementById("vscSnippetMenu");
+        if (menuEl) menuEl.classList.add("hidden");
+      }
+
+      if (e.target.closest("#toggleSnippetMenuBtn")) {
+        snippetMenuOpen = !snippetMenuOpen;
+        const menuEl = document.getElementById("vscSnippetMenu");
+        if (menuEl) menuEl.classList.toggle("hidden", !snippetMenuOpen);
+        return;
+      }
+
+      const snippetBtn = e.target.closest("[data-snippet-idx]");
+      if (snippetBtn) {
+        const idx = Number(snippetBtn.getAttribute("data-snippet-idx"));
+        const langSel = document.getElementById("codeLangSelect");
+        const lang = langSel && langSel.value === "javascript" ? "javascript" : "python";
+        const list = getCodeSnippets(lang);
+        const picked = list[idx];
+        if (picked && activeVsCodeEditor && typeof activeVsCodeEditor.insertSnippet === "function") {
+          activeVsCodeEditor.insertSnippet(picked.code);
+        }
+        snippetMenuOpen = false;
+        const menuEl = document.getElementById("vscSnippetMenu");
+        if (menuEl) menuEl.classList.add("hidden");
+        return;
+      }
+
+      if (e.target.closest("#vscSuggestBtn")) {
+        if (activeVsCodeEditor && typeof activeVsCodeEditor.triggerSuggest === "function") {
+          activeVsCodeEditor.triggerSuggest();
+        }
+        return;
+      }
+
+      if (e.target.closest("#vscFindBtn")) {
+        if (activeVsCodeEditor && typeof activeVsCodeEditor.triggerFind === "function") {
+          activeVsCodeEditor.triggerFind();
+        }
+        return;
+      }
+
+      if (e.target.closest("#vscFontMinusBtn") || e.target.closest("#vscFontPlusBtn")) {
+        const delta = e.target.closest("#vscFontPlusBtn") ? 1 : -1;
+        editorFontSize = Math.max(12, Math.min(22, editorFontSize + delta));
+        if (activeVsCodeEditor && typeof activeVsCodeEditor.setFontSize === "function") {
+          activeVsCodeEditor.setFontSize(editorFontSize);
+        }
+        const fsEl = document.getElementById("vscFontSizeLabel");
+        if (fsEl) fsEl.textContent = `${editorFontSize}px`;
+        return;
+      }
+
+      if (e.target.closest("#vscToggleMinimapBtn")) {
+        editorMinimapEnabled = !editorMinimapEnabled;
+        if (activeVsCodeEditor && typeof activeVsCodeEditor.setMinimap === "function") {
+          activeVsCodeEditor.setMinimap(editorMinimapEnabled);
+        }
+        const mmBtn = document.getElementById("vscToggleMinimapBtn");
+        if (mmBtn) mmBtn.classList.toggle("active", editorMinimapEnabled);
+        return;
+      }
+
+      if (e.target.closest("#vscToggleExpandBtn")) {
+        editorExpandedLayout = !editorExpandedLayout;
+        const grid = document.getElementById("codingSplitGrid");
+        if (grid) grid.classList.toggle("code-expanded", editorExpandedLayout);
+        const expBtn = document.getElementById("vscToggleExpandBtn");
+        if (expBtn) expBtn.classList.toggle("active", editorExpandedLayout);
+        setTimeout(() => {
+          if (activeVsCodeEditor && typeof activeVsCodeEditor.layout === "function") {
+            activeVsCodeEditor.layout();
+          }
+        }, 40);
+        return;
+      }
+
+      const termTabBtn = e.target.closest("[data-term-tab]");
+      if (termTabBtn) {
+        const tab = termTabBtn.getAttribute("data-term-tab");
+        if (tab === "stdin") {
+          terminalTabMode = "stdin";
+          getIdeSession(prob, cfg.key).customOpen = true;
+        } else {
+          terminalTabMode = "results";
+        }
+        refreshJudgeConsoleOnly(prob, cfg.key);
+        return;
+      }
+
+      if (e.target.closest("#openStdinTabBtn")) {
+        terminalTabMode = "stdin";
+        getIdeSession(prob, cfg.key).customOpen = true;
+        refreshJudgeConsoleOnly(prob, cfg.key);
+        return;
+      }
+
+      if (e.target.closest("#disableCustomStdinBtn")) {
+        getIdeSession(prob, cfg.key).customOpen = false;
+        terminalTabMode = "results";
+        refreshJudgeConsoleOnly(prob, cfg.key);
+        return;
+      }
+
+      if (e.target.closest("#runCustomNowBtn")) {
+        await handleRunSample(prob);
+        return;
+      }
 
       if (e.target.closest("#backToCodeListBtn")) {
         openList(true, cfg.key);
@@ -1478,12 +1727,7 @@
       if (e.target.closest("#toggleCustomStdinBtn")) {
         const sess = getIdeSession(prob);
         sess.customOpen = !sess.customOpen;
-        const tBtn = document.getElementById("toggleCustomStdinBtn");
-        if (tBtn) {
-          tBtn.textContent = sess.customOpen
-            ? "Ẩn Input tự nhập"
-            : "⌨️ Input tự nhập";
-        }
+        terminalTabMode = sess.customOpen ? "stdin" : "results";
         refreshJudgeConsoleOnly(prob);
         return;
       }

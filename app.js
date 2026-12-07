@@ -680,11 +680,21 @@
         if (typeof window.UET_CODING_UI.getActiveProbId === "function") {
           pid = window.UET_CODING_UI.getActiveProbId();
         }
+        if (lessonNum) url.searchParams.set("lesson", String(lessonNum));
+        else url.searchParams.delete("lesson");
+        if (pid) url.searchParams.set("prob", String(pid));
+        else url.searchParams.delete("prob");
+      } else {
+        const lRaw = Number(url.searchParams.get("lesson"));
+        const pRaw = Number(url.searchParams.get("prob"));
+        lessonNum =
+          lRaw === 2 || url.searchParams.get("portal") === "coding-2"
+            ? 2
+            : lRaw === 1
+            ? 1
+            : null;
+        pid = pRaw > 0 ? pRaw : null;
       }
-      if (lessonNum) url.searchParams.set("lesson", String(lessonNum));
-      else url.searchParams.delete("lesson");
-      if (pid) url.searchParams.set("prob", String(pid));
-      else url.searchParams.delete("prob");
 
       document.title =
         lessonNum === 2

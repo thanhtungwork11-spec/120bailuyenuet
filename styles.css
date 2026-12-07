@@ -2895,3 +2895,468 @@ body {
   color: var(--text-muted);
   margin-top: 2px;
 }
+
+
+/* ==================== VS CODE WORKBENCH (TRÌNH SOẠN THẢO CHUẨN VS CODE DARK+) ==================== */
+.coding-split-grid.code-expanded {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.75fr);
+}
+
+.vscode-workbench {
+  background: #1e1e1e !important;
+  border: 1px solid #3c3c3c !important;
+  color: #cccccc;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+}
+
+.vsc-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: #323233;
+  border-bottom: 1px solid #252526;
+  font-size: 12.5px;
+  color: #cccccc;
+}
+
+.vsc-title-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vsc-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vsc-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.vsc-dot.red { background: #ff5f56; }
+.vsc-dot.yellow { background: #ffbd2e; }
+.vsc-dot.green { background: #27c93f; }
+
+.vsc-workspace-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #9da5b4;
+  letter-spacing: 0.03em;
+}
+
+.vsc-tabbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  background: #252526;
+  border-bottom: 1px solid #1e1e1e;
+  min-height: 38px;
+  flex-wrap: wrap;
+}
+
+.vsc-tabs-left {
+  display: flex;
+  align-items: stretch;
+}
+
+.vsc-file-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  min-height: 38px;
+  background: #1e1e1e;
+  border-top: 2px solid #007acc;
+  border-right: 1px solid #252526;
+  color: #ffffff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.vsc-file-icon {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #3776ab;
+}
+
+.vsc-file-icon.js {
+  color: #f7df1e;
+}
+
+.vsc-tab-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  flex-wrap: wrap;
+}
+
+.vsc-lang-select {
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid #3c3c3c;
+  background: #3c3c3c;
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vsc-tool-btn {
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cccccc;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.vsc-tool-btn:hover {
+  background: #3c3c3c;
+  color: #ffffff;
+}
+
+.vsc-tool-btn.active {
+  background: #094771;
+  border-color: #007acc;
+  color: #ffffff;
+}
+
+.vsc-snippet-wrap {
+  position: relative;
+}
+
+.vsc-snippet-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  width: 245px;
+  background: #252526;
+  border: 1px solid #454545;
+  border-radius: 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vsc-snippet-menu.hidden {
+  display: none;
+}
+
+.vsc-snippet-item {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vsc-snippet-item:hover {
+  background: #04395e;
+  color: #ffffff;
+}
+
+.vsc-snippet-item small {
+  color: #94a3b8;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+
+.vsc-toolbar-run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #252526;
+  border-bottom: 1px solid #333333;
+  flex-wrap: wrap;
+}
+
+.vsc-breadcrumbs {
+  padding: 5px 14px;
+  background: #1e1e1e;
+  border-bottom: 1px solid #2a2a2a;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: #858585;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vsc-editor-host {
+  position: relative;
+  height: 455px;
+  background: #1e1e1e;
+  overflow: hidden;
+}
+
+.coding-split-grid.code-expanded .vsc-editor-host {
+  height: 540px;
+}
+
+/* Layered Fallback Editor matching exact VS Code Dark+ palette */
+.vsc-fallback-wrap {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: #1e1e1e;
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  line-height: 1.58;
+}
+
+.vsc-line-gutter {
+  width: 50px;
+  padding: 12px 10px 12px 6px;
+  background: #1e1e1e;
+  border-right: 1px solid #2b2b2b;
+  color: #858585;
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: inherit;
+}
+
+.vsc-fallback-stage {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+}
+
+.vsc-highlight-pre,
+.vsc-transparent-ta {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.58;
+  tab-size: 4;
+  white-space: pre;
+  word-wrap: normal;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.vsc-highlight-pre {
+  pointer-events: none;
+  color: #d4d4d4;
+  z-index: 1;
+}
+
+.vsc-highlight-pre code {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.vsc-transparent-ta {
+  z-index: 2;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: #aeafad;
+  -webkit-text-fill-color: transparent;
+}
+
+.vsc-transparent-ta::selection {
+  background: rgba(38, 79, 120, 0.55);
+}
+
+/* VS Code Dark+ Syntax Colors */
+.vsc-tk-ctrl { color: #c586c0; }
+.vsc-tk-kw { color: #569cd6; }
+.vsc-tk-storage { color: #569cd6; }
+.vsc-tk-fn { color: #dcdcaa; }
+.vsc-tk-type { color: #4ec9b0; }
+.vsc-tk-var { color: #9cdcfe; }
+.vsc-tk-string { color: #ce9178; }
+.vsc-tk-number { color: #b5cea8; }
+.vsc-tk-comment { color: #6a9955; font-style: italic; }
+.vsc-tk-bracket { color: #ffd700; }
+.vsc-tk-op { color: #d4d4d4; }
+
+/* Integrated VS Code Terminal Panel */
+.vsc-terminal-panel {
+  background: #1e1e1e;
+  border-top: 1px solid #3c3c3c;
+  color: #cccccc;
+}
+
+.vsc-terminal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: #252526;
+  border-bottom: 1px solid #2d2d2d;
+  min-height: 34px;
+}
+
+.vsc-terminal-tabs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.vsc-term-tab {
+  padding: 7px 2px;
+  border: none;
+  border-bottom: 1.5px solid transparent;
+  background: transparent;
+  color: #969696;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.vsc-term-tab:hover {
+  color: #e7e7e7;
+}
+
+.vsc-term-tab.active {
+  color: #ffffff;
+  border-bottom-color: #e7e7e7;
+}
+
+.vsc-terminal-body {
+  padding: 12px 16px 14px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.vscode-workbench .custom-input-drawer {
+  background: #252526;
+  border-color: #3c3c3c;
+  color: #e2e8f0;
+}
+
+.vscode-workbench .custom-stdin-area {
+  background: #1e1e1e;
+  border-color: #3c3c3c;
+  color: #e2e8f0;
+}
+
+.vscode-workbench .io-box-label {
+  color: #9da5b4;
+}
+
+.vscode-workbench .io-pre-box {
+  background: #252526;
+  border-color: #3c3c3c;
+  color: #e2e8f0;
+}
+
+.vscode-workbench .io-pre-box.error-trace {
+  background: #3a1d1d;
+  border-color: #7f1d1d;
+  color: #fecaca;
+}
+
+.vscode-workbench .tc-result-pill {
+  background: #252526;
+  border-color: #3c3c3c;
+  color: #e2e8f0;
+}
+
+.vscode-workbench .tc-result-pill.pass {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.vscode-workbench .tc-result-pill.fail {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.vscode-workbench .verdict-banner.ac {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.vscode-workbench .verdict-banner.wa,
+.vscode-workbench .verdict-banner.re,
+.vscode-workbench .verdict-banner.ce,
+.vscode-workbench .verdict-banner.tle {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.vscode-workbench .verdict-banner.info {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
+}
+
+.vscode-workbench .btn-code-run {
+  background: #3c3c3c;
+  border-color: #4b4b4b;
+  color: #f1f5f9;
+}
+
+.vscode-workbench .btn-code-run:hover:not(:disabled) {
+  background: #4e4e4e;
+  border-color: #646464;
+}
+
+/* Official VS Code Blue Status Bar */
+.vsc-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 12px;
+  background: #007acc;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 500;
+  flex-wrap: wrap;
+}
+
+.vsc-status-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}

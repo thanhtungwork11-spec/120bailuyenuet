@@ -13,6 +13,7 @@
   const CODING3_STORAGE_KEY = "py_coding3_progress_v1"; // Tiến độ Luyện Viết Code - Bài 3 (Xâu Ký Tự)
   const CODING4_STORAGE_KEY = "py_coding4_progress_v1"; // Tiến độ Luyện Viết Code - Bài 4 (OOP & Kế Thừa)
   const CODING5_STORAGE_KEY = "py_coding5_progress_v1"; // Tiến độ Luyện Viết Code - Bài 5 (Lab 08)
+  const CODING6_STORAGE_KEY = "py_coding6_progress_v1"; // Tiến độ Luyện Viết Code - Bài 6 (Week 6)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
   const AUTH_SESSION_KEY = "py_auth_session_v1";
@@ -28,6 +29,7 @@
   const coding3Problems = window.CODING3_PROBLEMS || [];
   const coding4Problems = window.CODING4_PROBLEMS || [];
   const coding5Problems = window.CODING5_PROBLEMS || [];
+  const coding6Problems = window.CODING6_PROBLEMS || [];
 
   const fallbackPaper = {
     title: "Đề Thi Tư Duy Tính Toán",
@@ -56,6 +58,7 @@
   let coding3Progress = loadJson(CODING3_STORAGE_KEY, {});
   let coding4Progress = loadJson(CODING4_STORAGE_KEY, {});
   let coding5Progress = loadJson(CODING5_STORAGE_KEY, {});
+  let coding6Progress = loadJson(CODING6_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
   let gkExamHistory = loadArray(GK_HISTORY_KEY);
@@ -277,6 +280,7 @@
       coding3Progress: coding3Progress || {},
       coding4Progress: coding4Progress || {},
       coding5Progress: coding5Progress || {},
+      coding6Progress: coding6Progress || {},
       randomExamHistory: Array.isArray(randomExamHistory)
         ? randomExamHistory
         : [],
@@ -296,6 +300,7 @@
     coding3Progress = p.coding3Progress && typeof p.coding3Progress === "object" ? p.coding3Progress : {};
     coding4Progress = p.coding4Progress && typeof p.coding4Progress === "object" ? p.coding4Progress : {};
     coding5Progress = p.coding5Progress && typeof p.coding5Progress === "object" ? p.coding5Progress : {};
+    coding6Progress = p.coding6Progress && typeof p.coding6Progress === "object" ? p.coding6Progress : {};
     randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
     ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
     gkExamHistory = Array.isArray(p.gkExamHistory) ? p.gkExamHistory : [];
@@ -311,6 +316,7 @@
       coding3Progress: loadJson(CODING3_STORAGE_KEY, {}),
       coding4Progress: loadJson(CODING4_STORAGE_KEY, {}),
       coding5Progress: loadJson(CODING5_STORAGE_KEY, {}),
+      coding6Progress: loadJson(CODING6_STORAGE_KEY, {}),
       randomExamHistory: loadArray(EXAM_HISTORY_KEY),
       ckExamHistory: loadArray(CK_HISTORY_KEY),
       gkExamHistory: loadArray(GK_HISTORY_KEY),
@@ -327,6 +333,7 @@
       localStorage.removeItem(CODING3_STORAGE_KEY);
       localStorage.removeItem(CODING4_STORAGE_KEY);
       localStorage.removeItem(CODING5_STORAGE_KEY);
+      localStorage.removeItem(CODING6_STORAGE_KEY);
       localStorage.removeItem(EXAM_HISTORY_KEY);
       localStorage.removeItem(CK_HISTORY_KEY);
       localStorage.removeItem(GK_HISTORY_KEY);
@@ -352,6 +359,8 @@
       Object.values(snap.coding4Progress || {}).filter((v) => v && v.completed)
         .length +
       Object.values(snap.coding5Progress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.coding6Progress || {}).filter((v) => v && v.completed)
         .length;
     const exams =
       snap.randomExamHistory.length +
@@ -634,11 +643,13 @@
       portal === "coding-2" ||
       portal === "coding-3" ||
       portal === "coding-4" ||
-      portal === "coding-5"
+      portal === "coding-5" ||
+      portal === "coding-6"
     );
   }
 
   function getCodingStore(modKey) {
+    if (modKey === "coding-6") return coding6Progress;
     if (modKey === "coding-5") return coding5Progress;
     if (modKey === "coding-4") return coding4Progress;
     if (modKey === "coding-3") return coding3Progress;
@@ -647,7 +658,8 @@
   }
 
   function setCodingStore(modKey, nextObj) {
-    if (modKey === "coding-5") coding5Progress = nextObj;
+    if (modKey === "coding-6") coding6Progress = nextObj;
+    else if (modKey === "coding-5") coding5Progress = nextObj;
     else if (modKey === "coding-4") coding4Progress = nextObj;
     else if (modKey === "coding-3") coding3Progress = nextObj;
     else if (modKey === "coding-2") coding2Progress = nextObj;
@@ -725,7 +737,9 @@
         const lRaw = Number(url.searchParams.get("lesson"));
         const pRaw = Number(url.searchParams.get("prob"));
         lessonNum =
-          lRaw === 5 || url.searchParams.get("portal") === "coding-5"
+          lRaw === 6 || url.searchParams.get("portal") === "coding-6"
+            ? 6
+            : lRaw === 5 || url.searchParams.get("portal") === "coding-5"
             ? 5
             : lRaw === 4 || url.searchParams.get("portal") === "coding-4"
             ? 4
@@ -740,7 +754,9 @@
       }
 
       document.title =
-        lessonNum === 5
+        lessonNum === 6
+          ? "Viết Code Bài 6: Week 6 — List, Tuple & Dictionary — Python UET"
+          : lessonNum === 5
           ? "Viết Code Bài 5: Lab 08 — Tư Duy Python — Python UET"
           : lessonNum === 4
           ? "Viết Code Bài 4: OOP & Kế Thừa - Đa Hình — Python UET"
@@ -836,6 +852,7 @@
     const code3Stats = countCodingStats(coding3Problems, coding3Progress);
     const code4Stats = countCodingStats(coding4Problems, coding4Progress);
     const code5Stats = countCodingStats(coding5Problems, coding5Progress);
+    const code6Stats = countCodingStats(coding6Problems, coding6Progress);
     statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
     statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
     const totalCodingDone =
@@ -843,13 +860,15 @@
       code2Stats.completed +
       code3Stats.completed +
       code4Stats.completed +
-      code5Stats.completed;
+      code5Stats.completed +
+      code6Stats.completed;
     const totalCodingProblems =
       code1Stats.total +
       code2Stats.total +
       code3Stats.total +
       code4Stats.total +
-      code5Stats.total;
+      code5Stats.total +
+      code6Stats.total;
     if (statCodingCompletedEl) {
       statCodingCompletedEl.textContent = `${totalCodingDone}/${totalCodingProblems}`;
     }
@@ -863,7 +882,8 @@
         code2Stats.submissions +
         code3Stats.submissions +
         code4Stats.submissions +
-        code5Stats.submissions
+        code5Stats.submissions +
+        code6Stats.submissions
     );
   }
 
@@ -2813,7 +2833,7 @@
             </div>
             <div class="auth-gate-feature-pill">
               <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
-              <span>122 Bài Viết Code</span>
+              <span>144 Bài Viết Code</span>
             </div>
             <div class="auth-gate-feature-pill">
               <span class="material-symbols-outlined" aria-hidden="true">cloud_done</span>
@@ -4164,6 +4184,10 @@
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
         .sort((a, b) => a - b);
+      const code6DoneIds = Object.entries(p.coding6Progress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
 
       const allExams = [
         ...(p.gkExamHistory || []).map((r) => ({
@@ -4209,8 +4233,8 @@
                 <div class="admin-prog-val">${ctDoneIds.length} / 100 câu</div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">Viết Code (Bài 1–5)</div>
-                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length}</div>
+                <div class="admin-prog-label">Viết Code (Bài 1–6)</div>
+                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length} • B6: ${code6DoneIds.length}/${coding6Problems.length}</div>
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Lượt nộp đúng</div>
@@ -4303,12 +4327,25 @@
             <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
               🧪 Code Bài 5 (Lab 08 — Viết Hàm) đã xong (${code5DoneIds.length}/${coding5Problems.length}):
             </div>
-            <div class="completed-pills-wrap" style="margin-bottom: 16px;">
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
               ${
                 code5DoneIds.length === 0
                   ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
                   : code5DoneIds
                       .map((id) => `<span class="done-ex-pill">B5 #${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              📦 Code Bài 6 (Week 6 — List/Tuple/Dict) đã xong (${code6DoneIds.length}/${coding6Problems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 16px;">
+              ${
+                code6DoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : code6DoneIds
+                      .map((id) => `<span class="done-ex-pill">B6 #${formatNum(id)} ✓</span>`)
                       .join("")
               }
             </div>
@@ -4397,17 +4434,24 @@
         const code3Done = st.coding3Completed || 0;
         const code4Done = st.coding4Completed || 0;
         const code5Done = st.coding5Completed || 0;
+        const code6Done = st.coding6Completed || 0;
         const codeTotal = codingProblems.length || 14;
         const code2Total = coding2Problems.length || 25;
         const code3Total = coding3Problems.length || 40;
         const code4Total = coding4Problems.length || 30;
         const code5Total = coding5Problems.length || 13;
+        const code6Total = coding6Problems.length || 22;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
-        const allCodeTotal = codeTotal + code2Total + code3Total + code4Total + code5Total;
+        const allCodeTotal =
+          codeTotal + code2Total + code3Total + code4Total + code5Total + code6Total;
         const allCodePct = Math.min(
           100,
-          Math.round(((codeDone + code2Done + code3Done + code4Done + code5Done) / allCodeTotal) * 100)
+          Math.round(
+            ((codeDone + code2Done + code3Done + code4Done + code5Done + code6Done) /
+              allCodeTotal) *
+              100
+          )
         );
 
         const avatarCls = isRootAdmin
@@ -4489,8 +4533,8 @@
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${ctPct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">💻 Viết Code (B1–B5)</div>
-                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total}</div>
+                <div class="admin-prog-label">💻 Viết Code (B1–B6)</div>
+                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total} • B6: ${code6Done}/${code6Total}</div>
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${allCodePct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
@@ -4536,7 +4580,8 @@
           (u.stats.coding2Completed || 0) +
           (u.stats.coding3Completed || 0) +
           (u.stats.coding4Completed || 0) +
-          (u.stats.coding5Completed || 0);
+          (u.stats.coding5Completed || 0) +
+          (u.stats.coding6Completed || 0);
         totalExamRuns += u.stats.totalExams || 0;
       }
     }

@@ -67,9 +67,22 @@
       bannerTheme: "theme-coding-5",
       problems: window.CODING5_PROBLEMS || [],
     },
+    "coding-6": {
+      key: "coding-6",
+      lessonNum: 6,
+      lessonBadge: "Bài 06",
+      lessonTitle: "Week 6: List, Tuple, Dictionary & Ma Trận",
+      lessonDesc:
+        "22 bài tập Week 6 (W6A1–W6A22) về List, Tuple, Dictionary, tổng tích lũy, gộp/lọc từ điển, đường chéo ma trận và tìm kiếm.",
+      topicsTag: "List • Tuple • Dict • Ma trận",
+      heading: "Bài 6: Week 6 — List, Tuple & Dictionary",
+      shortLabel: "Bài 6 (Week 6 — List/Tuple/Dict)",
+      bannerTheme: "theme-coding-6",
+      problems: window.CODING6_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -1580,7 +1593,9 @@
     const lessonParam = Number(params.get("lesson"));
     const probParam = Number(params.get("prob"));
 
-    if (portalParam === "coding-5" || lessonParam === 5) {
+    if (portalParam === "coding-6" || lessonParam === 6) {
+      activeModule = "coding-6";
+    } else if (portalParam === "coding-5" || lessonParam === 5) {
       activeModule = "coding-5";
     } else if (portalParam === "coding-4" || lessonParam === 4) {
       activeModule = "coding-4";
@@ -1944,7 +1959,8 @@
       initPortal === "coding-2" ||
       initPortal === "coding-3" ||
       initPortal === "coding-4" ||
-      initPortal === "coding-5")
+      initPortal === "coding-5" ||
+      initPortal === "coding-6")
   ) {
     renderCodingPortal();
   }

@@ -107,6 +107,7 @@ def empty_progress() -> dict:
         "coding2Progress": {},
         "coding3Progress": {},
         "coding4Progress": {},
+        "coding5Progress": {},
         "randomExamHistory": [],
         "ckExamHistory": [],
         "gkExamHistory": [],
@@ -180,6 +181,7 @@ def sanitize_progress(raw) -> dict:
         "coding2Progress": sanitize_coding_map(src.get("coding2Progress"), 100),
         "coding3Progress": sanitize_coding_map(src.get("coding3Progress"), 100),
         "coding4Progress": sanitize_coding_map(src.get("coding4Progress"), 100),
+        "coding5Progress": sanitize_coding_map(src.get("coding5Progress"), 100),
         "randomExamHistory": sanitize_history(src.get("randomExamHistory")),
         "ckExamHistory": sanitize_history(src.get("ckExamHistory")),
         "gkExamHistory": sanitize_history(src.get("gkExamHistory")),
@@ -247,6 +249,7 @@ def merge_progress(cloud_raw, guest_raw) -> dict:
         "coding2Progress": merge_coding_maps(c["coding2Progress"], g["coding2Progress"], 100),
         "coding3Progress": merge_coding_maps(c["coding3Progress"], g["coding3Progress"], 100),
         "coding4Progress": merge_coding_maps(c["coding4Progress"], g["coding4Progress"], 100),
+        "coding5Progress": merge_coding_maps(c["coding5Progress"], g["coding5Progress"], 100),
         "randomExamHistory": merge_histories(c["randomExamHistory"], g["randomExamHistory"]),
         "ckExamHistory": merge_histories(c["ckExamHistory"], g["ckExamHistory"]),
         "gkExamHistory": merge_histories(c["gkExamHistory"], g["gkExamHistory"]),
@@ -263,6 +266,7 @@ def compute_stats(prog) -> dict:
     code2_done = sum(1 for v in p.get("coding2Progress", {}).values() if v and v.get("completed"))
     code3_done = sum(1 for v in p.get("coding3Progress", {}).values() if v and v.get("completed"))
     code4_done = sum(1 for v in p.get("coding4Progress", {}).values() if v and v.get("completed"))
+    code5_done = sum(1 for v in p.get("coding5Progress", {}).values() if v and v.get("completed"))
     subs = (
         sum(int(v.get("validSubmissions") or 0) for v in p.get("pyProgress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("ctProgress", {}).values() if v)
@@ -270,6 +274,7 @@ def compute_stats(prog) -> dict:
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding2Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding3Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding4Progress", {}).values() if v)
+        + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding5Progress", {}).values() if v)
     )
 
     def max_of(arr, field):
@@ -287,6 +292,7 @@ def compute_stats(prog) -> dict:
         "coding2Completed": code2_done,
         "coding3Completed": code3_done,
         "coding4Completed": code4_done,
+        "coding5Completed": code5_done,
         "validSubmissions": subs,
         "randomExams": r_cnt,
         "randomBest10": max_of(p.get("randomExamHistory"), "score10"),

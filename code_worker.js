@@ -59,7 +59,7 @@ def _format_user_traceback(exc):
     lines.append(f"{type(exc).__name__}: {exc}")
     return "\\n".join(lines)
 
-def _run_single_python_test(code_str, stdin_str):
+def _run_single_python_test(code_str, stdin_str, test_code=""):
     old_stdin = sys.stdin
     old_stdout = sys.stdout
     old_stderr = sys.stderr
@@ -89,11 +89,17 @@ def _run_single_python_test(code_str, stdin_str):
     t0 = time.perf_counter()
     verdict = "OK"
     err_msg = ""
+    judge_out = None
 
     try:
         compiled = compile(code_str, "main.py", "exec")
         env = {"__name__": "__main__", "__file__": "main.py"}
         exec(compiled, env)
+        if test_code:
+            compiled_test = compile(test_code, "<test>", "exec")
+            exec(compiled_test, env)
+            if "__judge_out__" in env:
+                judge_out = str(env["__judge_out__"])
     except SyntaxError as se:
         verdict = "CE"
         err_msg = _format_user_traceback(se)
@@ -121,7 +127,7 @@ def _run_single_python_test(code_str, stdin_str):
 
     return {
         "status": verdict,
-        "stdout": out_buf.getvalue(),
+        "stdout": judge_out if judge_out is not None else out_buf.getvalue(),
         "stderr": stderr_val,
         "timeMs": elapsed_ms,
     }
@@ -270,7 +276,7 @@ self.onmessage = async (event) => {
         const tc = tests[i];
         let execRes;
         if (language === "python") {
-          const proxy = pyRunner(code, tc.input || "");
+          const proxy = pyRunner(code, tc.input || "", tc.testCode || "");
           execRes = proxy.toJs({ dict_converter: Object.fromEntries });
           proxy.destroy();
         } else {

@@ -54,9 +54,22 @@
       bannerTheme: "theme-coding-4",
       problems: window.CODING4_PROBLEMS || [],
     },
+    "coding-5": {
+      key: "coding-5",
+      lessonNum: 5,
+      lessonBadge: "Bài 05",
+      lessonTitle: "Lab 08: Set, Dict, Tuple & Comprehension",
+      lessonDesc:
+        "13 bài tập viết hàm Python chuẩn Colab Lab 08 về Set, Dict/Map, Tuple, List Comprehension và tư duy thuật toán.",
+      topicsTag: "Function • Set/Dict • Comprehension",
+      heading: "Bài 5: Lab 08 — Tư Duy Python (Viết Hàm)",
+      shortLabel: "Bài 5 (Lab 08 — Viết Hàm)",
+      bannerTheme: "theme-coding-5",
+      problems: window.CODING5_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -263,7 +276,8 @@
 
   function getCurrentCode(prob, modKey = activeModule) {
     const prog = getProbProgress(prob.id, modKey);
-    const lang = prog.lang === "javascript" ? "javascript" : "python";
+    const isFnOnly = prob.judgeMode === "function";
+    const lang = !isFnOnly && prog.lang === "javascript" ? "javascript" : "python";
     if (prog.savedCode && prog.savedCode.length > 0) {
       return prog.savedCode;
     }
@@ -850,9 +864,10 @@
       .join("");
 
     const constraintsListHtml = (prob.constraints || [])
-      .map((c) => `<li>${escapeHtml(c)}</li>`)
+      .map((c) => `<li>${formatRichProblemProse(c)}</li>`)
       .join("");
 
+    const isFnMode = prob.judgeMode === "function";
     const sampleCardsHtml = sampleTcs
       .map(
         (tc, idx) => `
@@ -865,17 +880,17 @@
           }
           <div style="margin-bottom: 10px;">
             <div class="sample-io-header">
-              <span style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);">Input (Stdin)</span>
+              <span style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);">${isFnMode ? "Lệnh gọi hàm (Python)" : "Input (Stdin)"}</span>
               <button type="button" class="btn-copy-mini" data-copy-text="${escapeHtml(tc.input)}">Sao chép</button>
             </div>
             <pre class="io-pre-box">${escapeHtml(tc.input)}</pre>
           </div>
           <div>
             <div class="sample-io-header">
-              <span style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);">Expected Output</span>
-              <button type="button" class="btn-copy-mini" data-copy-text="${escapeHtml(tc.expectedOutput)}">Sao chép</button>
+              <span style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);">${isFnMode ? "Giá trị trả về mong đợi" : "Expected Output"}</span>
+              <button type="button" class="btn-copy-mini" data-copy-text="${escapeHtml(tc.displayExpected || tc.expectedOutput)}">Sao chép</button>
             </div>
-            <pre class="io-pre-box">${escapeHtml(tc.expectedOutput)}</pre>
+            <pre class="io-pre-box">${escapeHtml(tc.displayExpected || tc.expectedOutput)}</pre>
           </div>
         </div>
       `
@@ -959,7 +974,8 @@
     snippetMenuOpen = false;
 
     const prog = getProbProgress(prob.id, cfg.key);
-    const lang = prog.lang === "javascript" ? "javascript" : "python";
+    const isFnOnly = prob.judgeMode === "function";
+    const lang = !isFnOnly && prog.lang === "javascript" ? "javascript" : "python";
     const codeText = getCurrentCode(prob, cfg.key);
     const sess = getIdeSession(prob, cfg.key);
 
@@ -1033,7 +1049,7 @@
 
               <select id="codeLangSelect" class="vsc-lang-select" aria-label="Chọn ngôn ngữ lập trình">
                 <option value="python" ${lang === "python" ? "selected" : ""}>Python 3.11</option>
-                <option value="javascript" ${lang === "javascript" ? "selected" : ""}>JavaScript</option>
+                ${isFnOnly ? "" : `<option value="javascript" ${lang === "javascript" ? "selected" : ""}>JavaScript</option>`}
               </select>
 
               <span class="vsc-autosave-indicator">
@@ -1205,8 +1221,24 @@
     const sampleTc =
       prob.testCases.find((t) => t.isSample) || prob.testCases[0];
     const useCustom = sess.customOpen;
-    const testToRun = useCustom
-      ? {
+    let testToRun = sampleTc;
+    if (useCustom) {
+      if (prob.judgeMode === "function") {
+        const expr = (sess.customStdin || "").trim();
+        const isMatchedSample = sampleTc && expr === sampleTc.input.trim();
+        testToRun = {
+          id: 1,
+          isSample: false,
+          input: expr,
+          testCode: isMatchedSample && sampleTc.testCode
+            ? sampleTc.testCode
+            : expr.includes("\n")
+            ? expr
+            : `__judge_out__ = repr(${expr})`,
+          expectedOutput: isMatchedSample ? sampleTc.expectedOutput : null,
+        };
+      } else {
+        testToRun = {
           id: 1,
           isSample: false,
           input: sess.customStdin,
@@ -1214,8 +1246,9 @@
             sampleTc && sess.customStdin.trim() === sampleTc.input.trim()
               ? sampleTc.expectedOutput
               : null,
-        }
-      : sampleTc;
+        };
+      }
+    }
 
     sess.running = true;
     refreshJudgeConsoleOnly(prob, modKey);
@@ -1547,7 +1580,9 @@
     const lessonParam = Number(params.get("lesson"));
     const probParam = Number(params.get("prob"));
 
-    if (portalParam === "coding-4" || lessonParam === 4) {
+    if (portalParam === "coding-5" || lessonParam === 5) {
+      activeModule = "coding-5";
+    } else if (portalParam === "coding-4" || lessonParam === 4) {
       activeModule = "coding-4";
     } else if (portalParam === "coding-3" || lessonParam === 3) {
       activeModule = "coding-3";
@@ -1908,7 +1943,8 @@
     (initPortal === "coding" ||
       initPortal === "coding-2" ||
       initPortal === "coding-3" ||
-      initPortal === "coding-4")
+      initPortal === "coding-4" ||
+      initPortal === "coding-5")
   ) {
     renderCodingPortal();
   }

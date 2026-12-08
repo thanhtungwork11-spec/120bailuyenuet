@@ -3080,6 +3080,68 @@ body.auth-locked .app-viewport-shell {
   color: var(--on-danger-soft);
 }
 
+/* Category Tabs inside Coding Portal Hub ("Lập trình Python" / "Thuật toán") */
+.coding-cat-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+
+.coding-cat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.coding-cat-tab:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.coding-cat-tab.active {
+  background: var(--bg-surface);
+  color: var(--primary);
+  border-color: var(--border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.coding-cat-tab .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.coding-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.coding-cat-tab.active .coding-cat-badge {
+  background: rgba(29, 78, 216, 0.1);
+  color: var(--primary);
+}
+
 /* Lesson Card Progress Mini-track */
 .lesson-card-progress {
   display: flex;

@@ -1,9 +1,29 @@
 (function () {
   "use strict";
 
+  const CODING_CATEGORIES = {
+    python: {
+      key: "python",
+      label: "Lập trình Python",
+      icon: "code",
+      heading: "Lập trình Python — Danh sách các Bài (Bài 1–6)",
+      desc: "Chọn từng Bài bên dưới để mở danh sách bài tập lập trình Python. Hoàn thành hết các bài tập trong một Bài sẽ tự động đánh dấu hoàn thành.",
+    },
+    algorithm: {
+      key: "algorithm",
+      label: "Thuật toán",
+      icon: "account_tree",
+      heading: "Thuật toán — Danh sách các Bài luyện tập",
+      desc: "Luyện tập cài đặt các thuật toán kinh điển bằng Python 3 (từ cơ bản đến nâng cao) với hệ thống chấm hàm tự động.",
+    },
+  };
+
+  const CODING_CATEGORY_ORDER = ["python", "algorithm"];
+
   const CODING_MODULES = {
     coding: {
       key: "coding",
+      category: "python",
       lessonNum: 1,
       lessonBadge: "Bài 01",
       lessonTitle: "Set Map & Mảng 1 Chiều",
@@ -17,6 +37,7 @@
     },
     "coding-2": {
       key: "coding-2",
+      category: "python",
       lessonNum: 2,
       lessonBadge: "Bài 02",
       lessonTitle: "Mảng 2 Chiều",
@@ -30,6 +51,7 @@
     },
     "coding-3": {
       key: "coding-3",
+      category: "python",
       lessonNum: 3,
       lessonBadge: "Bài 03",
       lessonTitle: "Xâu Ký Tự",
@@ -43,6 +65,7 @@
     },
     "coding-4": {
       key: "coding-4",
+      category: "python",
       lessonNum: 4,
       lessonBadge: "Bài 04",
       lessonTitle: "OOP & Kế Thừa - Đa Hình",
@@ -56,6 +79,7 @@
     },
     "coding-5": {
       key: "coding-5",
+      category: "python",
       lessonNum: 5,
       lessonBadge: "Bài 05",
       lessonTitle: "Lab 08: Set, Dict, Tuple & Comprehension",
@@ -69,6 +93,7 @@
     },
     "coding-6": {
       key: "coding-6",
+      category: "python",
       lessonNum: 6,
       lessonBadge: "Bài 06",
       lessonTitle: "Week 6: List, Tuple, Dictionary & Ma Trận",
@@ -80,9 +105,23 @@
       bannerTheme: "theme-coding-6",
       problems: window.CODING6_PROBLEMS || [],
     },
+    "algo-1": {
+      key: "algo-1",
+      category: "algorithm",
+      lessonNum: "algo-1",
+      lessonBadge: "Bài 01",
+      lessonTitle: "Tìm Kiếm Nhị Phân (Binary Search)",
+      lessonDesc:
+        "24 bài tập Tìm kiếm nhị phân từ Dễ đến Khó: bisect/insort, tìm kiếm lặp & đệ quy, Exponential Search, mảng xoay, ma trận 2D, Binary Search trên đáp án và trung vị 2 mảng.",
+      topicsTag: "Binary Search • Bisect • Đáp án",
+      heading: "Thuật toán — Bài 1: Tìm Kiếm Nhị Phân (Binary Search)",
+      shortLabel: "Thuật toán B1 (Binary Search)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO1_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "algo-1"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -107,7 +146,8 @@
   const codingExerciseListEl = document.getElementById("codingExerciseList");
   const resetCodingBtnEl = document.getElementById("resetCodingBtn");
 
-  // State: activeModule = null (Cấp 1: Danh sách các Bài) | "coding" | "coding-2"
+  // State: activeCategory = "python" | "algorithm"; activeModule = null | "coding" | ... | "algo-1"
+  let activeCategory = "python";
   let activeModule = null;
   let rightSubTab = "desc"; // "desc" | "hint"
   let showStarterRefSol = false;
@@ -1403,11 +1443,54 @@
   function renderLessonsHub() {
     if (!codingLessonsViewEl) return;
 
-    let allTotal = 0;
-    let allDone = 0;
-    let lessonsDone = 0;
+    const catStats = {};
+    for (const cKey of CODING_CATEGORY_ORDER) {
+      catStats[cKey] = { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 };
+    }
 
-    const rowsHtml = CODING_MODULE_ORDER.map((mKey) => {
+    for (const mKey of CODING_MODULE_ORDER) {
+      const cfg = CODING_MODULES[mKey];
+      const cKey = cfg.category || "python";
+      const total = cfg.problems.length;
+      let done = 0;
+      for (const p of cfg.problems) {
+        if (getProbProgress(p.id, cfg.key).completed) done++;
+      }
+      if (!catStats[cKey]) {
+        catStats[cKey] = { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 };
+      }
+      catStats[cKey].total += total;
+      catStats[cKey].done += done;
+      catStats[cKey].lessonsTotal += 1;
+      if (total > 0 && done === total) catStats[cKey].lessonsDone += 1;
+    }
+
+    const curCat = CODING_CATEGORIES[activeCategory] || CODING_CATEGORIES.python;
+    const curStat = catStats[curCat.key] || { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 };
+    const curKeys = CODING_MODULE_ORDER.filter(
+      (mKey) => (CODING_MODULES[mKey].category || "python") === curCat.key
+    );
+
+    const catTabsHtml = CODING_CATEGORY_ORDER.map((cKey) => {
+      const cat = CODING_CATEGORIES[cKey];
+      const st = catStats[cKey] || { total: 0, done: 0 };
+      const isAct = cKey === curCat.key;
+      return `
+        <button
+          type="button"
+          role="tab"
+          aria-selected="${isAct ? "true" : "false"}"
+          class="coding-cat-tab ${isAct ? "active" : ""}"
+          data-coding-cat="${cat.key}"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">${cat.icon}</span>
+          <span>${escapeHtml(cat.label)}</span>
+          <span class="coding-cat-badge">${st.done}/${st.total}</span>
+        </button>
+      `;
+    }).join("");
+
+    const rowsHtml = curKeys.map((mKey) => {
       const cfg = CODING_MODULES[mKey];
       const total = cfg.problems.length;
       let done = 0;
@@ -1417,11 +1500,8 @@
         if (pr.completed) done++;
         subs += Number(pr.validSubmissions) || 0;
       }
-      allTotal += total;
-      allDone += done;
       const isLessonDone = total > 0 && done === total;
       const lessonPct = total > 0 ? Math.round((done / total) * 100) : 0;
-      if (isLessonDone) lessonsDone++;
 
       return `
         <div
@@ -1463,30 +1543,32 @@
       `;
     }).join("");
 
-    const overallPct = allTotal > 0 ? Math.round((allDone / allTotal) * 100) : 0;
+    const catPct = curStat.total > 0 ? Math.round((curStat.done / curStat.total) * 100) : 0;
 
     codingLessonsViewEl.innerHTML = `
+      <div class="coding-cat-tabs" role="tablist" aria-label="Danh mục luyện viết code">
+        ${catTabsHtml}
+      </div>
+
       <div class="progress-banner coding-banner">
         <div class="progress-info">
           <div class="progress-copy">
-            <h1 class="progress-heading">Danh sách các Bài — Luyện Tập Viết Code</h1>
-            <p class="progress-desc">
-              Chọn từng Bài bên dưới để mở danh sách bài tập lập trình. Hoàn thành hết các bài tập trong một Bài sẽ tự động đánh dấu hoàn thành.
-            </p>
+            <h1 class="progress-heading">${escapeHtml(curCat.heading)}</h1>
+            <p class="progress-desc">${escapeHtml(curCat.desc)}</p>
           </div>
           <div class="progress-RightStat">
-            <div class="progress-percent">${overallPct}%</div>
-            <p class="progress-subcount">${allDone} / ${allTotal} bài</p>
+            <div class="progress-percent">${catPct}%</div>
+            <p class="progress-subcount">${curStat.done} / ${curStat.total} bài</p>
           </div>
         </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${allTotal}" aria-valuenow="${allDone}">
-          <div class="progress-fill" style="width: ${overallPct}%"></div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${curStat.total}" aria-valuenow="${curStat.done}">
+          <div class="progress-fill" style="width: ${catPct}%"></div>
         </div>
       </div>
 
       <div class="list-meta-row">
         <div class="list-meta">
-          Tổng cộng ${CODING_MODULE_ORDER.length} Bài (${allTotal} bài tập lập trình) · Đã hoàn thành: ${allDone}/${allTotal} bài tập (${lessonsDone}/${CODING_MODULE_ORDER.length} Bài)
+          Tab ${escapeHtml(curCat.label)}: ${curStat.lessonsTotal} Bài (${curStat.total} bài tập) · Đã hoàn thành: ${curStat.done}/${curStat.total} bài tập (${curStat.lessonsDone}/${curStat.lessonsTotal} Bài)
         </div>
       </div>
 
@@ -1551,6 +1633,7 @@
 
   function openLesson(modKey, pushUrl = true) {
     if (!CODING_MODULES[modKey]) return;
+    activeCategory = CODING_MODULES[modKey].category || "python";
     activeModule = modKey;
     CODING_MODULES[modKey].activeProbId = null;
     const b = getBridge();
@@ -1590,21 +1673,36 @@
   function syncFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const portalParam = params.get("portal");
-    const lessonParam = Number(params.get("lesson"));
+    const lessonRaw = params.get("lesson");
+    const lessonParam = Number(lessonRaw);
     const probParam = Number(params.get("prob"));
+    const catParam = params.get("cat");
 
-    if (portalParam === "coding-6" || lessonParam === 6) {
+    if (catParam && CODING_CATEGORIES[catParam]) {
+      activeCategory = catParam;
+    }
+
+    if (portalParam === "algo-1" || lessonRaw === "algo-1") {
+      activeModule = "algo-1";
+      activeCategory = "algorithm";
+    } else if (portalParam === "coding-6" || lessonParam === 6) {
       activeModule = "coding-6";
+      activeCategory = "python";
     } else if (portalParam === "coding-5" || lessonParam === 5) {
       activeModule = "coding-5";
+      activeCategory = "python";
     } else if (portalParam === "coding-4" || lessonParam === 4) {
       activeModule = "coding-4";
+      activeCategory = "python";
     } else if (portalParam === "coding-3" || lessonParam === 3) {
       activeModule = "coding-3";
+      activeCategory = "python";
     } else if (portalParam === "coding-2" || lessonParam === 2) {
       activeModule = "coding-2";
+      activeCategory = "python";
     } else if (lessonParam === 1 || (portalParam === "coding" && probParam > 0)) {
       activeModule = "coding";
+      activeCategory = "python";
     } else {
       activeModule = null;
     }
@@ -1618,6 +1716,17 @@
   // ==================== GLOBAL EVENTS FOR CODING PORTAL ====================
   if (codingLessonsViewEl) {
     codingLessonsViewEl.addEventListener("click", (e) => {
+      const catBtn = e.target.closest("[data-coding-cat]");
+      if (catBtn) {
+        const nextCat = catBtn.getAttribute("data-coding-cat");
+        if (nextCat && CODING_CATEGORIES[nextCat] && nextCat !== activeCategory) {
+          activeCategory = nextCat;
+          const b = getBridge();
+          if (b) b.syncCodingUrl(false);
+          renderLessonsHub();
+        }
+        return;
+      }
       const row = e.target.closest("[data-open-lesson]");
       if (!row) return;
       openLesson(row.getAttribute("data-open-lesson"), true);
@@ -1940,6 +2049,7 @@
     openProblem,
     openList,
     syncFromUrl,
+    getActiveCategory: () => activeCategory,
     getActiveLessonNum: () =>
       activeModule && CODING_MODULES[activeModule]
         ? CODING_MODULES[activeModule].lessonNum
@@ -1960,7 +2070,8 @@
       initPortal === "coding-3" ||
       initPortal === "coding-4" ||
       initPortal === "coding-5" ||
-      initPortal === "coding-6")
+      initPortal === "coding-6" ||
+      initPortal === "algo-1")
   ) {
     renderCodingPortal();
   }

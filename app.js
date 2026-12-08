@@ -6,6 +6,7 @@
   const CT_STORAGE_KEY = "py_ct_uet_progress_v1"; // Tiến độ 100 câu CT UET
   const EXAM_HISTORY_KEY = "py_practice_exam_history_v1"; // Lịch sử thi ngẫu nhiên 20 câu
   const CK_HISTORY_KEY = "py_ck_exam_history_v1"; // Lịch sử làm Đề CK File 1 (20 câu)
+  const CK3_HISTORY_KEY = "py_ck3_exam_history_v1"; // Lịch sử làm Đề Ôn CK 003 (50 câu)
   const GK_HISTORY_KEY = "py_gk_midterm_history_v1"; // Lịch sử làm Đề GK Tiếng Việt (100 điểm)
   const MOCK_HISTORY_KEY = "py_mock_synth_history_v1"; // Lịch sử làm Đề Thi Thử Tổng Hợp (100 điểm)
   const CODING_STORAGE_KEY = "py_coding_progress_v1"; // Tiến độ Luyện Viết Code - Bài 1
@@ -20,10 +21,12 @@
   const USER_CACHE_PREFIX = "py_user_cache_v1:";
   const EXAM_QUESTION_COUNT = 20;
   const CK_TIME_LIMIT_SEC = 24 * 60; // 24 phút chuẩn đề CK UET File 1
+  const CK3_TIME_LIMIT_SEC = 60 * 60; // 60 phút chuẩn Đề Ôn CK 003 (50 câu)
 
   const pyExercises = window.EXERCISES || [];
   const ctExercises = window.CT_EXERCISES || [];
   const ckQuestions = window.CK_EXAM_QUESTIONS || [];
+  const ck3Questions = window.CK3_EXAM_QUESTIONS || [];
   const codingProblems = window.CODING_PROBLEMS || [];
   const coding2Problems = window.CODING2_PROBLEMS || [];
   const coding3Problems = window.CODING3_PROBLEMS || [];
@@ -47,6 +50,7 @@
   const pyMap = new Map(pyExercises.map((ex) => [ex.id, ex]));
   const ctMap = new Map(ctExercises.map((ex) => [ex.id, ex]));
   const ckMap = new Map(ckQuestions.map((q) => [q.id, q]));
+  const ck3Map = new Map(ck3Questions.map((q) => [q.id, q]));
 
   const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -61,6 +65,7 @@
   let coding6Progress = loadJson(CODING6_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
+  let ck3ExamHistory = loadArray(CK3_HISTORY_KEY);
   let gkExamHistory = loadArray(GK_HISTORY_KEY);
   let mockExamHistory = loadArray(MOCK_HISTORY_KEY);
 
@@ -80,10 +85,17 @@
     "ct-list": { status: "all", section: "all", search: "" },
   };
 
-  // Trạng thái cho 2 tab Kiểm tra trắc nghiệm ("ck-exam" và "exam")
+  // Trạng thái cho các tab Kiểm tra trắc nghiệm ("ck-exam", "ck3-exam" và "exam")
   const examModes = {
     "ck-exam": {
       timed24m: true,
+      shuffleOrder: false,
+      active: null,
+      reviewId: null,
+      reviewFilter: "all",
+    },
+    "ck3-exam": {
+      timed60m: true,
       shuffleOrder: false,
       active: null,
       reviewId: null,
@@ -285,6 +297,7 @@
         ? randomExamHistory
         : [],
       ckExamHistory: Array.isArray(ckExamHistory) ? ckExamHistory : [],
+      ck3ExamHistory: Array.isArray(ck3ExamHistory) ? ck3ExamHistory : [],
       gkExamHistory: Array.isArray(gkExamHistory) ? gkExamHistory : [],
       mockExamHistory: Array.isArray(mockExamHistory) ? mockExamHistory : [],
       updatedAt: Date.now(),
@@ -303,6 +316,7 @@
     coding6Progress = p.coding6Progress && typeof p.coding6Progress === "object" ? p.coding6Progress : {};
     randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
     ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
+    ck3ExamHistory = Array.isArray(p.ck3ExamHistory) ? p.ck3ExamHistory : [];
     gkExamHistory = Array.isArray(p.gkExamHistory) ? p.gkExamHistory : [];
     mockExamHistory = Array.isArray(p.mockExamHistory) ? p.mockExamHistory : [];
   }
@@ -319,6 +333,7 @@
       coding6Progress: loadJson(CODING6_STORAGE_KEY, {}),
       randomExamHistory: loadArray(EXAM_HISTORY_KEY),
       ckExamHistory: loadArray(CK_HISTORY_KEY),
+      ck3ExamHistory: loadArray(CK3_HISTORY_KEY),
       gkExamHistory: loadArray(GK_HISTORY_KEY),
       mockExamHistory: loadArray(MOCK_HISTORY_KEY),
     };
@@ -336,6 +351,7 @@
       localStorage.removeItem(CODING6_STORAGE_KEY);
       localStorage.removeItem(EXAM_HISTORY_KEY);
       localStorage.removeItem(CK_HISTORY_KEY);
+      localStorage.removeItem(CK3_HISTORY_KEY);
       localStorage.removeItem(GK_HISTORY_KEY);
       localStorage.removeItem(MOCK_HISTORY_KEY);
     } catch (_) {}
@@ -365,6 +381,7 @@
     const exams =
       snap.randomExamHistory.length +
       snap.ckExamHistory.length +
+      snap.ck3ExamHistory.length +
       snap.gkExamHistory.length +
       snap.mockExamHistory.length;
     const hasAny = pyDone > 0 || ctDone > 0 || codeDone > 0 || exams > 0;
@@ -681,6 +698,7 @@
       tabParam === "gk-midterm" ||
       tabParam === "mock-synth" ||
       tabParam === "ck-exam" ||
+      tabParam === "ck3-exam" ||
       tabParam === "exam" ||
       (tabParam === "admin" && isAdminUser())
     ) {
@@ -793,6 +811,9 @@
     } else if (activeTab === "ck-exam") {
       url.searchParams.set("tab", "ck-exam");
       document.title = "Đề Kiểm Tra CK Tư Duy Tính Toán UET (20 Câu)";
+    } else if (activeTab === "ck3-exam") {
+      url.searchParams.set("tab", "ck3-exam");
+      document.title = "Đề Ôn Thi Cuối Kỳ Số 3 — Tư Duy Tính Toán (50 Câu)";
     } else if (activeTab === "exam") {
       url.searchParams.set("tab", "exam");
       document.title = "Thi Thử Ngẫu Nhiên 20 Câu — Python UET";
@@ -911,6 +932,12 @@
       ? ` (${ckExamHistory.length})`
       : "";
 
+    const ck3Badge = examModes["ck3-exam"].active
+      ? " (Đang thi)"
+      : ck3ExamHistory.length > 0
+      ? ` (${ck3ExamHistory.length})`
+      : "";
+
     const randBadge = examModes.exam.active
       ? " (Đang làm)"
       : randomExamHistory.length > 0
@@ -937,6 +964,10 @@
       <button type="button" class="tab-item ${activeTab === "ck-exam" ? "active" : ""}" data-tab="ck-exam">
         <span class="material-symbols-outlined" aria-hidden="true">school</span>
         <span class="tab-label">Đề CK UET${ckBadge}</span>
+      </button>
+      <button type="button" class="tab-item ${activeTab === "ck3-exam" ? "active" : ""}" data-tab="ck3-exam">
+        <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+        <span class="tab-label">Đề Ôn CK 003 (50 câu)${ck3Badge}</span>
       </button>
       <button type="button" class="tab-item ${activeTab === "exam" ? "active" : ""}" data-tab="exam">
         <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
@@ -1303,6 +1334,7 @@
   function syncExamTimer() {
     const anyActive =
       examModes["ck-exam"].active ||
+      examModes["ck3-exam"].active ||
       examModes.exam.active ||
       structuredExams["gk-midterm"].active ||
       structuredExams["mock-synth"].active;
@@ -1318,14 +1350,16 @@
     if (examTimerId !== null) return;
 
     examTimerId = window.setInterval(() => {
-      // Hết giờ tự nộp Đề CK File 1
-      const ckAct = examModes["ck-exam"].active;
-      if (ckAct && ckAct.limitSec > 0) {
-        const remain =
-          ckAct.limitSec - Math.floor((Date.now() - ckAct.startedAt) / 1000);
-        if (remain <= 0) {
-          submitExamForMode("ck-exam", true);
-          return;
+      // Hết giờ tự nộp Đề CK File 1 & Đề Ôn CK 003
+      for (const mKey of ["ck-exam", "ck3-exam"]) {
+        const mAct = examModes[mKey].active;
+        if (mAct && mAct.limitSec > 0) {
+          const remain =
+            mAct.limitSec - Math.floor((Date.now() - mAct.startedAt) / 1000);
+          if (remain <= 0) {
+            submitExamForMode(mKey, true);
+            return;
+          }
         }
       }
 
@@ -1358,7 +1392,7 @@
           }
         }
       } else if (
-        (activeTab === "ck-exam" || activeTab === "exam") &&
+        (activeTab === "ck-exam" || activeTab === "ck3-exam" || activeTab === "exam") &&
         examModes[activeTab].active
       ) {
         const curAct = examModes[activeTab].active;
@@ -1940,7 +1974,7 @@
             <button type="button" class="btn-submit" id="gkSubmitBtn">Nộp bài &amp; Chấm điểm (100đ)</button>
           </div>
         </div>
-        <div class="exam-qnav" aria-label="Điều hướng nhanh 20 câu hỏi">
+        <div class="exam-qnav" aria-label="Điều hướng nhanh ${totalQ} câu hỏi">
           ${navPillsHtml}
         </div>
       </div>
@@ -2153,12 +2187,21 @@
     renderStructuredLobby(modeKey);
   }
 
-  // ==================== ĐỀ CK FILE 1 & THI NGẪU NHIÊN 20 CÂU ====================
+  // ==================== ĐỀ CK FILE 1, ĐỀ ÔN CK 003 & THI NGẪU NHIÊN 20 CÂU ====================
+  function isMcqExamTab(tab) {
+    return tab === "ck-exam" || tab === "ck3-exam" || tab === "exam";
+  }
+
   function getHistoryList(mode) {
-    return mode === "ck-exam" ? ckExamHistory : randomExamHistory;
+    if (mode === "ck-exam") return ckExamHistory;
+    if (mode === "ck3-exam") return ck3ExamHistory;
+    return randomExamHistory;
   }
 
   function resolveSnapshotQuestion(snap) {
+    if (snap.source === "ck3") {
+      return { prefix: `Đề 003 #${snap.id}`, ex: ck3Map.get(snap.id) };
+    }
     if (snap.source === "ck") {
       return { prefix: `Câu CK ${formatNum(snap.id)}`, ex: ckMap.get(snap.id) };
     }
@@ -2167,6 +2210,34 @@
     }
     const id = snap.id || snap.exerciseId;
     return { prefix: `Bài ${formatNum(id)}`, ex: pyMap.get(id) };
+  }
+
+  function startCk3Exam() {
+    const st = examModes["ck3-exam"];
+    const ordered = st.shuffleOrder
+      ? shuffleArray(ck3Questions)
+      : ck3Questions.slice();
+
+    st.active = {
+      mode: "ck3-exam",
+      titleLabel: st.timed60m
+        ? "Đề Ôn Thi CK Số 3 — Mã 003 (60 phút)"
+        : "Đề Ôn Thi CK Số 3 — Mã 003 (Tự do)",
+      startedAt: Date.now(),
+      limitSec: st.timed60m ? CK3_TIME_LIMIT_SEC : 0,
+      items: ordered.map((q) => ({
+        key: `ck3:${q.id}`,
+        source: "ck3",
+        id: q.id,
+        prefix: `Câu ${q.id}`,
+        ex: q,
+      })),
+      answers: {},
+    };
+    st.reviewId = null;
+    syncExamTimer();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function startCkExam() {
@@ -2357,21 +2428,28 @@
 
   function renderExamLobbyForMode(mode) {
     const isCk = mode === "ck-exam";
+    const isCk3 = mode === "ck3-exam";
+    const isFixedExam = isCk || isCk3;
     const st = examModes[mode];
     const hist = getHistoryList(mode);
     const count = hist.length;
+    const fixedTotal = isCk3 ? ck3Questions.length || 50 : ckQuestions.length || 20;
 
     let avgScore10 = 0;
+    let avgCorrect = 0;
     let bestScore10 = 0;
     let bestCorrect = 0;
     if (count > 0) {
       let sum = 0;
+      let sumCorrect = 0;
       for (const rec of hist) {
         sum += rec.score10;
+        sumCorrect += rec.correct || 0;
         if (rec.score10 > bestScore10) bestScore10 = rec.score10;
         if (rec.correct > bestCorrect) bestCorrect = rec.correct;
       }
       avgScore10 = Math.round((sum / count) * 10) / 10;
+      avgCorrect = Math.round((sumCorrect / count) * 10) / 10;
     }
 
     const historyRowsHtml =
@@ -2379,7 +2457,9 @@
         ? `
           <div class="empty-state">
             ${
-              isCk
+              isCk3
+                ? 'Chưa có lượt làm Đề Ôn CK 003 nào. Bấm <strong>"Bắt đầu làm Đề Ôn CK 003 (50 câu)"</strong> ở trên để làm bài và chấm điểm!'
+                : isCk
                 ? 'Chưa có lượt làm Đề CK File 1 nào. Bấm <strong>"Bắt đầu làm Đề CK (20 câu)"</strong> ở trên để làm bài và chấm điểm!'
                 : 'Chưa có lịch sử thi ngẫu nhiên nào. Bấm <strong>"Bắt đầu kiểm tra (20 câu)"</strong> ở trên để thi thử ngay!'
             }
@@ -2389,7 +2469,7 @@
             .map((rec, idx) => {
               const tier = getScoreTier(rec.score10);
               const attemptNo = count - idx;
-              const badgeMain = isCk
+              const badgeMain = isFixedExam
                 ? `${rec.correct}/${rec.total}`
                 : `${rec.score10.toFixed(1)}đ`;
               return `
@@ -2418,7 +2498,23 @@
             })
             .join("");
 
-    const controlsHtml = isCk
+    const controlsHtml = isCk3
+      ? `
+        <div class="exam-controls-row">
+          <label class="open-mode-toggle">
+            <input type="checkbox" id="ck3TimedCheckbox" ${st.timed60m ? "checked" : ""} />
+            <span>Giới hạn thời gian 60 phút (Chuẩn Đề 003)</span>
+          </label>
+          <label class="open-mode-toggle">
+            <input type="checkbox" id="ck3ShuffleCheckbox" ${st.shuffleOrder ? "checked" : ""} />
+            <span>Xáo trộn thứ tự 50 câu hỏi</span>
+          </label>
+          <button type="button" class="btn-start-exam" id="startExamBtn">
+            🚀 Bắt đầu làm Đề Ôn CK 003 (50 câu)
+          </button>
+        </div>
+      `
+      : isCk
       ? `
         <div class="exam-controls-row">
           <label class="open-mode-toggle">
@@ -2456,14 +2552,18 @@
           <div>
             <h2 class="exam-hero-title">
               ${
-                isCk
+                isCk3
+                  ? "📘 Đề Ôn Thi Cuối Kỳ Số 3 — Môn Tư Duy Tính Toán (Mã đề 003 • 50 Câu)"
+                  : isCk
                   ? "🎓 Đề Kiểm Tra CK Tư Duy Tính Toán UET — File 1 (20 Câu • 20 Điểm)"
                   : "🎲 Kiểm tra ngẫu nhiên 20 câu"
               }
             </h2>
             <p class="exam-hero-desc">
               ${
-                isCk
+                isCk3
+                  ? "Đề ôn thi cuối kỳ gồm trọn bộ <strong>50 câu hỏi trắc nghiệm</strong> (Tư duy tính toán &amp; AI, cú pháp Python, vòng lặp, hàm, cấu trúc dữ liệu, tìm kiếm/sắp xếp, OOP, đệ quy, ngoại lệ &amp; tập tin), giới hạn chuẩn <strong>60 phút</strong>, chấm điểm tự động kèm giải thích chi tiết từng câu."
+                  : isCk
                   ? "Bộ đề thi Cuối kỳ học phần <strong>Tư duy tính toán (COM1050 - UET)</strong> gồm đúng <strong>20 câu hỏi trắc nghiệm</strong> từ File 1, giới hạn chuẩn <strong>24 phút</strong>, chấm điểm tự động trên thang 20 (và quy đổi thang 10) kèm lời giải chi tiết từng câu."
                   : "Mỗi lượt thi tự động rút ngẫu nhiên <strong>20 câu hỏi</strong> từ ngân hàng câu hỏi bạn chọn, chấm điểm theo thang 10 và lưu lại vào lịch sử kiểm tra."
               }
@@ -2482,8 +2582,8 @@
           <div class="exam-stat-label">Điểm trung bình</div>
           <div class="exam-stat-value">${
             count > 0
-              ? isCk
-                ? `${Math.round(avgScore10 * 2 * 10) / 10} / 20 (${avgScore10.toFixed(1)}đ)`
+              ? isFixedExam
+                ? `${avgCorrect} / ${fixedTotal} (${avgScore10.toFixed(1)}đ)`
                 : `${avgScore10.toFixed(1)} / 10`
               : "—"
           }</div>
@@ -2492,8 +2592,8 @@
           <div class="exam-stat-label">Điểm cao nhất</div>
           <div class="exam-stat-value ${bestScore10 >= 8 ? "good" : ""}">${
             count > 0
-              ? isCk
-                ? `${bestCorrect} / 20 (${bestScore10.toFixed(1)}đ)`
+              ? isFixedExam
+                ? `${bestCorrect} / ${fixedTotal} (${bestScore10.toFixed(1)}đ)`
                 : `${bestScore10.toFixed(1)} / 10`
               : "—"
           }</div>
@@ -2502,7 +2602,13 @@
 
       <div class="history-card">
         <div class="history-header">
-          <h3 class="history-title">📊 ${isCk ? "Lịch sử làm Đề CK File 1" : "Lịch sử kiểm tra ngẫu nhiên"} (${count})</h3>
+          <h3 class="history-title">📊 ${
+            isCk3
+              ? "Lịch sử làm Đề Ôn CK 003 (50 câu)"
+              : isCk
+              ? "Lịch sử làm Đề CK File 1"
+              : "Lịch sử kiểm tra ngẫu nhiên"
+          } (${count})</h3>
           ${
             count > 0
               ? `<button type="button" class="btn-ghost-danger" id="clearHistoryBtn">Xóa lịch sử này</button>`
@@ -2611,7 +2717,7 @@
             <button type="button" class="btn-submit" id="submitExamBtn">Nộp bài &amp; Chấm điểm</button>
           </div>
         </div>
-        <div class="exam-qnav" aria-label="Điều hướng nhanh 20 câu hỏi">
+        <div class="exam-qnav" aria-label="Điều hướng nhanh ${total} câu hỏi">
           ${navPillsHtml}
         </div>
       </div>
@@ -2633,6 +2739,8 @@
 
   function renderExamReviewForMode(mode, record) {
     const isCk = mode === "ck-exam";
+    const isCk3 = mode === "ck3-exam";
+    const isFixedExam = isCk || isCk3;
     const st = examModes[mode];
     const tier = getScoreTier(record.score10);
     const wrongCount = record.total - record.correct;
@@ -2742,7 +2850,7 @@
         </div>
         <div style="text-align: right;">
           <div class="exam-result-score-big ${tier}">
-            ${isCk ? record.correct : record.score10.toFixed(1)}<span style="font-size: 18px; color: var(--text-muted);">/${isCk ? record.total : "10"}</span>
+            ${isFixedExam ? record.correct : record.score10.toFixed(1)}<span style="font-size: 18px; color: var(--text-muted);">/${isFixedExam ? record.total : "10"}</span>
           </div>
         </div>
       </div>
@@ -2756,7 +2864,7 @@
         <div class="history-actions">
           <button type="button" class="btn-back-list" id="backToExamLobbyBtn">← Về lịch sử</button>
           <button type="button" class="btn-start-exam" id="startExamAgainBtn">
-            ${isCk ? "🔄 Làm lại Đề CK (20 câu)" : "🔄 Làm đề ngẫu nhiên mới"}
+            ${isCk3 ? "🔄 Làm lại Đề Ôn CK 003 (50 câu)" : isCk ? "🔄 Làm lại Đề CK (20 câu)" : "🔄 Làm đề ngẫu nhiên mới"}
           </button>
         </div>
       </div>
@@ -3011,7 +3119,7 @@
     } else if (isStructuredTab(activeTab)) {
       midtermViewEl.classList.remove("hidden");
       renderStructuredExamTab(activeTab);
-    } else if (activeTab === "ck-exam" || activeTab === "exam") {
+    } else if (isMcqExamTab(activeTab)) {
       examViewEl.classList.remove("hidden");
       renderExamView(activeTab);
     } else {
@@ -3360,20 +3468,24 @@
     }
   });
 
-  // Sự kiện cho 2 tab Kiểm tra ("ck-exam" & "exam")
+  // Sự kiện cho các tab Kiểm tra ("ck-exam", "ck3-exam" & "exam")
   examWorkspaceEl.addEventListener("change", (e) => {
-    if (activeTab !== "ck-exam" && activeTab !== "exam") return;
+    if (!isMcqExamTab(activeTab)) return;
     if (e.target.id === "examPoolSelect") {
       examModes.exam.pool = e.target.value;
     } else if (e.target.id === "ckTimedCheckbox") {
       examModes["ck-exam"].timed24m = e.target.checked;
     } else if (e.target.id === "ckShuffleCheckbox") {
       examModes["ck-exam"].shuffleOrder = e.target.checked;
+    } else if (e.target.id === "ck3TimedCheckbox") {
+      examModes["ck3-exam"].timed60m = e.target.checked;
+    } else if (e.target.id === "ck3ShuffleCheckbox") {
+      examModes["ck3-exam"].shuffleOrder = e.target.checked;
     }
   });
 
   examWorkspaceEl.addEventListener("click", (e) => {
-    if (activeTab !== "ck-exam" && activeTab !== "exam") return;
+    if (!isMcqExamTab(activeTab)) return;
     const mode = activeTab;
     const st = examModes[mode];
 
@@ -3383,6 +3495,8 @@
     ) {
       if (mode === "ck-exam") {
         startCkExam();
+      } else if (mode === "ck3-exam") {
+        startCk3Exam();
       } else {
         startRandomExam();
       }
@@ -3416,6 +3530,8 @@
       if (!ok) return;
       if (mode === "ck-exam") {
         ckExamHistory = [];
+      } else if (mode === "ck3-exam") {
+        ck3ExamHistory = [];
       } else {
         randomExamHistory = [];
       }
@@ -3439,6 +3555,8 @@
       const targetId = delBtn.getAttribute("data-delete-exam");
       if (mode === "ck-exam") {
         ckExamHistory = ckExamHistory.filter((r) => r.id !== targetId);
+      } else if (mode === "ck3-exam") {
+        ck3ExamHistory = ck3ExamHistory.filter((r) => r.id !== targetId);
       } else {
         randomExamHistory = randomExamHistory.filter((r) => r.id !== targetId);
       }
@@ -3659,6 +3777,8 @@
   function resetAllExamRuntimeStates() {
     examModes["ck-exam"].active = null;
     examModes["ck-exam"].reviewId = null;
+    examModes["ck3-exam"].active = null;
+    examModes["ck3-exam"].reviewId = null;
     examModes.exam.active = null;
     examModes.exam.reviewId = null;
     structuredExams["gk-midterm"].active = null;
@@ -3711,6 +3831,7 @@
   async function handleUserLogout() {
     const hasActiveExam =
       examModes["ck-exam"].active ||
+      examModes["ck3-exam"].active ||
       examModes.exam.active ||
       structuredExams["gk-midterm"].active ||
       structuredExams["mock-synth"].active;
@@ -4208,6 +4329,12 @@
           ts: r.timestamp,
           dur: r.durationSec,
         })),
+        ...(p.ck3ExamHistory || []).map((r) => ({
+          kind: "📘 Đề Ôn CK 003 (50 câu)",
+          scoreText: `${r.correct}/${r.total} (${Number(r.score10 || 0).toFixed(1)}đ)`,
+          ts: r.timestamp,
+          dur: r.durationSec,
+        })),
         ...(p.randomExamHistory || []).map((r) => ({
           kind: "🎲 Thi ngẫu nhiên 20 câu",
           scoreText: `${r.correct}/${r.total} (${Number(r.score10 || 0).toFixed(1)}đ)`,
@@ -4543,8 +4670,8 @@
                 <div class="admin-prog-label" style="margin-top: 2px;">(${(st.gkExams || 0) + (st.mockExams || 0)} lượt nộp)</div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">🎓 Đề CK / 🎲 Ngẫu nhiên</div>
-                <div class="admin-prog-val">CK: ${st.ckExams ? st.ckBest20 + "/20" : "—"} • Rand: ${st.randomExams ? Number(st.randomBest10 || 0).toFixed(1) + "đ" : "—"}</div>
+                <div class="admin-prog-label">🎓 Đề CK / CK 003 / 🎲 Ngẫu nhiên</div>
+                <div class="admin-prog-val">CK: ${st.ckExams ? st.ckBest20 + "/20" : "—"} • CK3: ${st.ck3Exams ? st.ck3Best50 + "/50" : "—"} • Rand: ${st.randomExams ? Number(st.randomBest10 || 0).toFixed(1) + "đ" : "—"}</div>
                 <div class="admin-prog-label" style="margin-top: 2px;">Tổng nộp bài lẻ: ${st.validSubmissions || 0} lần</div>
               </div>
             </div>

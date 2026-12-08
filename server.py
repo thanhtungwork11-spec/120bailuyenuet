@@ -111,6 +111,7 @@ def empty_progress() -> dict:
         "coding6Progress": {},
         "randomExamHistory": [],
         "ckExamHistory": [],
+        "ck3ExamHistory": [],
         "gkExamHistory": [],
         "mockExamHistory": [],
         "updatedAt": None,
@@ -186,6 +187,7 @@ def sanitize_progress(raw) -> dict:
         "coding6Progress": sanitize_coding_map(src.get("coding6Progress"), 100),
         "randomExamHistory": sanitize_history(src.get("randomExamHistory")),
         "ckExamHistory": sanitize_history(src.get("ckExamHistory")),
+        "ck3ExamHistory": sanitize_history(src.get("ck3ExamHistory")),
         "gkExamHistory": sanitize_history(src.get("gkExamHistory")),
         "mockExamHistory": sanitize_history(src.get("mockExamHistory")),
         "updatedAt": now_ms(),
@@ -255,6 +257,7 @@ def merge_progress(cloud_raw, guest_raw) -> dict:
         "coding6Progress": merge_coding_maps(c["coding6Progress"], g["coding6Progress"], 100),
         "randomExamHistory": merge_histories(c["randomExamHistory"], g["randomExamHistory"]),
         "ckExamHistory": merge_histories(c["ckExamHistory"], g["ckExamHistory"]),
+        "ck3ExamHistory": merge_histories(c["ck3ExamHistory"], g["ck3ExamHistory"]),
         "gkExamHistory": merge_histories(c["gkExamHistory"], g["gkExamHistory"]),
         "mockExamHistory": merge_histories(c["mockExamHistory"], g["mockExamHistory"]),
         "updatedAt": now_ms(),
@@ -288,6 +291,7 @@ def compute_stats(prog) -> dict:
 
     r_cnt = len(p.get("randomExamHistory") or [])
     ck_cnt = len(p.get("ckExamHistory") or [])
+    ck3_cnt = len(p.get("ck3ExamHistory") or [])
     gk_cnt = len(p.get("gkExamHistory") or [])
     m_cnt = len(p.get("mockExamHistory") or [])
     return {
@@ -304,11 +308,13 @@ def compute_stats(prog) -> dict:
         "randomBest10": max_of(p.get("randomExamHistory"), "score10"),
         "ckExams": ck_cnt,
         "ckBest20": max_of(p.get("ckExamHistory"), "correct"),
+        "ck3Exams": ck3_cnt,
+        "ck3Best50": max_of(p.get("ck3ExamHistory"), "correct"),
         "gkExams": gk_cnt,
         "gkBest100": max_of(p.get("gkExamHistory"), "totalEarned"),
         "mockExams": m_cnt,
         "mockBest100": max_of(p.get("mockExamHistory"), "totalEarned"),
-        "totalExams": r_cnt + ck_cnt + gk_cnt + m_cnt,
+        "totalExams": r_cnt + ck_cnt + ck3_cnt + gk_cnt + m_cnt,
         "updatedAt": p.get("updatedAt"),
     }
 

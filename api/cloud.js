@@ -181,6 +181,7 @@ function emptyProgress() {
     coding6Progress: {},
     randomExamHistory: [],
     ckExamHistory: [],
+    ck3ExamHistory: [],
     gkExamHistory: [],
     mockExamHistory: [],
     updatedAt: null,
@@ -253,6 +254,7 @@ function sanitizeProgress(raw) {
     coding6Progress: sanitizeCodingMap(src.coding6Progress, 100),
     randomExamHistory: sanitizeHistoryArray(src.randomExamHistory),
     ckExamHistory: sanitizeHistoryArray(src.ckExamHistory),
+    ck3ExamHistory: sanitizeHistoryArray(src.ck3ExamHistory),
     gkExamHistory: sanitizeHistoryArray(src.gkExamHistory),
     mockExamHistory: sanitizeHistoryArray(src.mockExamHistory),
     updatedAt: Date.now(),
@@ -332,6 +334,7 @@ function mergeProgress(cloudRaw, guestRaw) {
     coding6Progress: mergeCodingMaps(c.coding6Progress, g.coding6Progress, 100),
     randomExamHistory: mergeHistoryArrays(c.randomExamHistory, g.randomExamHistory),
     ckExamHistory: mergeHistoryArrays(c.ckExamHistory, g.ckExamHistory),
+    ck3ExamHistory: mergeHistoryArrays(c.ck3ExamHistory, g.ck3ExamHistory),
     gkExamHistory: mergeHistoryArrays(c.gkExamHistory, g.gkExamHistory),
     mockExamHistory: mergeHistoryArrays(c.mockExamHistory, g.mockExamHistory),
     updatedAt: Date.now(),
@@ -393,6 +396,7 @@ function computeStats(prog) {
 
   const randomExams = (p.randomExamHistory || []).length;
   const ckExams = (p.ckExamHistory || []).length;
+  const ck3Exams = (p.ck3ExamHistory || []).length;
   const gkExams = (p.gkExamHistory || []).length;
   const mockExams = (p.mockExamHistory || []).length;
 
@@ -410,11 +414,13 @@ function computeStats(prog) {
     randomBest10: maxOf(p.randomExamHistory, "score10"),
     ckExams,
     ckBest20: maxOf(p.ckExamHistory, "correct"),
+    ck3Exams,
+    ck3Best50: maxOf(p.ck3ExamHistory, "correct"),
     gkExams,
     gkBest100: maxOf(p.gkExamHistory, "totalEarned"),
     mockExams,
     mockBest100: maxOf(p.mockExamHistory, "totalEarned"),
-    totalExams: randomExams + ckExams + gkExams + mockExams,
+    totalExams: randomExams + ckExams + ck3Exams + gkExams + mockExams,
     updatedAt: p.updatedAt || null,
   };
 }

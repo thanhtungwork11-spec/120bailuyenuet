@@ -6,7 +6,7 @@
       key: "python",
       label: "Lập trình Python",
       icon: "code",
-      heading: "Lập trình Python — Danh sách các Bài (Bài 1–7)",
+      heading: "Lập trình Python — Danh sách các Bài (Bài 1–10)",
       desc: "Chọn từng Bài bên dưới để mở danh sách bài tập lập trình Python. Hoàn thành hết các bài tập trong một Bài sẽ tự động đánh dấu hoàn thành.",
     },
     algorithm: {
@@ -119,6 +119,48 @@
       bannerTheme: "theme-coding-7",
       problems: window.CODING7_PROBLEMS || [],
     },
+    "coding-8": {
+      key: "coding-8",
+      category: "python",
+      lessonNum: 8,
+      lessonBadge: "Bài 08",
+      lessonTitle: "Hàm & Lý Thuyết Số (Contest 3 — 28Tech)",
+      lessonDesc:
+        "31 bài tập Hàm & Lý thuyết số (Contest 3 — 28Tech): kiểm tra số nguyên tố, phân tích thừa số nguyên tố, số Sphenic/Smith/Hoàn hảo/Chính phương, Goldbach, Fibonacci và tổng hợp 13 hàm.",
+      topicsTag: "Hàm • Số nguyên tố • Fibonacci",
+      heading: "Bài 8: Hàm & Lý Thuyết Số (Contest 3 — 28Tech)",
+      shortLabel: "Bài 8 (Hàm & Lý Thuyết Số)",
+      bannerTheme: "theme-coding-8",
+      problems: window.CODING8_PROBLEMS || [],
+    },
+    "coding-9": {
+      key: "coding-9",
+      category: "python",
+      lessonNum: 9,
+      lessonBadge: "Bài 09",
+      lessonTitle: "Sàng Số Nguyên Tố & Mảng Cộng Dồn (Contest 6 — 28Tech)",
+      lessonDesc:
+        "6 bài tập QHD cơ bản, Sàng số nguyên tố & Mảng cộng dồn (Contest 6 — 28Tech): Giai thừa chia dư, Fibonacci, Tribonacci, đếm & tích số nguyên tố trên đoạn với T ≤ 10^4 truy vấn.",
+      topicsTag: "Sàng Eratosthenes • Prefix Sum • QHD",
+      heading: "Bài 9: Sàng Số Nguyên Tố & Mảng Cộng Dồn (Contest 6)",
+      shortLabel: "Bài 9 (Sàng NT & Cộng Dồn)",
+      bannerTheme: "theme-coding-9",
+      problems: window.CODING9_PROBLEMS || [],
+    },
+    "coding-10": {
+      key: "coding-10",
+      category: "python",
+      lessonNum: 10,
+      lessonBadge: "Bài 10",
+      lessonTitle: "Sắp Xếp & Tìm Kiếm (Contest 7 — 28Tech)",
+      lessonDesc:
+        "20 bài tập Sắp xếp, Tìm kiếm nhị phân & Hai con trỏ (Contest 7 — 28Tech): sắp xếp tùy biến, trộn 2 dãy, đếm cặp tổng/hiệu K, khiêu vũ, xếp gạch, vắt sữa bò, đèn lồng, Dragon và xếp trẻ.",
+      topicsTag: "Sắp xếp • Binary Search • Hai con trỏ",
+      heading: "Bài 10: Sắp Xếp & Tìm Kiếm (Contest 7 — 28Tech)",
+      shortLabel: "Bài 10 (Sắp Xếp & Tìm Kiếm)",
+      bannerTheme: "theme-coding-10",
+      problems: window.CODING10_PROBLEMS || [],
+    },
     "algo-1": {
       key: "algo-1",
       category: "algorithm",
@@ -135,7 +177,7 @@
     },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "algo-1"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -1699,6 +1741,15 @@
     if (portalParam === "algo-1" || lessonRaw === "algo-1") {
       activeModule = "algo-1";
       activeCategory = "algorithm";
+    } else if (portalParam === "coding-10" || lessonParam === 10) {
+      activeModule = "coding-10";
+      activeCategory = "python";
+    } else if (portalParam === "coding-9" || lessonParam === 9) {
+      activeModule = "coding-9";
+      activeCategory = "python";
+    } else if (portalParam === "coding-8" || lessonParam === 8) {
+      activeModule = "coding-8";
+      activeCategory = "python";
     } else if (portalParam === "coding-7" || lessonParam === 7) {
       activeModule = "coding-7";
       activeCategory = "python";
@@ -2089,6 +2140,9 @@
       initPortal === "coding-5" ||
       initPortal === "coding-6" ||
       initPortal === "coding-7" ||
+      initPortal === "coding-8" ||
+      initPortal === "coding-9" ||
+      initPortal === "coding-10" ||
       initPortal === "algo-1")
   ) {
     renderCodingPortal();

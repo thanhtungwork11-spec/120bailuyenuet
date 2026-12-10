@@ -180,6 +180,9 @@ function emptyProgress() {
     coding5Progress: {},
     coding6Progress: {},
     coding7Progress: {},
+    coding8Progress: {},
+    coding9Progress: {},
+    coding10Progress: {},
     algo1Progress: {},
     randomExamHistory: [],
     ckExamHistory: [],
@@ -256,6 +259,9 @@ function sanitizeProgress(raw) {
     coding5Progress: sanitizeCodingMap(src.coding5Progress, 100),
     coding6Progress: sanitizeCodingMap(src.coding6Progress, 100),
     coding7Progress: sanitizeCodingMap(src.coding7Progress, 100),
+    coding8Progress: sanitizeCodingMap(src.coding8Progress, 100),
+    coding9Progress: sanitizeCodingMap(src.coding9Progress, 100),
+    coding10Progress: sanitizeCodingMap(src.coding10Progress, 100),
     algo1Progress: sanitizeCodingMap(src.algo1Progress, 100),
     randomExamHistory: sanitizeHistoryArray(src.randomExamHistory),
     ckExamHistory: sanitizeHistoryArray(src.ckExamHistory),
@@ -339,6 +345,9 @@ function mergeProgress(cloudRaw, guestRaw) {
     coding5Progress: mergeCodingMaps(c.coding5Progress, g.coding5Progress, 100),
     coding6Progress: mergeCodingMaps(c.coding6Progress, g.coding6Progress, 100),
     coding7Progress: mergeCodingMaps(c.coding7Progress, g.coding7Progress, 100),
+    coding8Progress: mergeCodingMaps(c.coding8Progress, g.coding8Progress, 100),
+    coding9Progress: mergeCodingMaps(c.coding9Progress, g.coding9Progress, 100),
+    coding10Progress: mergeCodingMaps(c.coding10Progress, g.coding10Progress, 100),
     algo1Progress: mergeCodingMaps(c.algo1Progress, g.algo1Progress, 100),
     randomExamHistory: mergeHistoryArrays(c.randomExamHistory, g.randomExamHistory),
     ckExamHistory: mergeHistoryArrays(c.ckExamHistory, g.ckExamHistory),
@@ -398,6 +407,21 @@ function computeStats(prog) {
     if (v && v.completed) coding7Completed++;
     validSubmissions += Number(v && v.validSubmissions) || 0;
   }
+  let coding8Completed = 0;
+  for (const v of Object.values(p.coding8Progress || {})) {
+    if (v && v.completed) coding8Completed++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
+  let coding9Completed = 0;
+  for (const v of Object.values(p.coding9Progress || {})) {
+    if (v && v.completed) coding9Completed++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
+  let coding10Completed = 0;
+  for (const v of Object.values(p.coding10Progress || {})) {
+    if (v && v.completed) coding10Completed++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
   let algo1Completed = 0;
   for (const v of Object.values(p.algo1Progress || {})) {
     if (v && v.completed) algo1Completed++;
@@ -430,6 +454,9 @@ function computeStats(prog) {
     coding5Completed,
     coding6Completed,
     coding7Completed,
+    coding8Completed,
+    coding9Completed,
+    coding10Completed,
     algo1Completed,
     validSubmissions,
     randomExams,

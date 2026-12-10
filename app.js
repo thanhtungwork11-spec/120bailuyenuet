@@ -16,7 +16,10 @@
   const CODING4_STORAGE_KEY = "py_coding4_progress_v1"; // Tiến độ Luyện Viết Code - Bài 4 (OOP & Kế Thừa)
   const CODING5_STORAGE_KEY = "py_coding5_progress_v1"; // Tiến độ Luyện Viết Code - Bài 5 (Lab 08)
   const CODING6_STORAGE_KEY = "py_coding6_progress_v1"; // Tiến độ Luyện Viết Code - Bài 6 (Week 6)
-  const CODING7_STORAGE_KEY = "py_coding7_progress_v1"; // Tiến độ Luyện Viết Code - Bài 7 (Vòng Lặp 28Tech)
+  const CODING7_STORAGE_KEY = "py_coding7_progress_v1"; // Tiến độ Luyện Viết Code - Bài 7 (Vòng Lặp 28Tech & UET)
+  const CODING8_STORAGE_KEY = "py_coding8_progress_v1"; // Tiến độ Luyện Viết Code - Bài 8 (Hàm & Lý Thuyết Số)
+  const CODING9_STORAGE_KEY = "py_coding9_progress_v1"; // Tiến độ Luyện Viết Code - Bài 9 (Sàng NT & Cộng Dồn)
+  const CODING10_STORAGE_KEY = "py_coding10_progress_v1"; // Tiến độ Luyện Viết Code - Bài 10 (Sắp Xếp & Tìm Kiếm)
   const ALGO1_STORAGE_KEY = "py_algo1_progress_v1"; // Tiến độ Thuật Toán - Bài 1 (Binary Search)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
@@ -39,6 +42,9 @@
   const coding5Problems = window.CODING5_PROBLEMS || [];
   const coding6Problems = window.CODING6_PROBLEMS || [];
   const coding7Problems = window.CODING7_PROBLEMS || [];
+  const coding8Problems = window.CODING8_PROBLEMS || [];
+  const coding9Problems = window.CODING9_PROBLEMS || [];
+  const coding10Problems = window.CODING10_PROBLEMS || [];
   const algo1Problems = window.ALGO1_PROBLEMS || [];
 
   const fallbackPaper = {
@@ -72,6 +78,9 @@
   let coding5Progress = loadJson(CODING5_STORAGE_KEY, {});
   let coding6Progress = loadJson(CODING6_STORAGE_KEY, {});
   let coding7Progress = loadJson(CODING7_STORAGE_KEY, {});
+  let coding8Progress = loadJson(CODING8_STORAGE_KEY, {});
+  let coding9Progress = loadJson(CODING9_STORAGE_KEY, {});
+  let coding10Progress = loadJson(CODING10_STORAGE_KEY, {});
   let algo1Progress = loadJson(ALGO1_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
@@ -312,6 +321,9 @@
       coding5Progress: coding5Progress || {},
       coding6Progress: coding6Progress || {},
       coding7Progress: coding7Progress || {},
+      coding8Progress: coding8Progress || {},
+      coding9Progress: coding9Progress || {},
+      coding10Progress: coding10Progress || {},
       algo1Progress: algo1Progress || {},
       randomExamHistory: Array.isArray(randomExamHistory)
         ? randomExamHistory
@@ -336,6 +348,9 @@
     coding5Progress = p.coding5Progress && typeof p.coding5Progress === "object" ? p.coding5Progress : {};
     coding6Progress = p.coding6Progress && typeof p.coding6Progress === "object" ? p.coding6Progress : {};
     coding7Progress = p.coding7Progress && typeof p.coding7Progress === "object" ? p.coding7Progress : {};
+    coding8Progress = p.coding8Progress && typeof p.coding8Progress === "object" ? p.coding8Progress : {};
+    coding9Progress = p.coding9Progress && typeof p.coding9Progress === "object" ? p.coding9Progress : {};
+    coding10Progress = p.coding10Progress && typeof p.coding10Progress === "object" ? p.coding10Progress : {};
     algo1Progress = p.algo1Progress && typeof p.algo1Progress === "object" ? p.algo1Progress : {};
     randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
     ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
@@ -356,6 +371,9 @@
       coding5Progress: loadJson(CODING5_STORAGE_KEY, {}),
       coding6Progress: loadJson(CODING6_STORAGE_KEY, {}),
       coding7Progress: loadJson(CODING7_STORAGE_KEY, {}),
+      coding8Progress: loadJson(CODING8_STORAGE_KEY, {}),
+      coding9Progress: loadJson(CODING9_STORAGE_KEY, {}),
+      coding10Progress: loadJson(CODING10_STORAGE_KEY, {}),
       algo1Progress: loadJson(ALGO1_STORAGE_KEY, {}),
       randomExamHistory: loadArray(EXAM_HISTORY_KEY),
       ckExamHistory: loadArray(CK_HISTORY_KEY),
@@ -377,6 +395,9 @@
       localStorage.removeItem(CODING5_STORAGE_KEY);
       localStorage.removeItem(CODING6_STORAGE_KEY);
       localStorage.removeItem(CODING7_STORAGE_KEY);
+      localStorage.removeItem(CODING8_STORAGE_KEY);
+      localStorage.removeItem(CODING9_STORAGE_KEY);
+      localStorage.removeItem(CODING10_STORAGE_KEY);
       localStorage.removeItem(ALGO1_STORAGE_KEY);
       localStorage.removeItem(EXAM_HISTORY_KEY);
       localStorage.removeItem(CK_HISTORY_KEY);
@@ -409,6 +430,12 @@
       Object.values(snap.coding6Progress || {}).filter((v) => v && v.completed)
         .length +
       Object.values(snap.coding7Progress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.coding8Progress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.coding9Progress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.coding10Progress || {}).filter((v) => v && v.completed)
         .length +
       Object.values(snap.algo1Progress || {}).filter((v) => v && v.completed)
         .length;
@@ -698,12 +725,18 @@
       portal === "coding-5" ||
       portal === "coding-6" ||
       portal === "coding-7" ||
+      portal === "coding-8" ||
+      portal === "coding-9" ||
+      portal === "coding-10" ||
       portal === "algo-1"
     );
   }
 
   function getCodingStore(modKey) {
     if (modKey === "algo-1") return algo1Progress;
+    if (modKey === "coding-10") return coding10Progress;
+    if (modKey === "coding-9") return coding9Progress;
+    if (modKey === "coding-8") return coding8Progress;
     if (modKey === "coding-7") return coding7Progress;
     if (modKey === "coding-6") return coding6Progress;
     if (modKey === "coding-5") return coding5Progress;
@@ -715,6 +748,9 @@
 
   function setCodingStore(modKey, nextObj) {
     if (modKey === "algo-1") algo1Progress = nextObj;
+    else if (modKey === "coding-10") coding10Progress = nextObj;
+    else if (modKey === "coding-9") coding9Progress = nextObj;
+    else if (modKey === "coding-8") coding8Progress = nextObj;
     else if (modKey === "coding-7") coding7Progress = nextObj;
     else if (modKey === "coding-6") coding6Progress = nextObj;
     else if (modKey === "coding-5") coding5Progress = nextObj;
@@ -806,6 +842,12 @@
         lessonNum =
           lStr === "algo-1" || url.searchParams.get("portal") === "algo-1"
             ? "algo-1"
+            : lRaw === 10 || url.searchParams.get("portal") === "coding-10"
+            ? 10
+            : lRaw === 9 || url.searchParams.get("portal") === "coding-9"
+            ? 9
+            : lRaw === 8 || url.searchParams.get("portal") === "coding-8"
+            ? 8
             : lRaw === 7 || url.searchParams.get("portal") === "coding-7"
             ? 7
             : lRaw === 6 || url.searchParams.get("portal") === "coding-6"
@@ -827,6 +869,12 @@
       document.title =
         lessonNum === "algo-1"
           ? "Thuật toán Bài 1: Tìm Kiếm Nhị Phân (Binary Search) — Python UET"
+          : lessonNum === 10
+          ? "Viết Code Bài 10: Sắp Xếp & Tìm Kiếm (Contest 7 — 28Tech) — Python UET"
+          : lessonNum === 9
+          ? "Viết Code Bài 9: Sàng Số Nguyên Tố & Mảng Cộng Dồn (Contest 6) — Python UET"
+          : lessonNum === 8
+          ? "Viết Code Bài 8: Hàm & Lý Thuyết Số (Contest 3 — 28Tech) — Python UET"
           : lessonNum === 7
           ? "Viết Code Bài 7: Vòng Lặp (Contest 2 — 28Tech) — Python UET"
           : lessonNum === 6
@@ -936,6 +984,9 @@
     const code5Stats = countCodingStats(coding5Problems, coding5Progress);
     const code6Stats = countCodingStats(coding6Problems, coding6Progress);
     const code7Stats = countCodingStats(coding7Problems, coding7Progress);
+    const code8Stats = countCodingStats(coding8Problems, coding8Progress);
+    const code9Stats = countCodingStats(coding9Problems, coding9Progress);
+    const code10Stats = countCodingStats(coding10Problems, coding10Progress);
     const algo1Stats = countCodingStats(algo1Problems, algo1Progress);
     statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
     statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
@@ -947,6 +998,9 @@
       code5Stats.completed +
       code6Stats.completed +
       code7Stats.completed +
+      code8Stats.completed +
+      code9Stats.completed +
+      code10Stats.completed +
       algo1Stats.completed;
     const totalCodingProblems =
       code1Stats.total +
@@ -956,6 +1010,9 @@
       code5Stats.total +
       code6Stats.total +
       code7Stats.total +
+      code8Stats.total +
+      code9Stats.total +
+      code10Stats.total +
       algo1Stats.total;
     if (statCodingCompletedEl) {
       statCodingCompletedEl.textContent = `${totalCodingDone}/${totalCodingProblems}`;
@@ -973,6 +1030,9 @@
         code5Stats.submissions +
         code6Stats.submissions +
         code7Stats.submissions +
+        code8Stats.submissions +
+        code9Stats.submissions +
+        code10Stats.submissions +
         algo1Stats.submissions
     );
   }
@@ -4473,6 +4533,18 @@
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
         .sort((a, b) => a - b);
+      const code8DoneIds = Object.entries(p.coding8Progress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
+      const code9DoneIds = Object.entries(p.coding9Progress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
+      const code10DoneIds = Object.entries(p.coding10Progress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
       const algo1DoneIds = Object.entries(p.algo1Progress || {})
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
@@ -4534,8 +4606,8 @@
                 <div class="admin-prog-val">${ctDoneIds.length} / 100 câu</div>
               </div>
               <div class="admin-prog-cell">
-                <div class="admin-prog-label">Viết Code (Python B1–B7 &amp; Thuật toán)</div>
-                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length} • B6: ${code6DoneIds.length}/${coding6Problems.length} • B7: ${code7DoneIds.length}/${coding7Problems.length} • TT1: ${algo1DoneIds.length}/${algo1Problems.length}</div>
+                <div class="admin-prog-label">Viết Code (Python B1–B10 &amp; Thuật toán)</div>
+                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length} • B6: ${code6DoneIds.length}/${coding6Problems.length} • B7: ${code7DoneIds.length}/${coding7Problems.length} • B8: ${code8DoneIds.length}/${coding8Problems.length} • B9: ${code9DoneIds.length}/${coding9Problems.length} • B10: ${code10DoneIds.length}/${coding10Problems.length} • TT1: ${algo1DoneIds.length}/${algo1Problems.length}</div>
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Lượt nộp đúng</div>
@@ -4665,6 +4737,45 @@
             </div>
 
             <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              🔢 Code Bài 8 (Hàm &amp; Lý Thuyết Số) đã xong (${code8DoneIds.length}/${coding8Problems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
+              ${
+                code8DoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : code8DoneIds
+                      .map((id) => `<span class="done-ex-pill">B8 #${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              ⚡ Code Bài 9 (Sàng NT &amp; Mảng Cộng Dồn) đã xong (${code9DoneIds.length}/${coding9Problems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
+              ${
+                code9DoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : code9DoneIds
+                      .map((id) => `<span class="done-ex-pill">B9 #${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              🔍 Code Bài 10 (Sắp Xếp &amp; Tìm Kiếm) đã xong (${code10DoneIds.length}/${coding10Problems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
+              ${
+                code10DoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : code10DoneIds
+                      .map((id) => `<span class="done-ex-pill">B10 #${formatNum(id)} ✓</span>`)
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
               🌳 Thuật toán Bài 1 (Tìm Kiếm Nhị Phân) đã xong (${algo1DoneIds.length}/${algo1Problems.length}):
             </div>
             <div class="completed-pills-wrap" style="margin-bottom: 16px;">
@@ -4763,6 +4874,9 @@
         const code5Done = st.coding5Completed || 0;
         const code6Done = st.coding6Completed || 0;
         const code7Done = st.coding7Completed || 0;
+        const code8Done = st.coding8Completed || 0;
+        const code9Done = st.coding9Completed || 0;
+        const code10Done = st.coding10Completed || 0;
         const algo1Done = st.algo1Completed || 0;
         const codeTotal = codingProblems.length || 14;
         const code2Total = coding2Problems.length || 25;
@@ -4771,15 +4885,18 @@
         const code5Total = coding5Problems.length || 13;
         const code6Total = coding6Problems.length || 22;
         const code7Total = coding7Problems.length || 65;
+        const code8Total = coding8Problems.length || 31;
+        const code9Total = coding9Problems.length || 6;
+        const code10Total = coding10Problems.length || 20;
         const algo1Total = algo1Problems.length || 24;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
         const allCodeTotal =
-          codeTotal + code2Total + code3Total + code4Total + code5Total + code6Total + code7Total + algo1Total;
+          codeTotal + code2Total + code3Total + code4Total + code5Total + code6Total + code7Total + code8Total + code9Total + code10Total + algo1Total;
         const allCodePct = Math.min(
           100,
           Math.round(
-            ((codeDone + code2Done + code3Done + code4Done + code5Done + code6Done + code7Done + algo1Done) /
+            ((codeDone + code2Done + code3Done + code4Done + code5Done + code6Done + code7Done + code8Done + code9Done + code10Done + algo1Done) /
               allCodeTotal) *
               100
           )
@@ -4865,7 +4982,7 @@
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">💻 Viết Code (Python &amp; Thuật toán)</div>
-                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total} • B6: ${code6Done}/${code6Total} • B7: ${code7Done}/${code7Total} • TT1: ${algo1Done}/${algo1Total}</div>
+                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total} • B6: ${code6Done}/${code6Total} • B7: ${code7Done}/${code7Total} • B8: ${code8Done}/${code8Total} • B9: ${code9Done}/${code9Total} • B10: ${code10Done}/${code10Total} • TT1: ${algo1Done}/${algo1Total}</div>
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${allCodePct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
@@ -4914,6 +5031,9 @@
           (u.stats.coding5Completed || 0) +
           (u.stats.coding6Completed || 0) +
           (u.stats.coding7Completed || 0) +
+          (u.stats.coding8Completed || 0) +
+          (u.stats.coding9Completed || 0) +
+          (u.stats.coding10Completed || 0) +
           (u.stats.algo1Completed || 0);
         totalExamRuns += u.stats.totalExams || 0;
       }

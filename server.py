@@ -110,6 +110,9 @@ def empty_progress() -> dict:
         "coding5Progress": {},
         "coding6Progress": {},
         "coding7Progress": {},
+        "coding8Progress": {},
+        "coding9Progress": {},
+        "coding10Progress": {},
         "algo1Progress": {},
         "randomExamHistory": [],
         "ckExamHistory": [],
@@ -189,6 +192,9 @@ def sanitize_progress(raw) -> dict:
         "coding5Progress": sanitize_coding_map(src.get("coding5Progress"), 100),
         "coding6Progress": sanitize_coding_map(src.get("coding6Progress"), 100),
         "coding7Progress": sanitize_coding_map(src.get("coding7Progress"), 100),
+        "coding8Progress": sanitize_coding_map(src.get("coding8Progress"), 100),
+        "coding9Progress": sanitize_coding_map(src.get("coding9Progress"), 100),
+        "coding10Progress": sanitize_coding_map(src.get("coding10Progress"), 100),
         "algo1Progress": sanitize_coding_map(src.get("algo1Progress"), 100),
         "randomExamHistory": sanitize_history(src.get("randomExamHistory")),
         "ckExamHistory": sanitize_history(src.get("ckExamHistory")),
@@ -262,6 +268,9 @@ def merge_progress(cloud_raw, guest_raw) -> dict:
         "coding5Progress": merge_coding_maps(c["coding5Progress"], g["coding5Progress"], 100),
         "coding6Progress": merge_coding_maps(c["coding6Progress"], g["coding6Progress"], 100),
         "coding7Progress": merge_coding_maps(c["coding7Progress"], g["coding7Progress"], 100),
+        "coding8Progress": merge_coding_maps(c["coding8Progress"], g["coding8Progress"], 100),
+        "coding9Progress": merge_coding_maps(c["coding9Progress"], g["coding9Progress"], 100),
+        "coding10Progress": merge_coding_maps(c["coding10Progress"], g["coding10Progress"], 100),
         "algo1Progress": merge_coding_maps(c["algo1Progress"], g["algo1Progress"], 100),
         "randomExamHistory": merge_histories(c["randomExamHistory"], g["randomExamHistory"]),
         "ckExamHistory": merge_histories(c["ckExamHistory"], g["ckExamHistory"]),
@@ -284,6 +293,9 @@ def compute_stats(prog) -> dict:
     code5_done = sum(1 for v in p.get("coding5Progress", {}).values() if v and v.get("completed"))
     code6_done = sum(1 for v in p.get("coding6Progress", {}).values() if v and v.get("completed"))
     code7_done = sum(1 for v in p.get("coding7Progress", {}).values() if v and v.get("completed"))
+    code8_done = sum(1 for v in p.get("coding8Progress", {}).values() if v and v.get("completed"))
+    code9_done = sum(1 for v in p.get("coding9Progress", {}).values() if v and v.get("completed"))
+    code10_done = sum(1 for v in p.get("coding10Progress", {}).values() if v and v.get("completed"))
     algo1_done = sum(1 for v in p.get("algo1Progress", {}).values() if v and v.get("completed"))
     subs = (
         sum(int(v.get("validSubmissions") or 0) for v in p.get("pyProgress", {}).values() if v)
@@ -295,6 +307,9 @@ def compute_stats(prog) -> dict:
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding5Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding6Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding7Progress", {}).values() if v)
+        + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding8Progress", {}).values() if v)
+        + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding9Progress", {}).values() if v)
+        + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding10Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("algo1Progress", {}).values() if v)
     )
 
@@ -318,6 +333,9 @@ def compute_stats(prog) -> dict:
         "coding5Completed": code5_done,
         "coding6Completed": code6_done,
         "coding7Completed": code7_done,
+        "coding8Completed": code8_done,
+        "coding9Completed": code9_done,
+        "coding10Completed": code10_done,
         "algo1Completed": algo1_done,
         "validSubmissions": subs,
         "randomExams": r_cnt,

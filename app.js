@@ -4652,7 +4652,7 @@
             </div>
 
             <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
-              🔁 Code Bài 7 (Vòng Lặp — 28Tech) đã xong (${code7DoneIds.length}/${coding7Problems.length}):
+              🔁 Code Bài 7 (Vòng Lặp — 28Tech & Buổi 5 UET) đã xong (${code7DoneIds.length}/${coding7Problems.length}):
             </div>
             <div class="completed-pills-wrap" style="margin-bottom: 14px;">
               ${
@@ -4770,7 +4770,7 @@
         const code4Total = coding4Problems.length || 30;
         const code5Total = coding5Problems.length || 13;
         const code6Total = coding6Problems.length || 22;
-        const code7Total = coding7Problems.length || 31;
+        const code7Total = coding7Problems.length || 65;
         const algo1Total = algo1Problems.length || 24;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));

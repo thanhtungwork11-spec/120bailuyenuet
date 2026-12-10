@@ -1,4 +1,4 @@
-// Bộ 31 bài tập Luyện Viết Code — Bài 7: Vòng Lặp (28Tech Contest 2)
+// Bộ 65 bài tập Luyện Viết Code — Bài 7: Vòng Lặp (31 bài 28Tech Contest 2 + 34 bài Buổi 5 UET W4A1–W4A34)
 window.CODING7_PROBLEMS = [
   {
     "id": 1,
@@ -1847,6 +1847,1944 @@ window.CODING7_PROBLEMS = [
         "isSample": false,
         "input": "2\n7\n8",
         "expectedOutput": "ODD\nEVEN"
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "code": "W4A1",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A1 — SumOfNumBers] Tính tổng từ 1 đến n",
+    "description": "Viết chương trình Python sử dụng một trong 2 loại vòng lặp `for` hoặc `while` để tính tổng các số nguyên từ $1$ đến $n$ ($n \\le 1000$).",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra một số nguyên là tổng 1 + 2 + ... + n.",
+    "examplesInline": [
+      "n = 3 → 6",
+      "n = 100 → 5050"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 1000"
+    ],
+    "note": "Khởi tạo biến `total = 0`, duyệt `i` từ `1` đến `n` và cộng dồn `total += i`.",
+    "hints": [
+      "Dùng `for i in range(1, n + 1): total += i`.",
+      "Kiểm tra lại bằng công thức `n * (n + 1) // 2`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "3",
+        "expectedOutput": "6",
+        "explanation": "1 + 2 + 3 = 6."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "5",
+        "expectedOutput": "15"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "100",
+        "expectedOutput": "5050"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "1000",
+        "expectedOutput": "500500"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "50",
+        "expectedOutput": "1275"
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "code": "W4A2",
+    "topic": "Buổi 5 UET — Số nguyên tố & Ước số",
+    "difficulty": "Dễ",
+    "title": "[W4A2 — PrimeNumber] Nhập số nguyên dương & kiểm tra số nguyên tố",
+    "description": "Viết chương trình nhập vào một số nguyên tới khi được một số nguyên dương thì thôi. Kiểm tra số nguyên dương vừa nhập có phải là số nguyên tố hay không.",
+    "inputFormat": "Gồm một hoặc nhiều dòng, mỗi dòng chứa một số nguyên; dừng đọc ngay khi gặp số nguyên dương đầu tiên.",
+    "outputFormat": "In ra `True` nếu số đó là số nguyên tố, ngược lại in `False`.",
+    "examplesInline": [
+      "n = 7 → True",
+      "n = 4 → False"
+    ],
+    "constraints": [
+      "Các số nhập vào là số nguyên; số dương đầu tiên ≤ 10^9"
+    ],
+    "note": "Số nguyên tố là số nguyên dương lớn hơn 1 chỉ chia hết cho 1 và chính nó (số 1 không phải số nguyên tố).",
+    "hints": [
+      "Dùng vòng `while True` đọc số cho tới khi gặp `n > 0`.",
+      "Kiểm tra ước từ `2` đến `int(n ** 0.5) + 1`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "import sys, math\nnums = [int(x) for x in sys.stdin.read().split()]\nn = next(x for x in nums if x > 0)\nif n < 2:\n    print(False)\nelse:\n    ok = True\n    for i in range(2, math.isqrt(n) + 1):\n        if n % i == 0:\n            ok = False\n            break\n    print(ok)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "4",
+        "expectedOutput": "False",
+        "explanation": "4 chia hết cho 2 nên không phải số nguyên tố."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "7",
+        "expectedOutput": "True"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "13",
+        "expectedOutput": "True"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "9",
+        "expectedOutput": "False"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "100",
+        "expectedOutput": "False"
+      },
+      {
+        "id": 6,
+        "isSample": false,
+        "input": "-5\n0\n17",
+        "expectedOutput": "True"
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "code": "W4A3",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A3 — Factorial] Tính giai thừa n!",
+    "description": "Viết chương trình tính giai thừa của một số nguyên dương $n$ cho trước ($n! = 1 \\times 2 \\times \\dots \\times n$) với $0 < n < 100$.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra giá trị của n!.",
+    "examplesInline": [
+      "n = 3 → 6",
+      "n = 5 → 120"
+    ],
+    "constraints": [
+      "0 < n < 100"
+    ],
+    "note": "Python hỗ trợ số nguyên lớn (big integer) nên tính trực tiếp `n!` với `n < 100` không lo tràn số.",
+    "hints": [
+      "Khởi tạo `res = 1`, duyệt `i` từ `2` đến `n` và nhân `res *= i`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\nres = 1\nfor i in range(2, n + 1):\n    res *= i\nprint(res)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "3",
+        "expectedOutput": "6",
+        "explanation": "3! = 1 × 2 × 3 = 6."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "4",
+        "expectedOutput": "24"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "1",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "5",
+        "expectedOutput": "120"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "8",
+        "expectedOutput": "40320"
+      },
+      {
+        "id": 6,
+        "isSample": false,
+        "input": "10",
+        "expectedOutput": "3628800"
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "code": "W4A4",
+    "topic": "Buổi 5 UET — Phân tích chữ số",
+    "difficulty": "Dễ",
+    "title": "[W4A4 — CountingDigits] Đếm số chữ số (không dùng string)",
+    "description": "Viết chương trình nhập vào một số nguyên $n$ và in ra màn hình số chữ số (trừ dấu âm) của số đó. **Không dùng kiểu dữ liệu string**.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên n (có thể âm, bằng 0 hoặc dương).",
+    "outputFormat": "In ra một số nguyên là số chữ số của n.",
+    "examplesInline": [
+      "n = 234 → 3",
+      "n = -1593 → 4"
+    ],
+    "constraints": [
+      "|n| ≤ 10^18"
+    ],
+    "note": "Lấy trị tuyệt đối `n = abs(n)`. Nếu `n == 0` thì có 1 chữ số; ngược lại lặp `n //= 10` và tăng biến đếm cho đến khi `n == 0`.",
+    "hints": [
+      "Dùng `n = abs(int(input()))` rồi chia nguyên cho 10 trong vòng `while n > 0`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = abs(int(input()))\nif n == 0:\n    print(1)\nelse:\n    cnt = 0\n    while n > 0:\n        cnt += 1\n        n //= 10\n    print(cnt)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "234",
+        "expectedOutput": "3",
+        "explanation": "234 có 3 chữ số."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "-1593",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "1234567",
+        "expectedOutput": "7"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "-1223240",
+        "expectedOutput": "7"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "243430",
+        "expectedOutput": "6"
+      },
+      {
+        "id": 6,
+        "isSample": false,
+        "input": "0",
+        "expectedOutput": "1"
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "code": "W4A5",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A5 — MeaningOfLife] Tìm số 42 — Ý nghĩa cuộc sống",
+    "description": "Trong cuốn *The Hitchhiker's Guide to the Galaxy* của Douglas Adams, câu trả lời cho câu hỏi lớn nhất về sự sống, vũ trụ và tất cả mọi thứ là **42**.\n\nHãy viết chương trình nhận vào một số nguyên dương $n$ và một dãy gồm $n$ số nguyên. Nếu trong $n$ số nguyên đó có số `42` thì in ra màn hình dòng chữ `I've found the meaning of life!`, ngược lại in ra dòng chữ `It's a joke!`.",
+    "inputFormat": "Dòng 1: số nguyên dương n.\nDòng 2: n số nguyên cách nhau bởi dấu cách.",
+    "outputFormat": "In ra `I've found the meaning of life!` nếu dãy chứa 42, ngược lại in `It's a joke!`.",
+    "examplesInline": [
+      "n = 5, dãy: 1 192 32 42 39 → I've found the meaning of life!",
+      "n = 2, dãy: 3 4 → It's a joke!"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^5"
+    ],
+    "note": "Chú ý dùng đúng dấu nháy đơn chuẩn ASCII `'` trong `I've` và `It's`.",
+    "hints": [
+      "Đọc `n` và danh sách `arr`, kiểm tra `42 in arr` hoặc duyệt vòng `for` tìm `x == 42`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nn = data[0]\narr = data[1:1 + n]\nprint(\"I've found the meaning of life!\" if 42 in arr else \"It's a joke!\")\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "5\n1 192 32 42 39",
+        "expectedOutput": "I've found the meaning of life!",
+        "explanation": "Dãy có chứa số 42."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "2\n3 4",
+        "expectedOutput": "It's a joke!"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "5\n54 23 12 34 42",
+        "expectedOutput": "I've found the meaning of life!"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "10\n1 2 3 4 4 5 6 7 8 9",
+        "expectedOutput": "It's a joke!"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "7\n42 54 6 7 8 12 89",
+        "expectedOutput": "I've found the meaning of life!"
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "code": "W4A6",
+    "topic": "Buổi 5 UET — Số nguyên tố & Ước số",
+    "difficulty": "Dễ",
+    "title": "[W4A6 — SumPrimesInRange] Tổng các số nguyên tố trong đoạn [a, b]",
+    "description": "Nhập hai số nguyên dương $a, b$ ($a \\le b$). Hãy tính tổng các số nguyên tố trong đoạn $[a, b]$.",
+    "inputFormat": "Một dòng chứa hai số nguyên dương a và b cách nhau bởi dấu cách.",
+    "outputFormat": "In ra tổng các số nguyên tố thuộc đoạn [a, b].",
+    "examplesInline": [
+      "a = 2, b = 10 → 17 (2 + 3 + 5 + 7)",
+      "a = 14, b = 16 → 0"
+    ],
+    "constraints": [
+      "1 ≤ a ≤ b ≤ 10^5"
+    ],
+    "note": "Số 1 không phải là số nguyên tố; nếu không có số nguyên tố nào trong đoạn thì tổng là `0`.",
+    "hints": [
+      "Viết hàm `is_prime(x)` kiểm tra đến `isqrt(x)` rồi cộng dồn cho `x` trong `range(a, b + 1)`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "import math\na, b = map(int, input().split())\ndef is_prime(x):\n    if x < 2:\n        return False\n    for i in range(2, math.isqrt(x) + 1):\n        if x % i == 0:\n            return False\n    return True\nprint(sum(x for x in range(a, b + 1) if is_prime(x)))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "2 10",
+        "expectedOutput": "17",
+        "explanation": "Các số nguyên tố trong [2, 10] là 2, 3, 5, 7 → tổng = 17."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "1 1",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "14 16",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "10 20",
+        "expectedOutput": "60"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "100 120",
+        "expectedOutput": "533"
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "code": "W4A7",
+    "topic": "Buổi 5 UET — Số nguyên tố & Ước số",
+    "difficulty": "Trung bình",
+    "title": "[W4A7 — LargestPrimeFactor] Ước số nguyên tố lớn nhất của n",
+    "description": "Nhập vào số nguyên dương $n$ ($n \\ge 2$). Hãy in ra ước số nguyên tố lớn nhất của $n$.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra ước số nguyên tố lớn nhất của n.",
+    "examplesInline": [
+      "n = 10 → 5",
+      "n = 97 → 97"
+    ],
+    "constraints": [
+      "2 ≤ n ≤ 10^12"
+    ],
+    "note": "Phân tích thừa số nguyên tố bằng cách chia liên tiếp cho `d` từ `2` tới `sqrt(n)`. Nếu sau vòng lặp `n > 1` thì phần còn lại `n` chính là ước nguyên tố lớn nhất.",
+    "hints": [
+      "Chia hết cho 2 trước, sau đó duyệt `d = 3, 5, 7, ...` khi `d * d <= n`.",
+      "Mỗi khi `n % d == 0`, cập nhật `ans = d` và chia `n //= d` đến khi hết chia hết."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\nans = 1\nd = 2\nwhile d * d <= n:\n    while n % d == 0:\n        ans = d\n        n //= d\n    d += 1 if d == 2 else 2\nif n > 1:\n    ans = n\nprint(ans)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "10",
+        "expectedOutput": "5",
+        "explanation": "10 = 2 × 5 → ước nguyên tố lớn nhất là 5."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "27",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "97",
+        "expectedOutput": "97"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "64",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "99991",
+        "expectedOutput": "99991"
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "code": "W4A8",
+    "topic": "Buổi 5 UET — Phân tích chữ số",
+    "difficulty": "Trung bình",
+    "title": "[W4A8 — ReverseAddPalindrome] Cộng số đảo ngược tới khi đối xứng",
+    "description": "Nhập số nguyên dương $n$. Lặp lại phép toán `n = n + reverse(n)` cho đến khi $n$ là số đối xứng (palindrome). In ra số bước đã thực hiện và giá trị palindrome thu được.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra hai số nguyên trên cùng một dòng cách nhau bởi dấu cách: số bước và số palindrome cuối cùng.",
+    "examplesInline": [
+      "n = 56 → 1 121 (56 + 65 = 121)",
+      "n = 89 → 24 8813200023188"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^6 (đảm bảo hội tụ về số đối xứng)"
+    ],
+    "note": "Nếu `n` ban đầu đã là số đối xứng thì số bước là `0` và kết quả là `0 n`.",
+    "hints": [
+      "Hàm đảo ngược số: `int(str(n)[::-1])` hoặc tách từng chữ số bằng `% 10` và `// 10`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\nsteps = 0\nwhile str(n) != str(n)[::-1]:\n    n += int(str(n)[::-1])\n    steps += 1\nprint(steps, n)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "56",
+        "expectedOutput": "1 121",
+        "explanation": "Bước 1: 56 + 65 = 121 (đối xứng)."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "57",
+        "expectedOutput": "2 363"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "87",
+        "expectedOutput": "4 4884"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "89",
+        "expectedOutput": "24 8813200023188"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "195",
+        "expectedOutput": "4 9339"
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "code": "W4A9",
+    "topic": "Buổi 5 UET — Phân tích chữ số",
+    "difficulty": "Trung bình",
+    "title": "[W4A9 — PerfectSquaresDistinctDigits] Số chính phương có các chữ số khác nhau",
+    "description": "Nhập vào số nguyên dương $n$. In ra tất cả các số chính phương nguyên dương $\\le n$ có các chữ số đôi một khác nhau (in theo thứ tự tăng dần, trên cùng một hàng, cách nhau bởi một dấu cách). Nếu không có, in ra `(no number)`.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên n.",
+    "outputFormat": "In các số chính phương thỏa mãn trên một dòng, cách nhau bởi 1 dấu cách; nếu không có thì in `(no number)`.",
+    "examplesInline": [
+      "n = 10 → 1 4 9",
+      "n = 50 → 1 4 9 16 25 36 49"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^7"
+    ],
+    "note": "Duyệt `k` từ `1` sao cho `k * k <= n`, kiểm tra `len(set(str(sq))) == len(str(sq))`.",
+    "hints": [
+      "Bắt đầu từ `k = 1`, dừng khi `k * k > n`.",
+      "Dùng `set(str(sq))` để kiểm tra nhanh các chữ số đôi một khác nhau."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\nres = []\nk = 1\nwhile k * k <= n:\n    sq = k * k\n    s = str(sq)\n    if len(set(s)) == len(s):\n        res.append(str(sq))\n    k += 1\nprint(' '.join(res) if res else '(no number)')\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "10",
+        "expectedOutput": "1 4 9",
+        "explanation": "Các số chính phương ≤ 10 đều có các chữ số khác nhau: 1, 4, 9."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "50",
+        "expectedOutput": "1 4 9 16 25 36 49"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "100",
+        "expectedOutput": "1 4 9 16 25 36 49 64 81"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "1000",
+        "expectedOutput": "1 4 9 16 25 36 49 64 81 169 196 256 289 324 361 529 576 625 729 784 841 961"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "5000",
+        "expectedOutput": "1 4 9 16 25 36 49 64 81 169 196 256 289 324 361 529 576 625 729 784 841 961 1024 1089 1296 1369 1764 1849 1936 2304 2401 2601 2704 2809 2916 3025 3249 3481 3721 4096 4356 4761"
+      }
+    ]
+  },
+  {
+    "id": 41,
+    "code": "W4A10",
+    "topic": "Buổi 5 UET — Vòng lặp nâng cao",
+    "difficulty": "Trung bình",
+    "title": "[W4A10 — LongestCollatzUpToN] Dãy Collatz dài nhất trong [1, n]",
+    "description": "Dãy Collatz bắt đầu từ số nguyên dương $x$ được xác định: nếu $x$ chẵn thì $x \\leftarrow x/2$, nếu $x$ lẻ thì $x \\leftarrow 3x + 1$, lặp cho đến khi $x = 1$. Độ dài dãy là số phần tử của dãy (tính cả $x$ ban đầu và số $1$).\n\nNhập vào số nguyên dương $n$. Tìm số $x \\in [1, n]$ có độ dài dãy Collatz lớn nhất và in ra `x L`. Nếu có nhiều số cùng độ dài lớn nhất, chọn số $x$ nhỏ nhất.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra `x L` cách nhau bởi một dấu cách.",
+    "examplesInline": [
+      "n = 10 → 9 20",
+      "n = 50 → 27 112"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^5"
+    ],
+    "note": "Dùng bảng ghi nhớ (`memo = {1: 1}`) để tránh tính lặp lại độ dài các số đã thăm, giúp chạy rất nhanh.",
+    "hints": [
+      "Độ dài của `1` là `1`.",
+      "Chỉ cập nhật `best_len` khi `L > best_len` (dấu `>` nghiêm ngặt) để tự động giữ số `x` nhỏ nhất khi hòa."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\nmemo = {1: 1}\ndef collatz_len(x):\n    path = []\n    cur = x\n    while cur not in memo:\n        path.append(cur)\n        cur = cur // 2 if cur % 2 == 0 else 3 * cur + 1\n    length = memo[cur]\n    for v in reversed(path):\n        length += 1\n        memo[v] = length\n    return memo[x]\nbest_x, best_len = 1, 1\nfor i in range(1, n + 1):\n    l = collatz_len(i)\n    if l > best_len:\n        best_len = l\n        best_x = i\nprint(best_x, best_len)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "10",
+        "expectedOutput": "9 20",
+        "explanation": "Trong [1, 10], số 9 có dãy Collatz dài nhất gồm 20 phần tử."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "20",
+        "expectedOutput": "18 21"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "50",
+        "expectedOutput": "27 112"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "100",
+        "expectedOutput": "97 119"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "200",
+        "expectedOutput": "171 125"
+      }
+    ]
+  },
+  {
+    "id": 42,
+    "code": "W4A11",
+    "topic": "Buổi 5 UET — Số nguyên tố & Ước số",
+    "difficulty": "Dễ",
+    "title": "[W4A11 — EvenDivisors] Đếm số lượng ước số chẵn của n",
+    "description": "Viết chương trình đếm số lượng ước số chẵn của số nguyên dương $n$ với $n < 10^6$.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra một số nguyên là số lượng ước số chẵn của n.",
+    "examplesInline": [
+      "n = 8 → 3 (các ước chẵn: 2, 4, 8)",
+      "n = 17 → 0"
+    ],
+    "constraints": [
+      "1 ≤ n < 10^6"
+    ],
+    "note": "Nếu `n` lẻ thì không có ước chẵn nào (kết quả là 0). Nếu `n` chẵn, duyệt ước từ `1` đến `isqrt(n)` và đếm cả `i` lẫn `n // i` nếu chẵn.",
+    "hints": [
+      "Duyệt `i` từ `1` đến `math.isqrt(n)`, kiểm tra `n % i == 0`, cộng đếm cho `i` và `n // i` (nếu khác `i`) khi chúng chia hết cho 2."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "import math\nn = int(input())\ncnt = 0\nfor i in range(1, math.isqrt(n) + 1):\n    if n % i == 0:\n        if i % 2 == 0:\n            cnt += 1\n        j = n // i\n        if j != i and j % 2 == 0:\n            cnt += 1\nprint(cnt)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "8",
+        "expectedOutput": "3",
+        "explanation": "Các ước chẵn của 8 là 2, 4, 8."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "17",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "1994",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "2048",
+        "expectedOutput": "11"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "10024",
+        "expectedOutput": "12"
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "code": "W4A12",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A12 — Interest] Tính tiền gửi tiết kiệm lãi kép 0.7%/tháng",
+    "description": "Một người có tài khoản tiết kiệm ở ngân hàng và gửi vào $X$ đồng với lãi suất là $0.7\\%$ mỗi tháng (lãi kép hằng tháng). Viết chương trình tính số tiền sau $N$ tháng người ấy rút được (cả gốc và lãi, bỏ qua phần lẻ thập phân).",
+    "inputFormat": "Một dòng chứa hai số nguyên X và N cách nhau bởi dấu cách.",
+    "outputFormat": "In ra số tiền nguyên (bỏ phần lẻ thập phân) sau N tháng.",
+    "examplesInline": [
+      "X = 1000, N = 12 → 1087",
+      "X = 2020, N = 0 → 2020"
+    ],
+    "constraints": [
+      "0 ≤ X ≤ 10^9",
+      "0 ≤ N ≤ 1000"
+    ],
+    "note": "Sau mỗi tháng, số tiền tăng thêm `0.7%`: `money *= 1.007`. Cuối cùng lấy phần nguyên `int(money)`.",
+    "hints": [
+      "Lặp `N` lần: `money = money * 1.007` rồi in `int(money)`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "x, n = map(float, input().split())\nn = int(n)\nfor _ in range(n):\n    x *= 1.007\nprint(int(x))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "1000 12",
+        "expectedOutput": "1087",
+        "explanation": "1000 × 1.007^12 ≈ 1087.31 → 1087."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "1999 4",
+        "expectedOutput": "2055"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "2020 0",
+        "expectedOutput": "2020"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "200000 12",
+        "expectedOutput": "217462"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "7800 48",
+        "expectedOutput": "10902"
+      }
+    ]
+  },
+  {
+    "id": 44,
+    "code": "W4A13",
+    "topic": "Buổi 5 UET — Số nguyên tố & Ước số",
+    "difficulty": "Dễ",
+    "title": "[W4A13 — ClosePairNumber] Kiểm tra cặp số thân thiết",
+    "description": "Hai số nguyên dương tạo thành một **cặp số thân thiết** khi số này bằng tổng tất cả các ước thực sự (trừ chính nó) của số kia và ngược lại.\n\nVí dụ: `220` và `284` là cặp số thân thiết vì tổng các ước thực sự của 220 là `1+2+4+5+10+11+20+44+55+110 = 284` và tổng các ước thực sự của 284 là `1+2+4+71+142 = 220`.\n\nNhập hai số nguyên dương từ bàn phím và kiểm tra xem chúng có phải cặp số thân thiết không. Nếu có in `true`, ngược lại in `false`.",
+    "inputFormat": "Một dòng chứa hai số nguyên dương a và b cách nhau bởi dấu cách.",
+    "outputFormat": "In ra `true` hoặc `false` (chữ thường).",
+    "examplesInline": [
+      "220 284 → true",
+      "10 7 → false"
+    ],
+    "constraints": [
+      "1 ≤ a, b ≤ 10^7"
+    ],
+    "note": "Chú ý yêu cầu in chữ thường `true` / `false` (không viết hoa chữ đầu).",
+    "hints": [
+      "Viết hàm `sum_proper_divisors(n)` duyệt đến `isqrt(n)` rồi kiểm tra `sum_proper_divisors(a) == b and sum_proper_divisors(b) == a`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "import math\na, b = map(int, input().split())\ndef sum_div(n):\n    if n <= 1:\n        return 0\n    s = 1\n    for i in range(2, math.isqrt(n) + 1):\n        if n % i == 0:\n            s += i\n            if i != n // i:\n                s += n // i\n    return s\nprint('true' if sum_div(a) == b and sum_div(b) == a else 'false')\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "220 284",
+        "expectedOutput": "true",
+        "explanation": "220 và 284 là cặp số thân thiết kinh điển."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "10 7",
+        "expectedOutput": "false"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "1992 2012",
+        "expectedOutput": "false"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "1184 1210",
+        "expectedOutput": "true"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "2620 2924",
+        "expectedOutput": "true"
+      }
+    ]
+  },
+  {
+    "id": 45,
+    "code": "W4A14",
+    "topic": "Buổi 5 UET — Số nguyên tố & Ước số",
+    "difficulty": "Dễ",
+    "title": "[W4A14 — GCD] Tìm ước chung lớn nhất của m và n",
+    "description": "Cho hai số nguyên dương $m$ và $n$ nhập từ bàn phím. Viết chương trình tìm ước chung lớn nhất (UCLN) của hai số $m$ và $n$.",
+    "inputFormat": "Một dòng chứa hai số nguyên dương m và n cách nhau bởi dấu cách.",
+    "outputFormat": "In ra ước chung lớn nhất của m và n.",
+    "examplesInline": [
+      "15 42 → 3",
+      "100024 1024 → 8"
+    ],
+    "constraints": [
+      "1 ≤ m, n ≤ 10^12"
+    ],
+    "note": "Sử dụng thuật toán Euclid: lặp `m, n = n, m % n` cho đến khi `n == 0`, kết quả là `m`.",
+    "hints": [
+      "Dùng vòng `while n != 0: m, n = n, m % n` hoặc `math.gcd(m, n)`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "m, n = map(int, input().split())\nwhile n:\n    m, n = n, m % n\nprint(m)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "3 1",
+        "expectedOutput": "1",
+        "explanation": "ƯCLN(3, 1) = 1."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "15 42",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "2048 197",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "19876 248",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "100024 1024",
+        "expectedOutput": "8"
+      }
+    ]
+  },
+  {
+    "id": 46,
+    "code": "W4A15",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A15 — ChickenAndDog] Bài toán Vừa gà vừa chó",
+    "description": "Từ bài toán dân gian *\"Vừa gà vừa chó, bó lại cho tròn, ba mươi sáu con, một trăm chân chẵn\"*, mở rộng thành chương trình nhận đầu vào là tổng số con $C$ và tổng số chân $L$ của gà (2 chân) và chó (4 chân).\n\nNếu tìm được số lượng gà và chó nguyên không âm phù hợp, in ra `so_ga so_cho`. Ngược lại, in ra `invalid`.",
+    "inputFormat": "Một dòng chứa hai số nguyên C (tổng số con) và L (tổng số chân).",
+    "outputFormat": "In ra `so_ga so_cho` nếu có nghiệm nguyên không âm, ngược lại in `invalid`.",
+    "examplesInline": [
+      "36 100 → 22 14",
+      "52 117 → invalid"
+    ],
+    "constraints": [
+      "0 ≤ C, L ≤ 10^6"
+    ],
+    "note": "Hệ phương trình: `g + c = C` và `2g + 4c = L` ⇒ `2c = L - 2C`. Nghiệm hợp lệ khi `L >= 2C`, `(L - 2C) % 2 == 0`, và `c <= C`.",
+    "hints": [
+      "Có thể giải trực tiếp bằng công thức hoặc duyệt số gà `g` từ `0` đến `C` kiểm tra `2*g + 4*(C - g) == L`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "total_con, total_chan = map(int, input().split())\nif total_chan >= 2 * total_con and (total_chan - 2 * total_con) % 2 == 0:\n    cho = (total_chan - 2 * total_con) // 2\n    ga = total_con - cho\n    if ga >= 0 and cho >= 0:\n        print(ga, cho)\n    else:\n        print('invalid')\nelse:\n    print('invalid')\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "36 100",
+        "expectedOutput": "22 14",
+        "explanation": "22 gà (44 chân) + 14 chó (56 chân) = 36 con, 100 chân."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "52 117",
+        "expectedOutput": "invalid"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "26 67",
+        "expectedOutput": "invalid"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "78 194",
+        "expectedOutput": "59 19"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "120 242",
+        "expectedOutput": "119 1"
+      }
+    ]
+  },
+  {
+    "id": 47,
+    "code": "W4A16",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A16] In các số chẵn chia hết cho 3 bé hơn 100",
+    "description": "Viết chương trình in ra tất cả các số nguyên dương chẵn chia hết cho 3 và bé hơn 100.",
+    "inputFormat": "Không có dữ liệu đầu vào.",
+    "outputFormat": "In các số thỏa mãn theo thứ tự tăng dần trên một dòng, cách nhau bởi một dấu cách.",
+    "examplesInline": [
+      "Đầu ra: 6 12 18 24 30 36 42 48 54 60 66 72 78 84 90 96"
+    ],
+    "constraints": [
+      "Các số nguyên dương x thỏa mãn x < 100, x % 2 == 0 và x % 3 == 0"
+    ],
+    "note": "Số nguyên dương vừa chẵn vừa chia hết cho 3 chính là bội dương của 6.",
+    "hints": [
+      "Dùng `range(6, 100, 6)` hoặc duyệt `for i in range(1, 100)` kiểm tra `i % 6 == 0`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "print(*range(6, 100, 6))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "",
+        "expectedOutput": "6 12 18 24 30 36 42 48 54 60 66 72 78 84 90 96",
+        "explanation": "Các bội dương của 6 nhỏ hơn 100."
+      }
+    ]
+  },
+  {
+    "id": 48,
+    "code": "W4A17",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A17] In bảng cửu chương của a",
+    "description": "Nhập vào số nguyên dương $a$, in ra bảng cửu chương của $a$ (từ nhân 1 đến nhân 10).",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương a.",
+    "outputFormat": "In ra 10 dòng, dòng thứ i có định dạng `a x i = k` (với k = a * i, i từ 1 đến 10).",
+    "examplesInline": [
+      "a = 3 →\n3 x 1 = 3\n3 x 2 = 6\n...\n3 x 10 = 30"
+    ],
+    "constraints": [
+      "1 ≤ a ≤ 1000"
+    ],
+    "note": "Chú ý định dạng dấu nhân là chữ cái thường `x` có dấu cách hai bên: `f\"{a} x {i} = {a * i}\"`.",
+    "hints": [
+      "Dùng `for i in range(1, 11): print(f'{a} x {i} = {a * i}')`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "a = int(input())\nfor i in range(1, 11):\n    print(f'{a} x {i} = {a * i}')\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "3",
+        "expectedOutput": "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27\n3 x 10 = 30",
+        "explanation": "Bảng cửu chương của 3 từ 1 đến 10."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "5",
+        "expectedOutput": "5 x 1 = 5\n5 x 2 = 10\n5 x 3 = 15\n5 x 4 = 20\n5 x 5 = 25\n5 x 6 = 30\n5 x 7 = 35\n5 x 8 = 40\n5 x 9 = 45\n5 x 10 = 50"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "1",
+        "expectedOutput": "1 x 1 = 1\n1 x 2 = 2\n1 x 3 = 3\n1 x 4 = 4\n1 x 5 = 5\n1 x 6 = 6\n1 x 7 = 7\n1 x 8 = 8\n1 x 9 = 9\n1 x 10 = 10"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "9",
+        "expectedOutput": "9 x 1 = 9\n9 x 2 = 18\n9 x 3 = 27\n9 x 4 = 36\n9 x 5 = 45\n9 x 6 = 54\n9 x 7 = 63\n9 x 8 = 72\n9 x 9 = 81\n9 x 10 = 90"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "12",
+        "expectedOutput": "12 x 1 = 12\n12 x 2 = 24\n12 x 3 = 36\n12 x 4 = 48\n12 x 5 = 60\n12 x 6 = 72\n12 x 7 = 84\n12 x 8 = 96\n12 x 9 = 108\n12 x 10 = 120"
+      }
+    ]
+  },
+  {
+    "id": 49,
+    "code": "W4A18",
+    "topic": "Buổi 5 UET — Số nguyên tố & Ước số",
+    "difficulty": "Dễ",
+    "title": "[W4A18] In toàn bộ ước chung của a và b",
+    "description": "Nhập vào hai số nguyên dương $a$ và $b$, in ra toàn bộ các ước chung nguyên dương của $a$ và $b$ theo thứ tự tăng dần.",
+    "inputFormat": "Một dòng chứa hai số nguyên dương a và b cách nhau bởi dấu cách.",
+    "outputFormat": "In ra tất cả ước chung của a và b theo thứ tự tăng dần trên một dòng, cách nhau bởi một dấu cách.",
+    "examplesInline": [
+      "12 18 → 1 2 3 6",
+      "7 13 → 1"
+    ],
+    "constraints": [
+      "1 ≤ a, b ≤ 10^9"
+    ],
+    "note": "Mọi ước chung của `a` và `b` đều là ước của `g = gcd(a, b)`. Duyệt đến `isqrt(g)` rồi sắp xếp tăng dần để chạy nhanh với số lớn.",
+    "hints": [
+      "Tính `g = math.gcd(a, b)` rồi liệt kê toàn bộ ước của `g` theo thứ tự tăng dần."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "import math\na, b = map(int, input().split())\ng = math.gcd(a, b)\ndivs = []\nfor i in range(1, math.isqrt(g) + 1):\n    if g % i == 0:\n        divs.append(i)\n        if i != g // i:\n            divs.append(g // i)\ndivs.sort()\nprint(*divs)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "12 18",
+        "expectedOutput": "1 2 3 6",
+        "explanation": "Các ước chung của 12 và 18 là 1, 2, 3, 6."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "7 13",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "24 36",
+        "expectedOutput": "1 2 3 4 6 12"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "100 50",
+        "expectedOutput": "1 2 5 10 25 50"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "18 18",
+        "expectedOutput": "1 2 3 6 9 18"
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "code": "W4A19",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A19 — EvenNumBers] In các số dương chẵn ≤ n",
+    "description": "Viết chương trình Python sử dụng một trong 2 loại vòng lặp `for` hoặc `while` để in ra các số nguyên dương chẵn nhỏ hơn hoặc bằng $n$ ($n \\le 1000$).",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n (n ≥ 2).",
+    "outputFormat": "In các số dương chẵn ≤ n trên một dòng, cách nhau bởi một dấu cách.",
+    "examplesInline": [
+      "n = 8 → 2 4 6 8",
+      "n = 3 → 2"
+    ],
+    "constraints": [
+      "2 ≤ n ≤ 1000"
+    ],
+    "note": "Bắt đầu từ `2`, tăng mỗi bước `2` cho tới `n`.",
+    "hints": [
+      "Dùng `print(*range(2, n + 1, 2))`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\nprint(*range(2, n + 1, 2))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "8",
+        "expectedOutput": "2 4 6 8",
+        "explanation": "Các số dương chẵn ≤ 8 là 2, 4, 6, 8."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "20",
+        "expectedOutput": "2 4 6 8 10 12 14 16 18 20"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "3",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "9",
+        "expectedOutput": "2 4 6 8"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "10",
+        "expectedOutput": "2 4 6 8 10"
+      }
+    ]
+  },
+  {
+    "id": 51,
+    "code": "W4A20",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A20] Kiểm tra số có dạng 2^k",
+    "description": "Nhập vào một số nguyên dương $n$, kiểm tra xem $n$ có phải là số có dạng $2^k$ (với $k$ là số nguyên không âm) hay không.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra `True` nếu n có dạng 2^k, ngược lại in `False`.",
+    "examplesInline": [
+      "n = 16 → True (2^4)",
+      "n = 12 → False"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^18"
+    ],
+    "note": "Số `1 = 2^0` cũng có dạng `2^k`. Có thể chia liên tiếp cho `2` khi `n % 2 == 0`, cuối cùng kiểm tra `n == 1` (hoặc dùng phép bit `n > 0 and (n & (n - 1)) == 0`).",
+    "hints": [
+      "Dùng vòng `while n % 2 == 0: n //= 2`, sau đó kiểm tra `n == 1`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\nwhile n > 1 and n % 2 == 0:\n    n //= 2\nprint(n == 1)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "16",
+        "expectedOutput": "True",
+        "explanation": "16 = 2^4."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "1",
+        "expectedOutput": "True"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "12",
+        "expectedOutput": "False"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "1024",
+        "expectedOutput": "True"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "100",
+        "expectedOutput": "False"
+      }
+    ]
+  },
+  {
+    "id": 52,
+    "code": "W4A21",
+    "topic": "Buổi 5 UET — Phân tích chữ số",
+    "difficulty": "Dễ",
+    "title": "[W4A21] Tính tổng các chữ số của n",
+    "description": "Nhập vào số nguyên dương $n$, tính tổng các chữ số của $n$.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra một số nguyên là tổng các chữ số của n.",
+    "examplesInline": [
+      "n = 12345 → 15",
+      "n = 999 → 27"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^18"
+    ],
+    "note": "Lặp lấy chữ số cuối `n % 10` cộng vào tổng rồi `n //= 10`.",
+    "hints": [
+      "Dùng vòng `while n > 0: s += n % 10; n //= 10`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\ns = 0\nwhile n > 0:\n    s += n % 10\n    n //= 10\nprint(s)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "12345",
+        "expectedOutput": "15",
+        "explanation": "1 + 2 + 3 + 4 + 5 = 15."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "999",
+        "expectedOutput": "27"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "10000",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "7",
+        "expectedOutput": "7"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "987654321",
+        "expectedOutput": "45"
+      }
+    ]
+  },
+  {
+    "id": 53,
+    "code": "W4A22",
+    "topic": "Buổi 5 UET — Phân tích chữ số",
+    "difficulty": "Dễ",
+    "title": "[W4A22] Đếm số chữ số chẵn và số chữ số lẻ của n",
+    "description": "Nhập vào số nguyên dương $n$, đếm xem $n$ có bao nhiêu chữ số chẵn và bao nhiêu chữ số lẻ.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra hai số nguyên trên một dòng cách nhau bởi dấu cách: `so_chu_so_chan so_chu_so_le`.",
+    "examplesInline": [
+      "n = 123456 → 3 3",
+      "n = 24680 → 5 0"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^18"
+    ],
+    "note": "Chữ số `0` là chữ số chẵn.",
+    "hints": [
+      "Tách từng chữ số `d = n % 10`: nếu `d % 2 == 0` tăng biến đếm chẵn, ngược lại tăng biến đếm lẻ."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\neven = odd = 0\nwhile n > 0:\n    if (n % 10) % 2 == 0:\n        even += 1\n    else:\n        odd += 1\n    n //= 10\nprint(even, odd)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "123456",
+        "expectedOutput": "3 3",
+        "explanation": "Chẵn: 2, 4, 6 (3 số); Lẻ: 1, 3, 5 (3 số)."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "24680",
+        "expectedOutput": "5 0"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "13579",
+        "expectedOutput": "0 5"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "102030",
+        "expectedOutput": "4 2"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "7",
+        "expectedOutput": "0 1"
+      }
+    ]
+  },
+  {
+    "id": 54,
+    "code": "W4A23",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A23] Tìm k lớn nhất sao cho 1 + 2 + ... + k < n",
+    "description": "Nhập số nguyên dương $n$. Cho $S(k) = 1 + 2 + 3 + \\dots + k$. Hãy tìm số nguyên không âm $k$ lớn nhất sao cho $S(k) < n$.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương n.",
+    "outputFormat": "In ra số nguyên k lớn nhất thỏa mãn S(k) < n.",
+    "examplesInline": [
+      "n = 10 → 3 (vì S(3) = 6 < 10 và S(4) = 10 không nhỏ hơn 10)",
+      "n = 1 → 0"
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^9"
+    ],
+    "note": "Chú ý điều kiện là nhỏ hơn nghiêm ngặt (`S(k) < n`). Với `n = 1`, `S(0) = 0 < 1` nên `k = 0`.",
+    "hints": [
+      "Khởi tạo `s = 0, k = 0`; lặp `while s + (k + 1) < n: k += 1; s += k`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\ns = 0\nk = 0\nwhile s + (k + 1) < n:\n    k += 1\n    s += k\nprint(k)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "10",
+        "expectedOutput": "3",
+        "explanation": "S(3) = 1+2+3 = 6 < 10, còn S(4) = 10 không nhỏ hơn 10."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "11",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "1",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "2",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "100",
+        "expectedOutput": "13"
+      }
+    ]
+  },
+  {
+    "id": 55,
+    "code": "W4A24",
+    "topic": "Buổi 5 UET — Vòng lặp nâng cao",
+    "difficulty": "Dễ",
+    "title": "[W4A24] Tìm n nhỏ nhất để tổng điều hòa > A",
+    "description": "Nhập vào số thực $A$, tìm số nguyên dương $n$ nhỏ nhất sao cho:\n$$1 + \\frac{1}{2} + \\frac{1}{3} + \\frac{1}{4} + \\dots + \\frac{1}{n} > A$$",
+    "inputFormat": "Dòng duy nhất chứa số thực không âm A.",
+    "outputFormat": "In ra số nguyên dương n nhỏ nhất thỏa mãn bất đẳng thức.",
+    "examplesInline": [
+      "A = 1 → 2 (1 + 1/2 = 1.5 > 1)",
+      "A = 2 → 4 (1 + 1/2 + 1/3 + 1/4 = 2.083... > 2)"
+    ],
+    "constraints": [
+      "0 ≤ A ≤ 12"
+    ],
+    "note": "Cộng dồn `s += 1.0 / n` cho tới khi `s > A` (nhỏ hơn hoặc bằng thì tiếp tục lặp).",
+    "hints": [
+      "Khởi tạo `s = 0.0, n = 0`; lặp `while s <= A: n += 1; s += 1.0 / n`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "A = float(input())\ns = 0.0\nn = 0\nwhile s <= A:\n    n += 1\n    s += 1.0 / n\nprint(n)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "1",
+        "expectedOutput": "2",
+        "explanation": "1 + 1/2 = 1.5 > 1 nên n = 2."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "2",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "0.5",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "3",
+        "expectedOutput": "11"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "5",
+        "expectedOutput": "83"
+      }
+    ]
+  },
+  {
+    "id": 56,
+    "code": "W4A25",
+    "topic": "Buổi 5 UET — Vòng lặp cơ bản",
+    "difficulty": "Dễ",
+    "title": "[W4A25] Nhập dãy số dừng khi gặp -1 — Tìm Max và Min",
+    "description": "Nhập vào một dãy số nguyên, ngưng nhập khi người dùng nhập `-1` (không tính `-1` vào dãy). Sau khi nhập xong, in ra số lớn nhất và số nhỏ nhất trong những số vừa nhập.",
+    "inputFormat": "Một dãy các số nguyên (mỗi số trên một dòng hoặc cách nhau bởi khoảng trắng), kết thúc bằng số -1. Đảm bảo có ít nhất 1 số trước -1.",
+    "outputFormat": "In ra hai số nguyên trên cùng một dòng cách nhau bởi dấu cách: `so_lon_nhat so_nho_nhat`.",
+    "examplesInline": [
+      "Đầu vào: 5 12 -3 8 -1 → Đầu ra: 12 -3"
+    ],
+    "constraints": [
+      "Số lượng phần tử ≤ 10^5",
+      "|x| ≤ 10^9"
+    ],
+    "note": "Dừng ngay khi gặp `-1` đầu tiên; các số đứng sau `-1` (nếu có) không được xét.",
+    "hints": [
+      "Đọc từng số trong vòng lặp: nếu `x == -1` thì `break`, ngược lại cập nhật `mx` và `mn`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "import sys\nnums = []\nfor tok in sys.stdin.read().split():\n    x = int(tok)\n    if x == -1:\n        break\n    nums.append(x)\nprint(max(nums), min(nums))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "5\n12\n-3\n8\n-1",
+        "expectedOutput": "12 -3",
+        "explanation": "Trước -1 có các số 5, 12, -3, 8 → max = 12, min = -3."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "7\n-1",
+        "expectedOutput": "7 7"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "-10\n-5\n-20\n-1",
+        "expectedOutput": "-5 -20"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "100 20 50 0 99 -1",
+        "expectedOutput": "100 0"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "4 4 4 -1",
+        "expectedOutput": "4 4"
+      }
+    ]
+  },
+  {
+    "id": 57,
+    "code": "W4A26",
+    "topic": "Buổi 5 UET — Vòng lặp nâng cao",
+    "difficulty": "Dễ",
+    "title": "[W4A26 — Fibonaci1] Số Fibonacci lớn nhất không vượt quá A",
+    "description": "Dãy số Fibonacci được định nghĩa: `1, 1, 2, 3, 5, 8, 13, ...` với mỗi số kể từ số thứ 3 bằng tổng hai số ngay trước nó.\n\nNhập vào số nguyên dương $A$, hãy tìm số trong dãy Fibonacci lớn nhất nhưng **không vượt quá** $A$.",
+    "inputFormat": "Dòng duy nhất chứa số nguyên dương A.",
+    "outputFormat": "In ra số Fibonacci lớn nhất ≤ A.",
+    "examplesInline": [
+      "A = 10 → 8",
+      "A = 13 → 13"
+    ],
+    "constraints": [
+      "1 ≤ A ≤ 10^18"
+    ],
+    "note": "Duyệt sinh cặp `(a, b) = (1, 1)` và lặp `while b <= A: a, b = b, a + b`. Khi dừng vòng lặp, `a` là số Fibonacci lớn nhất ≤ `A`.",
+    "hints": [
+      "Khởi tạo `a, b = 1, 1`; chừng nào `b <= A` thì cập nhật `a, b = b, a + b`; cuối cùng in `a`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "A = int(input())\na, b = 1, 1\nwhile b <= A:\n    a, b = b, a + b\nprint(a)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "10",
+        "expectedOutput": "8",
+        "explanation": "Dãy Fibonacci: 1, 1, 2, 3, 5, 8, 13... → lớn nhất ≤ 10 là 8."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "13",
+        "expectedOutput": "13"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "1",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "100",
+        "expectedOutput": "89"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "1000",
+        "expectedOutput": "987"
+      }
+    ]
+  },
+  {
+    "id": 58,
+    "code": "W4A27",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Dễ",
+    "title": "[W4A27] Đếm số từ trong chuỗi (không dùng split, len)",
+    "description": "Nhập vào một chuỗi (quy định chuỗi chỉ gồm các ký tự chữ cái và khoảng trắng, không có ký tự đặc biệt, số hay dấu câu). Hãy đếm xem trong chuỗi có bao nhiêu từ.\n\n**Yêu cầu:** Dùng vòng lặp `for` duyệt theo chỉ số (hoặc duyệt ký tự), **KHÔNG dùng hàm `split()` và `len()`**.",
+    "inputFormat": "Dòng duy nhất chứa một chuỗi ký tự (có thể có nhiều dấu cách liên tiếp hoặc dấu cách đầu/cuối).",
+    "outputFormat": "In ra một số nguyên là số từ trong chuỗi.",
+    "examplesInline": [
+      "'  Xin   chao  Python  ' → 3"
+    ],
+    "constraints": [
+      "Độ dài chuỗi ≤ 10^5"
+    ],
+    "note": "Để không dùng `len()`, bạn có thể tính độ dài bằng 1 vòng lặp `for _ in s: n += 1` hoặc dùng cờ trạng thái `in_word = False` khi duyệt từng ký tự.",
+    "hints": [
+      "Đếm độ dài thủ công: `n = 0; for _ in s: n += 1`.",
+      "Một từ mới bắt đầu tại vị trí `i` khi `s[i] != ' '` và (`i == 0` hoặc `s[i - 1] == ' '`)."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').replace(/\\r/g, '').split('\\n');\n// Viết code của bạn tại đây\n",
+    "solutionPython": "s = input()\nn = 0\nfor _ in s:\n    n += 1\ncnt = 0\nfor i in range(n):\n    if s[i] != ' ' and (i == 0 or s[i - 1] == ' '):\n        cnt += 1\nprint(cnt)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "Xin chao cac ban",
+        "expectedOutput": "4",
+        "explanation": "Chuỗi có 4 từ: Xin, chao, cac, ban."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "   Lap   trinh   Python  ",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "Hello",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "     ",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "a b c d e",
+        "expectedOutput": "5"
+      }
+    ]
+  },
+  {
+    "id": 59,
+    "code": "W4A28",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Dễ",
+    "title": "[W4A28] In từ đầu tiên trong chuỗi (không dùng split)",
+    "description": "Nhập vào một chuỗi, hãy in ra **từ đầu tiên** trong chuỗi.\n\n**Yêu cầu:** Dùng cách `for` trên index, **KHÔNG dùng hàm `split()`**.",
+    "inputFormat": "Dòng duy nhất chứa chuỗi ký tự (có thể có dấu cách ở đầu chuỗi).",
+    "outputFormat": "In ra từ đầu tiên của chuỗi.",
+    "examplesInline": [
+      "'   Python rat thu vi' → Python"
+    ],
+    "constraints": [
+      "Chuỗi có ít nhất 1 từ, độ dài ≤ 10^5"
+    ],
+    "note": "Bỏ qua các dấu cách ở đầu chuỗi, sau đó ghép các ký tự cho đến khi gặp dấu cách tiếp theo hoặc hết chuỗi thì `break`.",
+    "hints": [
+      "Dùng biến cờ `started = False`: bỏ qua khoảng trắng khi chưa bắt đầu; khi đã bắt đầu mà gặp `' '` thì `break`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').replace(/\\r/g, '').split('\\n');\n// Viết code của bạn tại đây\n",
+    "solutionPython": "s = input()\nword = ''\nstarted = False\nfor i in range(len(s)):\n    if s[i] != ' ':\n        started = True\n        word += s[i]\n    elif started:\n        break\nprint(word)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "Xin chao moi nguoi",
+        "expectedOutput": "Xin",
+        "explanation": "Từ đầu tiên là 'Xin'."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "   Python la ngon ngu tuyet voi",
+        "expectedOutput": "Python"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "UET",
+        "expectedOutput": "UET"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "  Hello   world  ",
+        "expectedOutput": "Hello"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "Code2026 test",
+        "expectedOutput": "Code2026"
+      }
+    ]
+  },
+  {
+    "id": 60,
+    "code": "W4A29",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Dễ",
+    "title": "[W4A29] Tính tổng 3 số nguyên ngăn cách bởi dấu phẩy",
+    "description": "Nhập vào một chuỗi có dạng 3 số nguyên, mỗi số nguyên cách nhau bởi một dấu phẩy (có thể kèm khoảng trắng). Hãy tính tổng 3 số nguyên đó.",
+    "inputFormat": "Một dòng chứa chuỗi 3 số nguyên cách nhau bởi dấu phẩy (VD: `3, 12, 15`).",
+    "outputFormat": "In ra một số nguyên là tổng 3 số.",
+    "examplesInline": [
+      "3, 12, 15 → 30",
+      "-5, 10, 20 → 25"
+    ],
+    "constraints": [
+      "Mỗi số nguyên có giá trị tuyệt đối ≤ 10^9"
+    ],
+    "note": "Tách chuỗi theo dấu `,`, loại bỏ khoảng trắng thừa bằng `.strip()` rồi ép kiểu `int` và cộng lại.",
+    "hints": [
+      "Dùng `sum(int(x.strip()) for x in input().split(','))`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').replace(/\\r/g, '').split('\\n');\n// Viết code của bạn tại đây\n",
+    "solutionPython": "parts = input().split(',')\nprint(sum(int(x.strip()) for x in parts))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "3, 12, 15",
+        "expectedOutput": "30",
+        "explanation": "3 + 12 + 15 = 30."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "-5, 10, 20",
+        "expectedOutput": "25"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "100,200,300",
+        "expectedOutput": "600"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "0, 0, 0",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "-10, -20, -30",
+        "expectedOutput": "-60"
+      }
+    ]
+  },
+  {
+    "id": 61,
+    "code": "W4A30",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Dễ",
+    "title": "[W4A30] Đếm ký tự in hoa, in thường và chữ số trong chuỗi",
+    "description": "Nhập vào một chuỗi, hãy đếm xem trong chuỗi có bao nhiêu ký tự in hoa, bao nhiêu ký tự in thường và bao nhiêu ký tự chữ số.",
+    "inputFormat": "Dòng duy nhất chứa chuỗi ký tự s.",
+    "outputFormat": "In ra 3 số nguyên trên một dòng cách nhau bởi dấu cách: `so_in_hoa so_in_thuong so_chu_so`.",
+    "examplesInline": [
+      "'Hello World 2026!' → 2 8 4"
+    ],
+    "constraints": [
+      "Độ dài chuỗi ≤ 10^5"
+    ],
+    "note": "Kiểm tra từng ký tự `ch` bằng `ch.isupper()`, `ch.islower()`, `ch.isdigit()` (hoặc so sánh mã ASCII `'A' <= ch <= 'Z'`, `'a' <= ch <= 'z'`, `'0' <= ch <= '9'`).",
+    "hints": [
+      "Duyệt từng ký tự trong chuỗi và tăng biến đếm tương ứng với 3 nhóm."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').replace(/\\r/g, '').split('\\n');\n// Viết code của bạn tại đây\n",
+    "solutionPython": "s = input()\nupper = lower = digit = 0\nfor ch in s:\n    if 'A' <= ch <= 'Z':\n        upper += 1\n    elif 'a' <= ch <= 'z':\n        lower += 1\n    elif '0' <= ch <= '9':\n        digit += 1\nprint(upper, lower, digit)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "Hello World 2026!",
+        "expectedOutput": "2 8 4",
+        "explanation": "In hoa: H, W (2); In thường: ello, orld (8); Chữ số: 2, 0, 2, 6 (4)."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "PYTHON123",
+        "expectedOutput": "6 0 3"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "abcxyz",
+        "expectedOutput": "0 6 0"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "987654",
+        "expectedOutput": "0 0 6"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "!@#$%^&*()",
+        "expectedOutput": "0 0 0"
+      }
+    ]
+  },
+  {
+    "id": 62,
+    "code": "W4A31",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Dễ",
+    "title": "[W4A31] Tách và tính tổng các ký tự chữ số trong chuỗi",
+    "description": "Nhập vào một chuỗi, hãy tách toàn bộ các ký tự chữ số (`0`–`9`) trong chuỗi ra rồi tính tổng của chúng.",
+    "inputFormat": "Dòng duy nhất chứa chuỗi ký tự s.",
+    "outputFormat": "In ra một số nguyên là tổng các ký tự chữ số trong chuỗi.",
+    "examplesInline": [
+      "abd45ecf47wde3s1 → 24 (4 + 5 + 4 + 7 + 3 + 1 = 24)"
+    ],
+    "constraints": [
+      "Độ dài chuỗi ≤ 10^5"
+    ],
+    "note": "Mỗi ký tự số được tính riêng lẻ từng chữ số (ví dụ `45` là `4 + 5 = 9`, không phải 45).",
+    "hints": [
+      "Duyệt từng ký tự `ch` trong `s`: nếu `ch.isdigit()` thì `total += int(ch)`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').replace(/\\r/g, '').split('\\n');\n// Viết code của bạn tại đây\n",
+    "solutionPython": "s = input()\nprint(sum(int(ch) for ch in s if '0' <= ch <= '9'))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "abd45ecf47wde3s1",
+        "expectedOutput": "24",
+        "explanation": "4 + 5 + 4 + 7 + 3 + 1 = 24."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "khongcosonao",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "2026UET",
+        "expectedOutput": "10"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "999",
+        "expectedOutput": "27"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "a1b2c3d4e5",
+        "expectedOutput": "15"
+      }
+    ]
+  },
+  {
+    "id": 63,
+    "code": "W4A32",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Dễ",
+    "title": "[W4A32] Kiểm tra mật khẩu mạnh",
+    "description": "Nhập vào một chuỗi, kiểm tra chuỗi đó có phải là một **chuỗi mật khẩu mạnh** hay không.\n\nMột chuỗi mật khẩu mạnh cần thỏa mãn đồng thời cả 5 điều kiện:\n• Có độ dài **lớn hơn 6** ký tự (`len(s) > 6`).\n• Có ít nhất 1 ký tự in hoa.\n• Có ít nhất 1 ký tự in thường.\n• Có ít nhất 1 chữ số.\n• Có ít nhất 1 ký tự đặc biệt (không phải chữ cái hay chữ số).",
+    "inputFormat": "Dòng duy nhất chứa chuỗi mật khẩu cần kiểm tra.",
+    "outputFormat": "In ra `True` nếu là mật khẩu mạnh, ngược lại in `False`.",
+    "examplesInline": [
+      "Abc123! → True",
+      "Abc123 → False (thiếu ký tự đặc biệt và độ dài = 6)"
+    ],
+    "constraints": [
+      "Độ dài chuỗi ≤ 1000"
+    ],
+    "note": "Chú ý điều kiện độ dài là **lớn hơn 6** (tức từ 7 ký tự trở lên).",
+    "hints": [
+      "Dùng 4 biến cờ `has_upper`, `has_lower`, `has_digit`, `has_special` (kiểm tra `not ch.isalnum()`), và kiểm tra thêm `len(s) > 6`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').replace(/\\r/g, '').split('\\n');\n// Viết code của bạn tại đây\n",
+    "solutionPython": "s = input()\nhas_u = any('A' <= c <= 'Z' for c in s)\nhas_l = any('a' <= c <= 'z' for c in s)\nhas_d = any('0' <= c <= '9' for c in s)\nhas_s = any(not c.isalnum() for c in s)\nprint(len(s) > 6 and has_u and has_l and has_d and has_s)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "Abc123!",
+        "expectedOutput": "True",
+        "explanation": "Độ dài 7 > 6, đủ chữ hoa, chữ thường, số và ký tự đặc biệt '!'."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "Ab1!xy",
+        "expectedOutput": "False"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "abcdef123!",
+        "expectedOutput": "False"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "ABCDEF123!",
+        "expectedOutput": "False"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "Abcdefgh123",
+        "expectedOutput": "False"
+      },
+      {
+        "id": 6,
+        "isSample": false,
+        "input": "Uet@2026Python",
+        "expectedOutput": "True"
+      }
+    ]
+  },
+  {
+    "id": 64,
+    "code": "W4A33",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Dễ",
+    "title": "[W4A33] Định dạng số phân cách phần ngàn bằng dấu chấm",
+    "description": "Nhập vào một số nguyên, hãy chuyển số sang chuỗi rồi đặt dấu chấm `.` phân tách mỗi 3 chữ số (phân cách phần ngàn từ phải sang trái) rồi in ra màn hình.",
+    "inputFormat": "Dòng duy nhất chứa một số nguyên n.",
+    "outputFormat": "In ra chuỗi số đã được phân cách mỗi 3 chữ số bằng dấu chấm `.`.",
+    "examplesInline": [
+      "375469485 → 375.469.485",
+      "1000 → 1.000"
+    ],
+    "constraints": [
+      "|n| ≤ 10^18"
+    ],
+    "note": "Nếu số âm, giữ nguyên dấu `-` ở đầu rồi phân cách phần chữ số (ví dụ `-1234567` → `-1.234.567`).",
+    "hints": [
+      "Duyệt từ phải sang trái hoặc dùng `f'{n:,}'.replace(',', '.')`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Viết code của bạn tại đây\n",
+    "solutionPython": "n = int(input())\ns = str(abs(n))\nparts = []\nwhile len(s) > 3:\n    parts.append(s[-3:])\n    s = s[:-3]\nparts.append(s)\nres = '.'.join(reversed(parts))\nprint('-' + res if n < 0 else res)\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "375469485",
+        "expectedOutput": "375.469.485",
+        "explanation": "Phân tách mỗi 3 chữ số từ phải sang trái bằng dấu chấm."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "1000",
+        "expectedOutput": "1.000"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "999",
+        "expectedOutput": "999"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "1000000000",
+        "expectedOutput": "1.000.000.000"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "-1234567",
+        "expectedOutput": "-1.234.567"
+      }
+    ]
+  },
+  {
+    "id": 65,
+    "code": "W4A34",
+    "topic": "Buổi 5 UET — Vòng lặp trên chuỗi",
+    "difficulty": "Trung bình",
+    "title": "[W4A34] Xóa chuỗi con b khỏi chuỗi a (không dùng replace)",
+    "description": "Nhập vào chuỗi `a` và chuỗi `b`. Hãy xóa tất cả các lần xuất hiện của chuỗi `b` trong chuỗi `a` rồi in lại chuỗi `a` ra màn hình (**không dùng hàm `replace()`**).",
+    "inputFormat": "Dòng 1: chuỗi a.\nDòng 2: chuỗi b (khác rỗng).",
+    "outputFormat": "In ra chuỗi a sau khi đã xóa chuỗi b.",
+    "examplesInline": [
+      "a = 'Xin chào mọi người!', b = 'Xin chào' → ' mọi người!'"
+    ],
+    "constraints": [
+      "1 ≤ len(b) ≤ len(a) ≤ 10^5"
+    ],
+    "note": "Dùng vòng `while i < len(a)`: nếu `a[i:i+len(b)] == b` thì bỏ qua `len(b)` ký tự (`i += len(b)`), ngược lại giữ `a[i]` và tăng `i += 1`.",
+    "hints": [
+      "Dùng con trỏ `i = 0`, kiểm tra lát cắt `a[i:i + m] == b` rồi nhảy `i += m` hoặc nối `a[i]` và tăng `i += 1`."
+    ],
+    "starterPython": "import sys\n\n# Viết code của bạn tại đây\n",
+    "starterJs": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').replace(/\\r/g, '').split('\\n');\n// Viết code của bạn tại đây\n",
+    "solutionPython": "a = input()\nb = input()\nres = []\ni = 0\nm = len(b)\nwhile i < len(a):\n    if m > 0 and a[i:i + m] == b:\n        i += m\n    else:\n        res.append(a[i])\n        i += 1\nprint(''.join(res))\n",
+    "testCases": [
+      {
+        "id": 1,
+        "isSample": true,
+        "input": "Xin chào mọi người!\nXin chào",
+        "expectedOutput": " mọi người!",
+        "explanation": "Xóa 'Xin chào' khỏi chuỗi ban đầu còn lại ' mọi người!'."
+      },
+      {
+        "id": 2,
+        "isSample": false,
+        "input": "hoc python rat vui\nrat ",
+        "expectedOutput": "hoc python vui"
+      },
+      {
+        "id": 3,
+        "isSample": false,
+        "input": "abababa\nab",
+        "expectedOutput": "a"
+      },
+      {
+        "id": 4,
+        "isSample": false,
+        "input": "Lap trinh UET\nJava",
+        "expectedOutput": "Lap trinh UET"
+      },
+      {
+        "id": 5,
+        "isSample": false,
+        "input": "123-456-789\n-",
+        "expectedOutput": "123456789"
       }
     ]
   }

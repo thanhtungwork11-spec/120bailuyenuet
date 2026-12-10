@@ -179,6 +179,7 @@ function emptyProgress() {
     coding4Progress: {},
     coding5Progress: {},
     coding6Progress: {},
+    coding7Progress: {},
     algo1Progress: {},
     randomExamHistory: [],
     ckExamHistory: [],
@@ -254,6 +255,7 @@ function sanitizeProgress(raw) {
     coding4Progress: sanitizeCodingMap(src.coding4Progress, 100),
     coding5Progress: sanitizeCodingMap(src.coding5Progress, 100),
     coding6Progress: sanitizeCodingMap(src.coding6Progress, 100),
+    coding7Progress: sanitizeCodingMap(src.coding7Progress, 100),
     algo1Progress: sanitizeCodingMap(src.algo1Progress, 100),
     randomExamHistory: sanitizeHistoryArray(src.randomExamHistory),
     ckExamHistory: sanitizeHistoryArray(src.ckExamHistory),
@@ -336,6 +338,7 @@ function mergeProgress(cloudRaw, guestRaw) {
     coding4Progress: mergeCodingMaps(c.coding4Progress, g.coding4Progress, 100),
     coding5Progress: mergeCodingMaps(c.coding5Progress, g.coding5Progress, 100),
     coding6Progress: mergeCodingMaps(c.coding6Progress, g.coding6Progress, 100),
+    coding7Progress: mergeCodingMaps(c.coding7Progress, g.coding7Progress, 100),
     algo1Progress: mergeCodingMaps(c.algo1Progress, g.algo1Progress, 100),
     randomExamHistory: mergeHistoryArrays(c.randomExamHistory, g.randomExamHistory),
     ckExamHistory: mergeHistoryArrays(c.ckExamHistory, g.ckExamHistory),
@@ -390,6 +393,11 @@ function computeStats(prog) {
     if (v && v.completed) coding6Completed++;
     validSubmissions += Number(v && v.validSubmissions) || 0;
   }
+  let coding7Completed = 0;
+  for (const v of Object.values(p.coding7Progress || {})) {
+    if (v && v.completed) coding7Completed++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
   let algo1Completed = 0;
   for (const v of Object.values(p.algo1Progress || {})) {
     if (v && v.completed) algo1Completed++;
@@ -421,6 +429,7 @@ function computeStats(prog) {
     coding4Completed,
     coding5Completed,
     coding6Completed,
+    coding7Completed,
     algo1Completed,
     validSubmissions,
     randomExams,

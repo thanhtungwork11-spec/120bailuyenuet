@@ -6,7 +6,7 @@
       key: "python",
       label: "Lập trình Python",
       icon: "code",
-      heading: "Lập trình Python — Danh sách các Bài (Bài 1–6)",
+      heading: "Lập trình Python — Danh sách các Bài (Bài 1–7)",
       desc: "Chọn từng Bài bên dưới để mở danh sách bài tập lập trình Python. Hoàn thành hết các bài tập trong một Bài sẽ tự động đánh dấu hoàn thành.",
     },
     algorithm: {
@@ -105,6 +105,20 @@
       bannerTheme: "theme-coding-6",
       problems: window.CODING6_PROBLEMS || [],
     },
+    "coding-7": {
+      key: "coding-7",
+      category: "python",
+      lessonNum: 7,
+      lessonBadge: "Bài 07",
+      lessonTitle: "Vòng Lặp (Contest 2 — 28Tech)",
+      lessonDesc:
+        "31 bài tập Vòng lặp từ cơ bản đến nâng cao (Bài 00–30): tính tổng dãy số, ước/bội, số chính phương, phân tích chữ số, biểu diễn tổng số nguyên tố, vẽ hình sao/số và tổng giai thừa.",
+      topicsTag: "Vòng lặp • Số học • Vẽ hình",
+      heading: "Bài 7: Vòng Lặp (Contest 2 — 28Tech)",
+      shortLabel: "Bài 7 (Vòng Lặp — 28Tech)",
+      bannerTheme: "theme-coding-7",
+      problems: window.CODING7_PROBLEMS || [],
+    },
     "algo-1": {
       key: "algo-1",
       category: "algorithm",
@@ -121,7 +135,7 @@
     },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "algo-1"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "algo-1"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -1685,6 +1699,9 @@
     if (portalParam === "algo-1" || lessonRaw === "algo-1") {
       activeModule = "algo-1";
       activeCategory = "algorithm";
+    } else if (portalParam === "coding-7" || lessonParam === 7) {
+      activeModule = "coding-7";
+      activeCategory = "python";
     } else if (portalParam === "coding-6" || lessonParam === 6) {
       activeModule = "coding-6";
       activeCategory = "python";
@@ -2071,6 +2088,7 @@
       initPortal === "coding-4" ||
       initPortal === "coding-5" ||
       initPortal === "coding-6" ||
+      initPortal === "coding-7" ||
       initPortal === "algo-1")
   ) {
     renderCodingPortal();

@@ -16,9 +16,16 @@
       heading: "Thuật toán — Danh sách các Bài luyện tập",
       desc: "Luyện tập cài đặt các thuật toán kinh điển bằng Python 3 (từ cơ bản đến nâng cao) với hệ thống chấm hàm tự động.",
     },
+    exam: {
+      key: "exam",
+      label: "Bài kiểm tra",
+      icon: "assignment_turned_in",
+      heading: "Bài kiểm tra — Đề thi & Kiểm tra tiến độ UET",
+      desc: "Tổng hợp các bài thi kiểm tra tiến độ thực hành trên hệ thống UET Coding System (COM1050).",
+    },
   };
 
-  const CODING_CATEGORY_ORDER = ["python", "algorithm"];
+  const CODING_CATEGORY_ORDER = ["python", "algorithm", "exam"];
 
   const CODING_MODULES = {
     coding: {
@@ -175,9 +182,23 @@
       bannerTheme: "theme-algo-1",
       problems: window.ALGO1_PROBLEMS || [],
     },
+    "exam-1": {
+      key: "exam-1",
+      category: "exam",
+      lessonNum: "exam-1",
+      lessonBadge: "Đề 01",
+      lessonTitle: "Kiểm tra Tiến độ Tuần 8 (COM1050)",
+      lessonDesc:
+        "5 bài tập thực tế từ kỳ kiểm tra tiến độ Tuần 8 (2627I_COM1050_12_week8_progress): tính tiền in, chọn quầy nhanh nhất, hàm thong_ke(ds), đếm ngày vượt ngưỡng điện năng và mô phỏng trận đấu A/B.",
+      topicsTag: "Week 8 • Hàm • Mô phỏng",
+      heading: "Bài kiểm tra — Đề 01: Kiểm tra Tiến độ Tuần 8 (COM1050)",
+      shortLabel: "Kiểm tra Tuần 8 (COM1050)",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM1_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1", "exam-1"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -1738,7 +1759,10 @@
       activeCategory = catParam;
     }
 
-    if (portalParam === "algo-1" || lessonRaw === "algo-1") {
+    if (portalParam === "exam-1" || lessonRaw === "exam-1") {
+      activeModule = "exam-1";
+      activeCategory = "exam";
+    } else if (portalParam === "algo-1" || lessonRaw === "algo-1") {
       activeModule = "algo-1";
       activeCategory = "algorithm";
     } else if (portalParam === "coding-10" || lessonParam === 10) {
@@ -2143,7 +2167,8 @@
       initPortal === "coding-8" ||
       initPortal === "coding-9" ||
       initPortal === "coding-10" ||
-      initPortal === "algo-1")
+      initPortal === "algo-1" ||
+      initPortal === "exam-1")
   ) {
     renderCodingPortal();
   }

@@ -22,6 +22,7 @@
   const CODING10_STORAGE_KEY = "py_coding10_progress_v1"; // Tiến độ Luyện Viết Code - Bài 10 (Sắp Xếp & Tìm Kiếm)
   const ALGO1_STORAGE_KEY = "py_algo1_progress_v1"; // Tiến độ Thuật Toán - Bài 1 (Binary Search)
   const EXAM1_STORAGE_KEY = "py_exam1_progress_v1"; // Tiến độ Bài Kiểm Tra - Tuần 8 (COM1050)
+  const EXAM_BANK_STORAGE_KEY = "py_exam_bank_progress_v1"; // Tiến độ Kho đề (Đề 07-16)
   const PREF_NEW_TAB_KEY = "py_practice_open_new_tab_v1";
   const OPEN_TABS_KEY = "py_practice_open_tabs_v2";
   const AUTH_SESSION_KEY = "py_auth_session_v1";
@@ -48,6 +49,7 @@
   const coding10Problems = window.CODING10_PROBLEMS || [];
   const algo1Problems = window.ALGO1_PROBLEMS || [];
   const exam1Problems = window.EXAM1_PROBLEMS || [];
+  const examBankProblems = window.EXAM_BANK_PROBLEMS || [];
 
   const fallbackPaper = {
     title: "Đề Thi Tư Duy Tính Toán",
@@ -85,6 +87,7 @@
   let coding10Progress = loadJson(CODING10_STORAGE_KEY, {});
   let algo1Progress = loadJson(ALGO1_STORAGE_KEY, {});
   let exam1Progress = loadJson(EXAM1_STORAGE_KEY, {});
+  let examBankProgress = loadJson(EXAM_BANK_STORAGE_KEY, {});
   let randomExamHistory = loadArray(EXAM_HISTORY_KEY);
   let ckExamHistory = loadArray(CK_HISTORY_KEY);
   let ck3ExamHistory = loadArray(CK3_HISTORY_KEY);
@@ -329,6 +332,7 @@
       coding10Progress: coding10Progress || {},
       algo1Progress: algo1Progress || {},
       exam1Progress: exam1Progress || {},
+      examBankProgress: examBankProgress || {},
       randomExamHistory: Array.isArray(randomExamHistory)
         ? randomExamHistory
         : [],
@@ -357,6 +361,7 @@
     coding10Progress = p.coding10Progress && typeof p.coding10Progress === "object" ? p.coding10Progress : {};
     algo1Progress = p.algo1Progress && typeof p.algo1Progress === "object" ? p.algo1Progress : {};
     exam1Progress = p.exam1Progress && typeof p.exam1Progress === "object" ? p.exam1Progress : {};
+    examBankProgress = p.examBankProgress && typeof p.examBankProgress === "object" ? p.examBankProgress : {};
     randomExamHistory = Array.isArray(p.randomExamHistory) ? p.randomExamHistory : [];
     ckExamHistory = Array.isArray(p.ckExamHistory) ? p.ckExamHistory : [];
     ck3ExamHistory = Array.isArray(p.ck3ExamHistory) ? p.ck3ExamHistory : [];
@@ -381,6 +386,7 @@
       coding10Progress: loadJson(CODING10_STORAGE_KEY, {}),
       algo1Progress: loadJson(ALGO1_STORAGE_KEY, {}),
       exam1Progress: loadJson(EXAM1_STORAGE_KEY, {}),
+      examBankProgress: loadJson(EXAM_BANK_STORAGE_KEY, {}),
       randomExamHistory: loadArray(EXAM_HISTORY_KEY),
       ckExamHistory: loadArray(CK_HISTORY_KEY),
       ck3ExamHistory: loadArray(CK3_HISTORY_KEY),
@@ -406,6 +412,7 @@
       localStorage.removeItem(CODING10_STORAGE_KEY);
       localStorage.removeItem(ALGO1_STORAGE_KEY);
       localStorage.removeItem(EXAM1_STORAGE_KEY);
+      localStorage.removeItem(EXAM_BANK_STORAGE_KEY);
       localStorage.removeItem(EXAM_HISTORY_KEY);
       localStorage.removeItem(CK_HISTORY_KEY);
       localStorage.removeItem(CK3_HISTORY_KEY);
@@ -447,6 +454,8 @@
       Object.values(snap.algo1Progress || {}).filter((v) => v && v.completed)
         .length +
       Object.values(snap.exam1Progress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.examBankProgress || {}).filter((v) => v && v.completed)
         .length;
     const exams =
       snap.randomExamHistory.length +
@@ -738,11 +747,17 @@
       portal === "coding-9" ||
       portal === "coding-10" ||
       portal === "algo-1" ||
-      portal === "exam-1"
+      portal === "exam-1" ||
+      /^exam-(?:[789]|1[0-6])$/.test(portal)
     );
   }
 
+  function isExamBankModule(modKey) {
+    return /^exam-(?:[789]|1[0-6])$/.test(modKey || "");
+  }
+
   function getCodingStore(modKey) {
+    if (isExamBankModule(modKey)) return examBankProgress;
     if (modKey === "exam-1") return exam1Progress;
     if (modKey === "algo-1") return algo1Progress;
     if (modKey === "coding-10") return coding10Progress;
@@ -758,7 +773,8 @@
   }
 
   function setCodingStore(modKey, nextObj) {
-    if (modKey === "exam-1") exam1Progress = nextObj;
+    if (isExamBankModule(modKey)) examBankProgress = nextObj;
+    else if (modKey === "exam-1") exam1Progress = nextObj;
     else if (modKey === "algo-1") algo1Progress = nextObj;
     else if (modKey === "coding-10") coding10Progress = nextObj;
     else if (modKey === "coding-9") coding9Progress = nextObj;
@@ -1005,6 +1021,7 @@
     const code10Stats = countCodingStats(coding10Problems, coding10Progress);
     const algo1Stats = countCodingStats(algo1Problems, algo1Progress);
     const exam1Stats = countCodingStats(exam1Problems, exam1Progress);
+    const examBankStats = countCodingStats(examBankProblems, examBankProgress);
     statCompletedEl.textContent = `${pyStats.completed}/${pyStats.total}`;
     statCtCompletedEl.textContent = `${ctStats.completed}/${ctStats.total}`;
     const totalCodingDone =
@@ -1019,7 +1036,8 @@
       code9Stats.completed +
       code10Stats.completed +
       algo1Stats.completed +
-      exam1Stats.completed;
+      exam1Stats.completed +
+      examBankStats.completed;
     const totalCodingProblems =
       code1Stats.total +
       code2Stats.total +
@@ -1032,7 +1050,8 @@
       code9Stats.total +
       code10Stats.total +
       algo1Stats.total +
-      exam1Stats.total;
+      exam1Stats.total +
+      examBankStats.total;
     if (statCodingCompletedEl) {
       statCodingCompletedEl.textContent = `${totalCodingDone}/${totalCodingProblems}`;
     }
@@ -1053,7 +1072,8 @@
         code9Stats.submissions +
         code10Stats.submissions +
         algo1Stats.submissions +
-        exam1Stats.submissions
+        exam1Stats.submissions +
+        examBankStats.submissions
     );
   }
 
@@ -4573,6 +4593,10 @@
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
         .sort((a, b) => a - b);
+      const examBankDoneIds = Object.entries(p.examBankProgress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
 
       const allExams = [
         ...(p.gkExamHistory || []).map((r) => ({
@@ -4631,7 +4655,7 @@
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Viết Code (Python B1–B10 &amp; Thuật toán)</div>
-                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length} • B6: ${code6DoneIds.length}/${coding6Problems.length} • B7: ${code7DoneIds.length}/${coding7Problems.length} • B8: ${code8DoneIds.length}/${coding8Problems.length} • B9: ${code9DoneIds.length}/${coding9Problems.length} • B10: ${code10DoneIds.length}/${coding10Problems.length} • TT1: ${algo1DoneIds.length}/${algo1Problems.length} • KT1: ${exam1DoneIds.length}/${exam1Problems.length}</div>
+                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length} • B6: ${code6DoneIds.length}/${coding6Problems.length} • B7: ${code7DoneIds.length}/${coding7Problems.length} • B8: ${code8DoneIds.length}/${coding8Problems.length} • B9: ${code9DoneIds.length}/${coding9Problems.length} • B10: ${code10DoneIds.length}/${coding10Problems.length} • TT1: ${algo1DoneIds.length}/${algo1Problems.length} • KT1: ${exam1DoneIds.length}/${exam1Problems.length} • Kho đề: ${examBankDoneIds.length}/${examBankProblems.length}</div>
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Lượt nộp đúng</div>
@@ -4916,6 +4940,7 @@
         const code10Done = st.coding10Completed || 0;
         const algo1Done = st.algo1Completed || 0;
         const exam1Done = st.exam1Completed || 0;
+        const examBankDone = st.examBankCompleted || 0;
         const codeTotal = codingProblems.length || 14;
         const code2Total = coding2Problems.length || 25;
         const code3Total = coding3Problems.length || 40;
@@ -4928,14 +4953,15 @@
         const code10Total = coding10Problems.length || 20;
         const algo1Total = algo1Problems.length || 24;
         const exam1Total = exam1Problems.length || 5;
+        const examBankTotal = examBankProblems.length || 50;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
         const allCodeTotal =
-          codeTotal + code2Total + code3Total + code4Total + code5Total + code6Total + code7Total + code8Total + code9Total + code10Total + algo1Total + exam1Total;
+          codeTotal + code2Total + code3Total + code4Total + code5Total + code6Total + code7Total + code8Total + code9Total + code10Total + algo1Total + exam1Total + examBankTotal;
         const allCodePct = Math.min(
           100,
           Math.round(
-            ((codeDone + code2Done + code3Done + code4Done + code5Done + code6Done + code7Done + code8Done + code9Done + code10Done + algo1Done + exam1Done) /
+            ((codeDone + code2Done + code3Done + code4Done + code5Done + code6Done + code7Done + code8Done + code9Done + code10Done + algo1Done + exam1Done + examBankDone) /
               allCodeTotal) *
               100
           )
@@ -5021,7 +5047,7 @@
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">💻 Viết Code (Python &amp; Thuật toán)</div>
-                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total} • B6: ${code6Done}/${code6Total} • B7: ${code7Done}/${code7Total} • B8: ${code8Done}/${code8Total} • B9: ${code9Done}/${code9Total} • B10: ${code10Done}/${code10Total} • TT1: ${algo1Done}/${algo1Total} • KT1: ${exam1Done}/${exam1Total}</div>
+                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total} • B6: ${code6Done}/${code6Total} • B7: ${code7Done}/${code7Total} • B8: ${code8Done}/${code8Total} • B9: ${code9Done}/${code9Total} • B10: ${code10Done}/${code10Total} • TT1: ${algo1Done}/${algo1Total} • KT1: ${exam1Done}/${exam1Total} • Kho đề: ${examBankDone}/${examBankTotal}</div>
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${allCodePct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
@@ -5074,7 +5100,8 @@
           (u.stats.coding9Completed || 0) +
           (u.stats.coding10Completed || 0) +
           (u.stats.algo1Completed || 0) +
-          (u.stats.exam1Completed || 0);
+          (u.stats.exam1Completed || 0) +
+          (u.stats.examBankCompleted || 0);
         totalExamRuns += u.stats.totalExams || 0;
       }
     }
@@ -5881,7 +5908,15 @@
       renderHeaderStats();
     },
     resetCodingProgress: (modKey = "coding") => {
-      setCodingStore(modKey, {});
+      if (isExamBankModule(modKey)) {
+        const num = Number(modKey.split("-")[1]);
+        const startId = (num - 7) * 5 + 1;
+        for (let i = startId; i < startId + 5; i++) {
+          delete examBankProgress[i];
+        }
+      } else {
+        setCodingStore(modKey, {});
+      }
       persistAllCurrentData(true);
       renderHeaderStats();
     },

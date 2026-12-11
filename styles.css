@@ -3142,6 +3142,67 @@ body.auth-locked .app-viewport-shell {
   color: var(--primary);
 }
 
+/* Sub-tabs inside "Bài kiểm tra" ("Đề chính thức" / "Kho đề") */
+.coding-sub-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 16px 0;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+
+.coding-sub-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.coding-sub-tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.coding-sub-tab.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(29, 78, 216, 0.25);
+}
+
+.coding-sub-tab .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.coding-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.coding-sub-tab.active .coding-sub-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
 /* Lesson Card Progress Mini-track */
 .lesson-card-progress {
   display: flex;

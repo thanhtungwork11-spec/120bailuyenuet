@@ -27,6 +27,24 @@
 
   const CODING_CATEGORY_ORDER = ["python", "algorithm", "exam"];
 
+  const EXAM_SUBTABS = {
+    official: {
+      key: "official",
+      label: "Đề chính thức",
+      icon: "verified",
+      heading: "Bài kiểm tra — Đề chính thức UET",
+      desc: "Tổng hợp các bài thi kiểm tra tiến độ thực hành trên hệ thống UET Coding System (COM1050).",
+    },
+    bank: {
+      key: "bank",
+      label: "Kho đề",
+      icon: "library_books",
+      heading: "Bài kiểm tra — Kho đề luyện tập (Đề 07–16)",
+      desc: "10 đề luyện tập mở rộng (50 bài tập) bám sát nền tảng Python COM1050 với bối cảnh thực tế và độ đa dạng kiến thức cao.",
+    },
+  };
+  const EXAM_SUBTAB_ORDER = ["official", "bank"];
+
   const CODING_MODULES = {
     coding: {
       key: "coding",
@@ -185,6 +203,7 @@
     "exam-1": {
       key: "exam-1",
       category: "exam",
+      examSubTab: "official",
       lessonNum: "exam-1",
       lessonBadge: "Đề 01",
       lessonTitle: "Kiểm tra Tiến độ Tuần 8 (COM1050)",
@@ -196,9 +215,159 @@
       bannerTheme: "theme-exam-1",
       problems: window.EXAM1_PROBLEMS || [],
     },
+    "exam-7": {
+      key: "exam-7",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-7",
+      lessonBadge: "Đề 07",
+      lessonTitle: "Đời sống Sinh viên & Ký túc xá",
+      lessonDesc:
+        "5 bài tập thực tế: tiền điện bậc thang KTX, bắt chuyến xe buýt cuối, hàm thống kê điểm danh, chấm vệ sinh phòng và mô phỏng máy giặt dùng xu.",
+      topicsTag: "Bậc thang • Giờ/Phút • Mô phỏng",
+      heading: "Kho đề — Đề 07: Đời sống Sinh viên & Ký túc xá",
+      shortLabel: "Kho đề — Đề 07",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM7_PROBLEMS || [],
+    },
+    "exam-8": {
+      key: "exam-8",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-8",
+      lessonBadge: "Đề 08",
+      lessonTitle: "Giao thông & Vận hành Đô thị",
+      lessonDesc:
+        "5 bài tập giao thông: cước taxi giờ cao điểm, hiệu suất 3 shipper, hàm phân tích lưu lượng xe, kiểm tra tải trọng xe tải và mô phỏng bãi đỗ xe.",
+      topicsTag: "Taxi • Hiệu suất • Bãi đỗ xe",
+      heading: "Kho đề — Đề 08: Giao thông & Vận hành Đô thị",
+      shortLabel: "Kho đề — Đề 08",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM8_PROBLEMS || [],
+    },
+    "exam-9": {
+      key: "exam-9",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-9",
+      lessonBadge: "Đề 09",
+      lessonTitle: "Thương mại Điện tử & Dịch vụ",
+      lessonDesc:
+        "5 bài tập dịch vụ: hóa đơn cà phê, chọn mã giảm giá TMĐT, hàm thống kê đánh giá sao, tổng kết ca thu ngân và mô phỏng thang máy chung cư.",
+      topicsTag: "Voucher • Đánh giá • Thang máy",
+      heading: "Kho đề — Đề 09: Thương mại Điện tử & Dịch vụ",
+      shortLabel: "Kho đề — Đề 09",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM9_PROBLEMS || [],
+    },
+    "exam-10": {
+      key: "exam-10",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-10",
+      lessonBadge: "Đề 10",
+      lessonTitle: "Sức khỏe, Thể thao & Học tập",
+      lessonDesc:
+        "5 bài tập sức khỏe & học tập: tính lượng nước uống, xếp hạng 3 VĐV bơi lội, hàm thống kê nhịp tim, đếm tiến bộ quiz và hàng đợi ưu tiên phòng khám.",
+      topicsTag: "Nhịp tim • Xếp hạng • Hàng đợi",
+      heading: "Kho đề — Đề 10: Sức khỏe, Thể thao & Học tập",
+      shortLabel: "Kho đề — Đề 10",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM10_PROBLEMS || [],
+    },
+    "exam-11": {
+      key: "exam-11",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-11",
+      lessonBadge: "Đề 11",
+      lessonTitle: "Môi trường & Nông nghiệp Thông minh",
+      lessonDesc:
+        "5 bài tập IoT & môi trường: sản lượng điện mặt trời áp mái, so sánh AQI 3 quận, hàm thống kê độ ẩm, giám sát tủ vắc-xin và hệ thống tưới cây tự động.",
+      topicsTag: "AQI • Tủ vắc-xin • Tưới cây",
+      heading: "Kho đề — Đề 11: Môi trường & Nông nghiệp Thông minh",
+      shortLabel: "Kho đề — Đề 11",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM11_PROBLEMS || [],
+    },
+    "exam-12": {
+      key: "exam-12",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-12",
+      lessonBadge: "Đề 12",
+      lessonTitle: "Đời sống Đại học & Thư viện",
+      lessonDesc:
+        "5 bài tập đa dạng Python: kiểm tra mã sinh viên, máy trả tiền thừa căn-tin, hàm chuẩn hóa họ tên, thống kê mượn sách (Dict) và tìm cụm ghế trống 2D.",
+      topicsTag: "Chuỗi • Đổi tiền • Dict • Mảng 2D",
+      heading: "Kho đề — Đề 12: Đời sống Đại học & Thư viện",
+      shortLabel: "Kho đề — Đề 12",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM12_PROBLEMS || [],
+    },
+    "exam-13": {
+      key: "exam-13",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-13",
+      lessonBadge: "Đề 13",
+      lessonTitle: "Tài chính Cá nhân & Mua sắm",
+      lessonDesc:
+        "5 bài tập tài chính: vòng lặp while tiết kiệm lãi kép, so sánh khuyến mãi bằng Set, hàm tính thuế lũy tiến, tổng hợp chi tiêu đa tiêu chí và cửa sổ trượt.",
+      topicsTag: "While • Set • Thuế • Cửa sổ trượt",
+      heading: "Kho đề — Đề 13: Tài chính Cá nhân & Mua sắm",
+      shortLabel: "Kho đề — Đề 13",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM13_PROBLEMS || [],
+    },
+    "exam-14": {
+      key: "exam-14",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-14",
+      lessonBadge: "Đề 14",
+      lessonTitle: "Du lịch, Lịch trình & Thời gian",
+      lessonDesc:
+        "5 bài tập lịch trình: tính ngày trả phòng năm nhuận, kiểm tra trùng lịch HH:MM, hàm lọc hành lý quá cước, trạm sạc gần nhất và giải mã lộ trình robot RLE.",
+      topicsTag: "Năm nhuận • Trùng lịch • Robot RLE",
+      heading: "Kho đề — Đề 14: Du lịch, Lịch trình & Thời gian",
+      shortLabel: "Kho đề — Đề 14",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM14_PROBLEMS || [],
+    },
+    "exam-15": {
+      key: "exam-15",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-15",
+      lessonBadge: "Đề 15",
+      lessonTitle: "Công nghệ, Dữ liệu & Bảo mật",
+      lessonDesc:
+        "5 bài tập công nghệ: đánh giá độ mạnh mật khẩu, kiểm tra checksum thẻ bảo hành, hàm nén chuỗi RLE, phát hiện IP đăng nhập bất thường và chia khối GCD.",
+      topicsTag: "Mật khẩu • Checksum • RLE • GCD",
+      heading: "Kho đề — Đề 15: Công nghệ, Dữ liệu & Bảo mật",
+      shortLabel: "Kho đề — Đề 15",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM15_PROBLEMS || [],
+    },
+    "exam-16": {
+      key: "exam-16",
+      category: "exam",
+      examSubTab: "bank",
+      lessonNum: "exam-16",
+      lessonBadge: "Đề 16",
+      lessonTitle: "Giáo dục, Trò chơi & Đô thị",
+      lessonDesc:
+        "5 bài tập tổng hợp: tính GPA hệ 4, kiểm tra đảo chữ Anagram, hàm đếm cặp voucher, bảng xếp hạng bóng đá mini và bản đồ cảnh báo ngập úng 8 hướng.",
+      topicsTag: "GPA • Anagram • BXH • Ma trận 8 hướng",
+      heading: "Kho đề — Đề 16: Giáo dục, Trò chơi & Đô thị",
+      shortLabel: "Kho đề — Đề 16",
+      bannerTheme: "theme-exam-1",
+      problems: window.EXAM16_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1", "exam-1"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1", "exam-1", "exam-7", "exam-8", "exam-9", "exam-10", "exam-11", "exam-12", "exam-13", "exam-14", "exam-15", "exam-16"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -225,6 +394,7 @@
 
   // State: activeCategory = "python" | "algorithm"; activeModule = null | "coding" | ... | "algo-1"
   let activeCategory = "python";
+  let activeExamSubTab = "official";
   let activeModule = null;
   let rightSubTab = "desc"; // "desc" | "hint"
   let showStarterRefSol = false;
@@ -1543,10 +1713,63 @@
     }
 
     const curCat = CODING_CATEGORIES[activeCategory] || CODING_CATEGORIES.python;
-    const curStat = catStats[curCat.key] || { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 };
-    const curKeys = CODING_MODULE_ORDER.filter(
+    let curHeading = curCat.heading;
+    let curDesc = curCat.desc;
+    let curLabel = curCat.label;
+    let curStat = catStats[curCat.key] || { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 };
+    let curKeys = CODING_MODULE_ORDER.filter(
       (mKey) => (CODING_MODULES[mKey].category || "python") === curCat.key
     );
+    let subTabsHtml = "";
+
+    if (curCat.key === "exam") {
+      const subStats = {
+        official: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+        bank: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+      };
+      for (const mKey of curKeys) {
+        const cfg = CODING_MODULES[mKey];
+        const sKey = cfg.examSubTab || "official";
+        const total = cfg.problems.length;
+        let done = 0;
+        for (const p of cfg.problems) {
+          if (getProbProgress(p.id, cfg.key).completed) done++;
+        }
+        subStats[sKey].total += total;
+        subStats[sKey].done += done;
+        subStats[sKey].lessonsTotal += 1;
+        if (total > 0 && done === total) subStats[sKey].lessonsDone += 1;
+      }
+      const curSub = EXAM_SUBTABS[activeExamSubTab] || EXAM_SUBTABS.official;
+      curHeading = curSub.heading;
+      curDesc = curSub.desc;
+      curLabel = `${curCat.label} · ${curSub.label}`;
+      curStat = subStats[curSub.key];
+      curKeys = curKeys.filter((mKey) => (CODING_MODULES[mKey].examSubTab || "official") === curSub.key);
+
+      subTabsHtml = `
+        <div class="coding-sub-tabs" role="tablist" aria-label="Phân mục Bài kiểm tra">
+          ${EXAM_SUBTAB_ORDER.map((sKey) => {
+            const sub = EXAM_SUBTABS[sKey];
+            const st = subStats[sKey];
+            const isAct = sKey === curSub.key;
+            return `
+              <button
+                type="button"
+                role="tab"
+                aria-selected="${isAct ? "true" : "false"}"
+                class="coding-sub-tab ${isAct ? "active" : ""}"
+                data-exam-subtab="${sub.key}"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">${sub.icon}</span>
+                <span>${escapeHtml(sub.label)}</span>
+                <span class="coding-sub-badge">${st.done}/${st.total}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
 
     const catTabsHtml = CODING_CATEGORY_ORDER.map((cKey) => {
       const cat = CODING_CATEGORIES[cKey];
@@ -1626,12 +1849,13 @@
       <div class="coding-cat-tabs" role="tablist" aria-label="Danh mục luyện viết code">
         ${catTabsHtml}
       </div>
+      ${subTabsHtml}
 
       <div class="progress-banner coding-banner">
         <div class="progress-info">
           <div class="progress-copy">
-            <h1 class="progress-heading">${escapeHtml(curCat.heading)}</h1>
-            <p class="progress-desc">${escapeHtml(curCat.desc)}</p>
+            <h1 class="progress-heading">${escapeHtml(curHeading)}</h1>
+            <p class="progress-desc">${escapeHtml(curDesc)}</p>
           </div>
           <div class="progress-RightStat">
             <div class="progress-percent">${catPct}%</div>
@@ -1645,7 +1869,7 @@
 
       <div class="list-meta-row">
         <div class="list-meta">
-          Tab ${escapeHtml(curCat.label)}: ${curStat.lessonsTotal} Bài (${curStat.total} bài tập) · Đã hoàn thành: ${curStat.done}/${curStat.total} bài tập (${curStat.lessonsDone}/${curStat.lessonsTotal} Bài)
+          Tab ${escapeHtml(curLabel)}: ${curStat.lessonsTotal} Bài (${curStat.total} bài tập) · Đã hoàn thành: ${curStat.done}/${curStat.total} bài tập (${curStat.lessonsDone}/${curStat.lessonsTotal} Bài)
         </div>
       </div>
 
@@ -1711,6 +1935,7 @@
   function openLesson(modKey, pushUrl = true) {
     if (!CODING_MODULES[modKey]) return;
     activeCategory = CODING_MODULES[modKey].category || "python";
+    if (CODING_MODULES[modKey].examSubTab) activeExamSubTab = CODING_MODULES[modKey].examSubTab;
     activeModule = modKey;
     CODING_MODULES[modKey].activeProbId = null;
     const b = getBridge();
@@ -1762,6 +1987,11 @@
     if (portalParam === "exam-1" || lessonRaw === "exam-1") {
       activeModule = "exam-1";
       activeCategory = "exam";
+      activeExamSubTab = "official";
+    } else if (/^exam-(?:[789]|1[0-6])$/.test(portalParam || "") || /^exam-(?:[789]|1[0-6])$/.test(lessonRaw || "")) {
+      activeModule = /^exam-(?:[789]|1[0-6])$/.test(portalParam || "") ? portalParam : lessonRaw;
+      activeCategory = "exam";
+      activeExamSubTab = "bank";
     } else if (portalParam === "algo-1" || lessonRaw === "algo-1") {
       activeModule = "algo-1";
       activeCategory = "algorithm";
@@ -1815,6 +2045,15 @@
           activeCategory = nextCat;
           const b = getBridge();
           if (b) b.syncCodingUrl(false);
+          renderLessonsHub();
+        }
+        return;
+      }
+      const subBtn = e.target.closest("[data-exam-subtab]");
+      if (subBtn) {
+        const nextSub = subBtn.getAttribute("data-exam-subtab");
+        if (nextSub && EXAM_SUBTABS[nextSub] && nextSub !== activeExamSubTab) {
+          activeExamSubTab = nextSub;
           renderLessonsHub();
         }
         return;

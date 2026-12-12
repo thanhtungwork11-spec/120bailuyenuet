@@ -186,6 +186,7 @@ function emptyProgress() {
     algo1Progress: {},
     exam1Progress: {},
     examBankProgress: {},
+    lc75Progress: {},
     randomExamHistory: [],
     ckExamHistory: [],
     ck3ExamHistory: [],
@@ -267,6 +268,7 @@ function sanitizeProgress(raw) {
     algo1Progress: sanitizeCodingMap(src.algo1Progress, 100),
     exam1Progress: sanitizeCodingMap(src.exam1Progress, 100),
     examBankProgress: sanitizeCodingMap(src.examBankProgress, 100),
+    lc75Progress: sanitizeCodingMap(src.lc75Progress, 100),
     randomExamHistory: sanitizeHistoryArray(src.randomExamHistory),
     ckExamHistory: sanitizeHistoryArray(src.ckExamHistory),
     ck3ExamHistory: sanitizeHistoryArray(src.ck3ExamHistory),
@@ -355,6 +357,7 @@ function mergeProgress(cloudRaw, guestRaw) {
     algo1Progress: mergeCodingMaps(c.algo1Progress, g.algo1Progress, 100),
     exam1Progress: mergeCodingMaps(c.exam1Progress, g.exam1Progress, 100),
     examBankProgress: mergeCodingMaps(c.examBankProgress, g.examBankProgress, 100),
+    lc75Progress: mergeCodingMaps(c.lc75Progress, g.lc75Progress, 100),
     randomExamHistory: mergeHistoryArrays(c.randomExamHistory, g.randomExamHistory),
     ckExamHistory: mergeHistoryArrays(c.ckExamHistory, g.ckExamHistory),
     ck3ExamHistory: mergeHistoryArrays(c.ck3ExamHistory, g.ck3ExamHistory),
@@ -443,6 +446,11 @@ function computeStats(prog) {
     if (v && v.completed) examBankCompleted++;
     validSubmissions += Number(v && v.validSubmissions) || 0;
   }
+  let lc75Completed = 0;
+  for (const v of Object.values(p.lc75Progress || {})) {
+    if (v && v.completed) lc75Completed++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
 
   const maxOf = (arr, field) => {
     let best = 0;
@@ -476,6 +484,7 @@ function computeStats(prog) {
     algo1Completed,
     exam1Completed,
     examBankCompleted,
+    lc75Completed,
     validSubmissions,
     randomExams,
     randomBest10: maxOf(p.randomExamHistory, "score10"),

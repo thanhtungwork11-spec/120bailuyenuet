@@ -23,9 +23,16 @@
       heading: "Bài kiểm tra — Đề thi & Kiểm tra tiến độ UET",
       desc: "Tổng hợp các bài thi kiểm tra tiến độ thực hành trên hệ thống UET Coding System (COM1050).",
     },
+    lc75: {
+      key: "lc75",
+      label: "75 problems leetcode",
+      icon: "terminal",
+      heading: "75 Problems LeetCode (Blind 75)",
+      desc: "Bộ 75 bài tập kinh điển luyện phỏng vấn thuật toán (Blind 75) chia theo 10 chủ đề từ Array, Binary, DP, Graph đến Tree và Heap. Tài liệu tham khảo: 14 Patterns to Ace Any Coding Interview Question.",
+    },
   };
 
-  const CODING_CATEGORY_ORDER = ["python", "algorithm", "exam"];
+  const CODING_CATEGORY_ORDER = ["python", "algorithm", "exam", "lc75"];
 
   const EXAM_SUBTABS = {
     official: {
@@ -365,9 +372,149 @@
       bannerTheme: "theme-exam-1",
       problems: window.EXAM16_PROBLEMS || [],
     },
+    "lc75-array": {
+      key: "lc75-array",
+      category: "lc75",
+      lessonNum: "lc75-array",
+      lessonBadge: "Chủ đề 01",
+      lessonTitle: "Array",
+      lessonDesc:
+        "10 bài tập kinh điển về mảng: Two Sum, Best Time to Buy & Sell Stock, Product Except Self, Kadane, Rotated Sorted Array, 3Sum và Container With Most Water.",
+      topicsTag: "Two Pointers • Prefix • Kadane",
+      heading: "75 Problems LeetCode — Array",
+      shortLabel: "LeetCode 75 — Array",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_ARRAY_PROBLEMS || [],
+    },
+    "lc75-binary": {
+      key: "lc75-binary",
+      category: "lc75",
+      lessonNum: "lc75-binary",
+      lessonBadge: "Chủ đề 02",
+      lessonTitle: "Binary",
+      lessonDesc:
+        "5 bài tập thao tác bit: Sum of Two Integers, Number of 1 Bits, Counting Bits, Missing Number và Reverse Bits.",
+      topicsTag: "Bit Manipulation • XOR",
+      heading: "75 Problems LeetCode — Binary",
+      shortLabel: "LeetCode 75 — Binary",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_BINARY_PROBLEMS || [],
+    },
+    "lc75-dp": {
+      key: "lc75-dp",
+      category: "lc75",
+      lessonNum: "lc75-dp",
+      lessonBadge: "Chủ đề 03",
+      lessonTitle: "Dynamic Programming",
+      lessonDesc:
+        "11 bài tập Quy hoạch động kinh điển: Climbing Stairs, Coin Change, LIS, LCS, Word Break, Combination Sum IV, House Robber I/II, Decode Ways, Unique Paths và Jump Game.",
+      topicsTag: "DP 1D/2D • Knapsack • Greedy",
+      heading: "75 Problems LeetCode — Dynamic Programming",
+      shortLabel: "LeetCode 75 — Dynamic Programming",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_DP_PROBLEMS || [],
+    },
+    "lc75-graph": {
+      key: "lc75-graph",
+      category: "lc75",
+      lessonNum: "lc75-graph",
+      lessonBadge: "Chủ đề 04",
+      lessonTitle: "Graph",
+      lessonDesc:
+        "8 bài tập Đồ thị: Clone Graph, Course Schedule, Pacific Atlantic Water Flow, Number of Islands, Longest Consecutive Sequence, Alien Dictionary, Valid Tree và Connected Components.",
+      topicsTag: "BFS/DFS • Topo Sort • DSU",
+      heading: "75 Problems LeetCode — Graph",
+      shortLabel: "LeetCode 75 — Graph",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_GRAPH_PROBLEMS || [],
+    },
+    "lc75-interval": {
+      key: "lc75-interval",
+      category: "lc75",
+      lessonNum: "lc75-interval",
+      lessonBadge: "Chủ đề 05",
+      lessonTitle: "Interval",
+      lessonDesc:
+        "5 bài tập xử lý khoảng: Insert Interval, Merge Intervals, Non-overlapping Intervals và Meeting Rooms I/II.",
+      topicsTag: "Sorting • Sweep Line • Heap",
+      heading: "75 Problems LeetCode — Interval",
+      shortLabel: "LeetCode 75 — Interval",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_INTERVAL_PROBLEMS || [],
+    },
+    "lc75-linkedlist": {
+      key: "lc75-linkedlist",
+      category: "lc75",
+      lessonNum: "lc75-linkedlist",
+      lessonBadge: "Chủ đề 06",
+      lessonTitle: "Linked List",
+      lessonDesc:
+        "5 bài tập Danh sách liên kết: Reverse Linked List, Linked List Cycle, Merge Two Sorted Lists, Remove Nth Node From End và Reorder List.",
+      topicsTag: "ListNode • Fast/Slow Pointer",
+      heading: "75 Problems LeetCode — Linked List",
+      shortLabel: "LeetCode 75 — Linked List",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_LINKEDLIST_PROBLEMS || [],
+    },
+    "lc75-matrix": {
+      key: "lc75-matrix",
+      category: "lc75",
+      lessonNum: "lc75-matrix",
+      lessonBadge: "Chủ đề 07",
+      lessonTitle: "Matrix",
+      lessonDesc:
+        "4 bài tập Ma trận 2D: Set Matrix Zeroes, Spiral Matrix, Rotate Image và Word Search.",
+      topicsTag: "2D Array • Backtracking",
+      heading: "75 Problems LeetCode — Matrix",
+      shortLabel: "LeetCode 75 — Matrix",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_MATRIX_PROBLEMS || [],
+    },
+    "lc75-string": {
+      key: "lc75-string",
+      category: "lc75",
+      lessonNum: "lc75-string",
+      lessonBadge: "Chủ đề 08",
+      lessonTitle: "String",
+      lessonDesc:
+        "10 bài tập Xâu ký tự: Sliding Window, Minimum Window Substring, Anagram, Valid Parentheses, Palindrome và Encode/Decode Strings.",
+      topicsTag: "Sliding Window • Stack • Palindrome",
+      heading: "75 Problems LeetCode — String",
+      shortLabel: "LeetCode 75 — String",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_STRING_PROBLEMS || [],
+    },
+    "lc75-tree": {
+      key: "lc75-tree",
+      category: "lc75",
+      lessonNum: "lc75-tree",
+      lessonBadge: "Chủ đề 09",
+      lessonTitle: "Tree",
+      lessonDesc:
+        "14 bài tập Cây nhị phân, BST & Trie: Max Depth, Invert Tree, Max Path Sum, Level Order, Serialize/Deserialize, Validate BST, LCA, Trie, WordDictionary và Word Search II.",
+      topicsTag: "TreeNode • BST • Trie",
+      heading: "75 Problems LeetCode — Tree",
+      shortLabel: "LeetCode 75 — Tree",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_TREE_PROBLEMS || [],
+    },
+    "lc75-heap": {
+      key: "lc75-heap",
+      category: "lc75",
+      lessonNum: "lc75-heap",
+      lessonBadge: "Chủ đề 10",
+      lessonTitle: "Heap",
+      lessonDesc:
+        "3 bài tập Hàng đợi ưu tiên (Heap): Merge K Sorted Lists, Top K Frequent Elements và Find Median from Data Stream.",
+      topicsTag: "Priority Queue • Two Heaps",
+      heading: "75 Problems LeetCode — Heap",
+      shortLabel: "LeetCode 75 — Heap",
+      bannerTheme: "theme-algo-1",
+      problems: window.LC75_HEAP_PROBLEMS || [],
+    },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1", "exam-1", "exam-7", "exam-8", "exam-9", "exam-10", "exam-11", "exam-12", "exam-13", "exam-14", "exam-15", "exam-16"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1", "exam-1", "exam-7", "exam-8", "exam-9", "exam-10", "exam-11", "exam-12", "exam-13", "exam-14", "exam-15", "exam-16", "lc75-array", "lc75-binary", "lc75-dp", "lc75-graph", "lc75-interval", "lc75-linkedlist", "lc75-matrix", "lc75-string", "lc75-tree", "lc75-heap"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -1984,7 +2131,10 @@
       activeCategory = catParam;
     }
 
-    if (portalParam === "exam-1" || lessonRaw === "exam-1") {
+    if ((portalParam && portalParam.startsWith("lc75-") && CODING_MODULES[portalParam]) || (lessonRaw && lessonRaw.startsWith("lc75-") && CODING_MODULES[lessonRaw])) {
+      activeModule = (portalParam && CODING_MODULES[portalParam]) ? portalParam : lessonRaw;
+      activeCategory = "lc75";
+    } else if (portalParam === "exam-1" || lessonRaw === "exam-1") {
       activeModule = "exam-1";
       activeCategory = "exam";
       activeExamSubTab = "official";

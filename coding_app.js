@@ -558,6 +558,225 @@
   let terminalTabMode = "results"; // "results" | "stdin"
   let snippetMenuOpen = false;
 
+  // ==================== CODING TIMER & COUNTDOWN ====================
+  const codeTimer = {
+    mode: "stopwatch", // "stopwatch" | "countdown"
+    running: false,
+    elapsedSec: 0,
+    targetSec: 50 * 60,
+    remainingSec: 50 * 60,
+    soundOn: true,
+    popoverOpen: false,
+    expired: false,
+    toastVisible: false,
+    intervalId: null,
+  };
+
+  function formatTimerClock(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec || 0));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  }
+
+  function playTimerBeep() {
+    if (!codeTimer.soundOn) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [0, 0.22, 0.44].forEach((offset, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = idx === 2 ? 1046.5 : 880;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.21);
+      });
+    } catch (_e) {}
+  }
+
+  function stopCodeTimerInterval() {
+    if (codeTimer.intervalId) {
+      clearInterval(codeTimer.intervalId);
+      codeTimer.intervalId = null;
+    }
+    codeTimer.running = false;
+  }
+
+  function startCodeTimer() {
+    if (codeTimer.running) return;
+    if (codeTimer.mode === "countdown" && codeTimer.remainingSec <= 0) {
+      codeTimer.remainingSec = codeTimer.targetSec;
+      codeTimer.expired = false;
+    }
+    codeTimer.running = true;
+    codeTimer.expired = false;
+    codeTimer.toastVisible = false;
+    codeTimer.intervalId = setInterval(() => {
+      if (codeTimer.mode === "stopwatch") {
+        codeTimer.elapsedSec += 1;
+      } else {
+        if (codeTimer.remainingSec > 0) {
+          codeTimer.remainingSec -= 1;
+        }
+        if (codeTimer.remainingSec <= 0) {
+          stopCodeTimerInterval();
+          codeTimer.expired = true;
+          codeTimer.toastVisible = true;
+          playTimerBeep();
+        }
+      }
+      updateCodingTimerDom();
+    }, 1000);
+    updateCodingTimerDom();
+  }
+
+  function pauseCodeTimer() {
+    stopCodeTimerInterval();
+    updateCodingTimerDom();
+  }
+
+  function resetCodeTimer() {
+    stopCodeTimerInterval();
+    codeTimer.expired = false;
+    codeTimer.toastVisible = false;
+    if (codeTimer.mode === "stopwatch") {
+      codeTimer.elapsedSec = 0;
+    } else {
+      codeTimer.remainingSec = codeTimer.targetSec;
+    }
+    updateCodingTimerDom();
+  }
+
+  function setCountdownMinutes(mins, autoStart = true) {
+    const clamped = Math.max(1, Math.min(180, Math.round(Number(mins) || 30)));
+    stopCodeTimerInterval();
+    codeTimer.mode = "countdown";
+    codeTimer.targetSec = clamped * 60;
+    codeTimer.remainingSec = clamped * 60;
+    codeTimer.expired = false;
+    codeTimer.toastVisible = false;
+    codeTimer.popoverOpen = false;
+    if (autoStart) startCodeTimer();
+    else updateCodingTimerDom();
+  }
+
+  function renderCodingTimerInnerHtml() {
+    const isCd = codeTimer.mode === "countdown";
+    const curSec = isCd ? codeTimer.remainingSec : codeTimer.elapsedSec;
+    const warnThresh = Math.min(300, Math.floor(codeTimer.targetSec * 0.2));
+    let stateCls = "";
+    if (isCd && (codeTimer.expired || (curSec <= 60 && codeTimer.running))) {
+      stateCls = "is-danger";
+    } else if (isCd && curSec <= warnThresh && curSec > 0 && (codeTimer.running || curSec < codeTimer.targetSec)) {
+      stateCls = "is-warning";
+    } else if (codeTimer.running) {
+      stateCls = "is-running";
+    }
+
+    const presets = [15, 30, 45, 50, 60];
+    const curMins = Math.round(codeTimer.targetSec / 60);
+
+    const popoverHtml = codeTimer.popoverOpen
+      ? `
+        <div class="coding-timer-popover" id="codingTimerPopover">
+          <div class="timer-mode-switch" role="tablist">
+            <button type="button" class="timer-mode-btn ${!isCd ? "active" : ""}" data-timer-mode="stopwatch">
+              <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+              <span>Đếm giờ</span>
+            </button>
+            <button type="button" class="timer-mode-btn ${isCd ? "active" : ""}" data-timer-mode="countdown">
+              <span class="material-symbols-outlined" aria-hidden="true">hourglass_bottom</span>
+              <span>Hẹn giờ</span>
+            </button>
+          </div>
+          ${
+            isCd
+              ? `
+                <div>
+                  <div class="timer-section-label">Chọn nhanh thời gian hẹn giờ</div>
+                  <div class="timer-preset-grid">
+                    ${presets
+                      .map(
+                        (m) => `
+                          <button type="button" class="timer-preset-btn ${curMins === m ? "active" : ""}" data-timer-preset="${m}">${m}p</button>
+                        `
+                      )
+                      .join("")}
+                  </div>
+                </div>
+                <div>
+                  <div class="timer-section-label">Tùy chỉnh số phút (1–180)</div>
+                  <div class="timer-custom-row">
+                    <input type="number" min="1" max="180" value="${curMins}" id="timerCustomMinInput" class="timer-custom-input" />
+                    <button type="button" id="timerApplyCustomBtn" class="timer-custom-apply">Bắt đầu</button>
+                  </div>
+                </div>
+              `
+              : `
+                <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.45;">
+                  Chế độ <strong>Đếm giờ</strong> đo thời gian bạn giải bài. Đồng hồ vẫn tiếp tục chạy khi bạn chuyển giữa các bài trong cùng đề.
+                </div>
+              `
+          }
+          <div class="timer-footer-row">
+            <span>Âm báo hết giờ</span>
+            <button type="button" id="timerSoundToggleBtn" class="timer-sound-btn">
+              <span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">${codeTimer.soundOn ? "volume_up" : "volume_off"}</span>
+              <span>${codeTimer.soundOn ? "Đang bật" : "Đang tắt"}</span>
+            </button>
+          </div>
+        </div>
+      `
+      : "";
+
+    const toastHtml = codeTimer.toastVisible
+      ? `
+        <div class="coding-timer-toast" id="codingTimerToast" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">alarm</span>
+          <span>Hết giờ hẹn (${curMins} phút)! Bạn vẫn có thể tiếp tục code hoặc đặt lại đồng hồ.</span>
+          <button type="button" id="timerToastCloseBtn">Đóng</button>
+        </div>
+      `
+      : "";
+
+    return `
+      <div class="coding-timer-pill ${stateCls}">
+        <button type="button" class="timer-clock-btn" id="timerClockDisplay" title="Mở cài đặt Đếm giờ / Hẹn giờ">
+          <span class="material-symbols-outlined" aria-hidden="true">${isCd ? "hourglass_bottom" : "timer"}</span>
+          <span>${formatTimerClock(curSec)}</span>
+          <span class="timer-mode-tag">${isCd ? "Hẹn giờ" : "Đếm giờ"}</span>
+        </button>
+        <button type="button" class="timer-icon-btn ${codeTimer.running ? "" : "primary"}" id="timerToggleRunBtn" title="${codeTimer.running ? "Tạm dừng" : "Bắt đầu"}">
+          <span class="material-symbols-outlined" aria-hidden="true">${codeTimer.running ? "pause" : "play_arrow"}</span>
+        </button>
+        <button type="button" class="timer-icon-btn" id="timerResetBtn" title="Đặt lại đồng hồ">
+          <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+        </button>
+        <button type="button" class="timer-icon-btn" id="timerToggleMenuBtn" title="Cài đặt Đếm giờ / Hẹn giờ">
+          <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+        </button>
+      </div>
+      ${popoverHtml}
+      ${toastHtml}
+    `;
+  }
+
+  function updateCodingTimerDom() {
+    const wrap = document.getElementById("codingTimerWrap");
+    if (wrap) {
+      wrap.innerHTML = renderCodingTimerInnerHtml();
+    }
+  }
+
+
   function getModConfig(modKey = activeModule) {
     return CODING_MODULES[modKey] || CODING_MODULES.coding;
   }
@@ -1471,6 +1690,7 @@
         </div>
 
         <div class="coding-topbar-right">
+          <div class="coding-timer-wrap" id="codingTimerWrap">${renderCodingTimerInnerHtml()}</div>
           <button type="button" class="btn-nav" data-goto-code="${prevProb ? prevProb.id : ""}" ${!prevProb ? "disabled" : ""}>
             <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             <span>Bài trước</span>
@@ -2430,6 +2650,68 @@
       if (e.target.closest("#runCustomNowBtn")) {
         await handleRunSample(prob);
         return;
+      }
+
+      if (e.target.closest("#timerToggleRunBtn")) {
+        if (codeTimer.running) pauseCodeTimer();
+        else startCodeTimer();
+        return;
+      }
+
+      if (e.target.closest("#timerResetBtn")) {
+        resetCodeTimer();
+        return;
+      }
+
+      if (e.target.closest("#timerToggleMenuBtn") || e.target.closest("#timerClockDisplay")) {
+        codeTimer.popoverOpen = !codeTimer.popoverOpen;
+        updateCodingTimerDom();
+        return;
+      }
+
+      const tModeBtn = e.target.closest("[data-timer-mode]");
+      if (tModeBtn) {
+        const nextMode = tModeBtn.getAttribute("data-timer-mode");
+        if (nextMode && nextMode !== codeTimer.mode) {
+          stopCodeTimerInterval();
+          codeTimer.mode = nextMode;
+          codeTimer.expired = false;
+          codeTimer.toastVisible = false;
+          if (nextMode === "countdown" && codeTimer.remainingSec <= 0) {
+            codeTimer.remainingSec = codeTimer.targetSec;
+          }
+          updateCodingTimerDom();
+        }
+        return;
+      }
+
+      const tPresetBtn = e.target.closest("[data-timer-preset]");
+      if (tPresetBtn) {
+        setCountdownMinutes(Number(tPresetBtn.getAttribute("data-timer-preset")), true);
+        return;
+      }
+
+      if (e.target.closest("#timerApplyCustomBtn")) {
+        const inp = document.getElementById("timerCustomMinInput");
+        setCountdownMinutes(inp ? Number(inp.value) : 30, true);
+        return;
+      }
+
+      if (e.target.closest("#timerSoundToggleBtn")) {
+        codeTimer.soundOn = !codeTimer.soundOn;
+        updateCodingTimerDom();
+        return;
+      }
+
+      if (e.target.closest("#timerToastCloseBtn")) {
+        codeTimer.toastVisible = false;
+        updateCodingTimerDom();
+        return;
+      }
+
+      if (codeTimer.popoverOpen && !e.target.closest("#codingTimerWrap")) {
+        codeTimer.popoverOpen = false;
+        updateCodingTimerDom();
       }
 
       if (e.target.closest("#backToCodeListBtn")) {

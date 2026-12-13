@@ -65,6 +65,129 @@
     }
   }
 
+  // ==================== 1B. SIDEBAR FLOATING HOVER BUBBLE ====================
+  function initSidebarHoverBubble() {
+    const nav = document.querySelector("#appSidebar .sidebar-nav");
+    if (!nav || nav.querySelector(".sidebar-hover-bubble")) return;
+
+    const bubble = document.createElement("div");
+    bubble.className = "sidebar-hover-bubble";
+    bubble.setAttribute("aria-hidden", "true");
+    nav.prepend(bubble);
+    nav.classList.add("has-hover-bubble");
+
+    let activeHoverItem = null;
+    let isVisible = false;
+    let hideTimer = null;
+
+    function placeBubble(item, instant) {
+      if (!item || !nav.contains(item)) return;
+      const navRect = nav.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+      if (itemRect.width <= 0 || itemRect.height <= 0) return;
+
+      const x = itemRect.left - navRect.left + nav.scrollLeft;
+      const y = itemRect.top - navRect.top + nav.scrollTop;
+      const w = itemRect.width;
+      const h = itemRect.height;
+
+      bubble.classList.toggle("is-exam", item.classList.contains("sidebar-item-exam"));
+      bubble.classList.toggle("is-admin", item.classList.contains("sidebar-item-admin"));
+      bubble.classList.toggle("is-on-active", item.classList.contains("is-active"));
+
+      if (instant) {
+        bubble.classList.add("is-snapping");
+      }
+
+      bubble.style.width = `${w}px`;
+      bubble.style.height = `${h}px`;
+      bubble.style.setProperty("--bubble-x", `${x}px`);
+      bubble.style.setProperty("--bubble-y", `${y}px`);
+
+      if (instant) {
+        // Force reflow so the initial snap never flies in from (0, 0)
+        void bubble.offsetWidth;
+        bubble.classList.remove("is-snapping");
+      }
+    }
+
+    function showForItem(item) {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      const firstReveal = !isVisible;
+      activeHoverItem = item;
+      placeBubble(item, firstReveal);
+      if (firstReveal) {
+        isVisible = true;
+        requestAnimationFrame(() => {
+          if (activeHoverItem === item) {
+            bubble.classList.add("is-visible");
+          }
+        });
+      }
+    }
+
+    function hideBubble() {
+      activeHoverItem = null;
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (!activeHoverItem) {
+          isVisible = false;
+          bubble.classList.remove("is-visible");
+        }
+      }, 60);
+    }
+
+    nav.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      const item = e.target.closest(".sidebar-item");
+      if (!item || !nav.contains(item)) return;
+      if (item !== activeHoverItem) {
+        showForItem(item);
+      }
+    });
+
+    nav.addEventListener("pointerleave", () => {
+      hideBubble();
+    });
+
+    nav.addEventListener("focusin", (e) => {
+      const item = e.target.closest(".sidebar-item");
+      if (item && nav.contains(item)) {
+        showForItem(item);
+      }
+    });
+
+    nav.addEventListener("focusout", (e) => {
+      if (!nav.contains(e.relatedTarget)) {
+        hideBubble();
+      }
+    });
+
+    // Keep bubble aligned if user scrolls while hovering
+    nav.addEventListener(
+      "scroll",
+      () => {
+        if (activeHoverItem && isVisible) {
+          placeBubble(activeHoverItem, true);
+        }
+      },
+      { passive: true }
+    );
+
+    // Hide cleanly when sidebar collapses/expands
+    const collapseBtn = document.getElementById("sidebarCollapseBtn");
+    if (collapseBtn) {
+      collapseBtn.addEventListener("click", () => {
+        activeHoverItem = null;
+        isVisible = false;
+        bubble.classList.remove("is-visible");
+      });
+    }
+  }
+
   // ==================== 2. 2-COLUMN BENTO GRID / 1-COLUMN LIST TOGGLE ====================
   function getListLayoutMode() {
     try {
@@ -682,6 +805,7 @@
   });
 
   initSidebarState();
+  initSidebarHoverBubble();
   applyListLayoutMode(getListLayoutMode());
 
   window.UET_MENU_SHELL = {

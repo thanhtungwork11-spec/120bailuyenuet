@@ -88,10 +88,61 @@
   const ALGO_SUBTAB_ORDER = ["all", "foundation", "core", "advanced"];
   const ALGO_TRACK_GROUPS = ["foundation", "core", "advanced"];
 
+  const PYTHON_SUBTABS = {
+    all: {
+      key: "all",
+      label: "Toàn bộ lộ trình",
+      icon: "route",
+      heading: "Lộ trình Lập Trình Python — Từ Cơ Bản Đến Nâng Cao (10 Bước)",
+      desc: "Sắp xếp 10 chuyên đề thực hành Python theo đúng trình tự tư duy: Nền tảng Vòng lặp & Hàm → Cấu trúc Dữ liệu (List, Set, Dict, Ma trận) → Tối ưu Truy vấn, Sắp xếp & OOP.",
+    },
+    foundation: {
+      key: "foundation",
+      label: "Chặng 1 · Cơ bản",
+      shortTag: "Cơ bản",
+      icon: "eco",
+      heading: "Chặng 1: Nền tảng Python (Bước 1–3)",
+      desc: "Làm chủ vòng lặp for/while, tách hàm, lý thuyết số sơ cấp và kỹ năng xử lý xâu ký tự chuẩn xác.",
+    },
+    core: {
+      key: "core",
+      label: "Chặng 2 · Trung cấp",
+      shortTag: "Trung cấp",
+      icon: "data_object",
+      heading: "Chặng 2: Cấu trúc Dữ liệu Python (Bước 4–7)",
+      desc: "Thành thạo List, Tuple, Set, Dictionary, List Comprehension và kỹ thuật duyệt Mảng 2 chiều / Ma trận.",
+    },
+    advanced: {
+      key: "advanced",
+      label: "Chặng 3 · Nâng cao",
+      shortTag: "Nâng cao",
+      icon: "rocket_launch",
+      heading: "Chặng 3: Tư duy Tối ưu & OOP (Bước 8–10)",
+      desc: "Tăng tốc độ chương trình với Sàng Eratosthenes, Mảng cộng dồn, Sắp xếp tùy biến, Hai con trỏ và Lập trình Hướng đối tượng (OOP).",
+    },
+  };
+  const PYTHON_SUBTAB_ORDER = ["all", "foundation", "core", "advanced"];
+  const PYTHON_TRACK_GROUPS = ["foundation", "core", "advanced"];
+  const PYTHON_ROADMAP_ORDER = [
+    "coding-7",  // Bước 1: Vòng lặp
+    "coding-8",  // Bước 2: Hàm & Lý thuyết số
+    "coding-3",  // Bước 3: Xâu ký tự
+    "coding-6",  // Bước 4: List, Tuple, Dict & Ma trận (Week 6)
+    "coding",    // Bước 5: Set Map & Mảng 1 chiều
+    "coding-5",  // Bước 6: Lab 08 — Viết hàm & Comprehension
+    "coding-2",  // Bước 7: Mảng 2 chiều
+    "coding-9",  // Bước 8: Sàng NT & Mảng cộng dồn
+    "coding-10", // Bước 9: Sắp xếp & Tìm kiếm
+    "coding-4",  // Bước 10: OOP & Kế thừa - Đa hình
+  ];
+
   const CODING_MODULES = {
     coding: {
       key: "coding",
       category: "python",
+      pyTrack: "core",
+      pyStep: 5,
+      pyIcon: "dataset",
       lessonNum: 1,
       lessonBadge: "Bài 01",
       lessonTitle: "Set Map & Mảng 1 Chiều",
@@ -106,6 +157,9 @@
     "coding-2": {
       key: "coding-2",
       category: "python",
+      pyTrack: "core",
+      pyStep: 7,
+      pyIcon: "grid_on",
       lessonNum: 2,
       lessonBadge: "Bài 02",
       lessonTitle: "Mảng 2 Chiều",
@@ -120,6 +174,9 @@
     "coding-3": {
       key: "coding-3",
       category: "python",
+      pyTrack: "foundation",
+      pyStep: 3,
+      pyIcon: "text_fields",
       lessonNum: 3,
       lessonBadge: "Bài 03",
       lessonTitle: "Xâu Ký Tự",
@@ -134,6 +191,9 @@
     "coding-4": {
       key: "coding-4",
       category: "python",
+      pyTrack: "advanced",
+      pyStep: 10,
+      pyIcon: "category",
       lessonNum: 4,
       lessonBadge: "Bài 04",
       lessonTitle: "OOP & Kế Thừa - Đa Hình",
@@ -148,6 +208,9 @@
     "coding-5": {
       key: "coding-5",
       category: "python",
+      pyTrack: "core",
+      pyStep: 6,
+      pyIcon: "functions",
       lessonNum: 5,
       lessonBadge: "Bài 05",
       lessonTitle: "Lab 08: Set, Dict, Tuple & Comprehension",
@@ -162,6 +225,9 @@
     "coding-6": {
       key: "coding-6",
       category: "python",
+      pyTrack: "core",
+      pyStep: 4,
+      pyIcon: "data_array",
       lessonNum: 6,
       lessonBadge: "Bài 06",
       lessonTitle: "Week 6: List, Tuple, Dictionary & Ma Trận",
@@ -176,6 +242,9 @@
     "coding-7": {
       key: "coding-7",
       category: "python",
+      pyTrack: "foundation",
+      pyStep: 1,
+      pyIcon: "loop",
       lessonNum: 7,
       lessonBadge: "Bài 07",
       lessonTitle: "Vòng Lặp (28Tech Contest 2 & Buổi 5 UET)",
@@ -190,6 +259,9 @@
     "coding-8": {
       key: "coding-8",
       category: "python",
+      pyTrack: "foundation",
+      pyStep: 2,
+      pyIcon: "calculate",
       lessonNum: 8,
       lessonBadge: "Bài 08",
       lessonTitle: "Hàm & Lý Thuyết Số (Contest 3 — 28Tech)",
@@ -204,6 +276,9 @@
     "coding-9": {
       key: "coding-9",
       category: "python",
+      pyTrack: "advanced",
+      pyStep: 8,
+      pyIcon: "speed",
       lessonNum: 9,
       lessonBadge: "Bài 09",
       lessonTitle: "Sàng Số Nguyên Tố & Mảng Cộng Dồn (Contest 6 — 28Tech)",
@@ -218,6 +293,9 @@
     "coding-10": {
       key: "coding-10",
       category: "python",
+      pyTrack: "advanced",
+      pyStep: 9,
+      pyIcon: "sort",
       lessonNum: 10,
       lessonBadge: "Bài 10",
       lessonTitle: "Sắp Xếp & Tìm Kiếm (Contest 7 — 28Tech)",
@@ -736,6 +814,8 @@
   let activeExamSubTab = "official";
   let activeAlgoSubTab = "all";
   let algoHubSearch = "";
+  let activePythonSubTab = "all";
+  let pythonHubSearch = "";
   let activeModule = null;
   let rightSubTab = "desc"; // "desc" | "hint"
   let showStarterRefSol = false;
@@ -2332,6 +2412,80 @@
       `;
     }
 
+    let pythonTrackStats = null;
+    let nextRecommendedPyKey = null;
+    if (curCat.key === "python") {
+      curKeys = PYTHON_ROADMAP_ORDER.filter((k) => CODING_MODULES[k]);
+      pythonTrackStats = {
+        all: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+        foundation: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+        core: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+        advanced: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+      };
+      for (const mKey of curKeys) {
+        const cfg = CODING_MODULES[mKey];
+        const tKey = cfg.pyTrack || "foundation";
+        const total = cfg.problems.length;
+        let done = 0;
+        for (const p of cfg.problems) {
+          if (getProbProgress(p.id, cfg.key).completed) done++;
+        }
+        if (!nextRecommendedPyKey && total > 0 && done < total) {
+          nextRecommendedPyKey = mKey;
+        }
+        for (const bucket of ["all", tKey]) {
+          pythonTrackStats[bucket].total += total;
+          pythonTrackStats[bucket].done += done;
+          pythonTrackStats[bucket].lessonsTotal += 1;
+          if (total > 0 && done === total) pythonTrackStats[bucket].lessonsDone += 1;
+        }
+      }
+      const curSub = PYTHON_SUBTABS[activePythonSubTab] || PYTHON_SUBTABS.all;
+      curHeading = curSub.heading;
+      curDesc = curSub.desc;
+      curLabel = curSub.key === "all" ? curCat.label : `${curCat.label} · ${curSub.label}`;
+      curStat = pythonTrackStats[curSub.key];
+      if (curSub.key !== "all") {
+        curKeys = curKeys.filter((mKey) => (CODING_MODULES[mKey].pyTrack || "foundation") === curSub.key);
+      }
+
+      subTabsHtml = `
+        <div class="algo-controls-bar">
+          <div class="coding-sub-tabs" style="margin: 0;" role="tablist" aria-label="Lộ trình Lập trình Python">
+            ${PYTHON_SUBTAB_ORDER.map((sKey) => {
+              const sub = PYTHON_SUBTABS[sKey];
+              const st = pythonTrackStats[sKey];
+              const isAct = sKey === curSub.key;
+              return `
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="${isAct ? "true" : "false"}"
+                  class="coding-sub-tab ${isAct ? "active" : ""}"
+                  data-python-subtab="${sub.key}"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">${sub.icon}</span>
+                  <span>${escapeHtml(sub.label)}</span>
+                  <span class="coding-sub-badge">${st.done}/${st.total}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="algo-hub-search-wrap">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <input
+              type="search"
+              id="pythonHubSearchInput"
+              class="algo-hub-search-input"
+              placeholder="Tìm bài Python (Fibonacci, Ma trận, Set, OOP...)"
+              value="${escapeHtml(pythonHubSearch)}"
+              aria-label="Tìm nhanh bài tập Lập trình Python"
+            />
+          </div>
+        </div>
+      `;
+    }
+
     let algoTrackStats = null;
     if (curCat.key === "algorithm") {
       algoTrackStats = {
@@ -2477,8 +2631,153 @@
       `;
     };
 
+    const renderPythonCard = (mKey) => {
+      const cfg = CODING_MODULES[mKey];
+      const total = cfg.problems.length;
+      let done = 0;
+      let subs = 0;
+      for (const p of cfg.problems) {
+        const pr = getProbProgress(p.id, cfg.key);
+        if (pr.completed) done++;
+        subs += Number(pr.validSubmissions) || 0;
+      }
+      const isLessonDone = total > 0 && done === total;
+      const isNextStep = mKey === nextRecommendedPyKey && !isLessonDone;
+      const lessonPct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const trackKey = cfg.pyTrack || "foundation";
+      const trackMeta = PYTHON_SUBTABS[trackKey] || PYTHON_SUBTABS.foundation;
+      const stepNum = String(cfg.pyStep || cfg.lessonNum).padStart(2, "0");
+
+      return `
+        <article
+          class="algo-module-card track-${trackKey} ${isLessonDone ? "is-completed" : ""} ${isNextStep ? "is-next-step" : ""}"
+          role="listitem"
+          tabindex="0"
+          data-open-lesson="${cfg.key}"
+        >
+          <div class="algo-card-top">
+            <div class="algo-card-badges">
+              <span class="algo-card-icon track-${trackKey}">
+                <span class="material-symbols-outlined" aria-hidden="true">${cfg.pyIcon || "code"}</span>
+              </span>
+              <span class="py-step-badge">Bước ${stepNum}</span>
+              <span class="exercise-num">${escapeHtml(cfg.lessonBadge)}</span>
+              <span class="algo-track-pill track-${trackKey}">${escapeHtml(trackMeta.shortTag || trackMeta.label)}</span>
+              ${isNextStep ? `<span class="py-next-step-pill">Gợi ý học tiếp</span>` : ""}
+            </div>
+            <span class="material-symbols-outlined row-check-icon ${isLessonDone ? "icon-filled" : ""}" aria-hidden="true">${isLessonDone ? "check_circle" : "radio_button_unchecked"}</span>
+          </div>
+
+          <h3 class="algo-card-title">${escapeHtml(cfg.lessonTitle)}</h3>
+          <p class="algo-card-desc">${escapeHtml(cfg.lessonDesc)}</p>
+
+          <div class="algo-card-tags">
+            <span class="tag-section">${escapeHtml(cfg.topicsTag)}</span>
+          </div>
+
+          <div class="algo-card-footer">
+            <div class="algo-card-prog-wrap">
+              <div class="lesson-mini-track" style="width: 100%;">
+                <div class="lesson-mini-fill track-${trackKey}" style="width: ${lessonPct}%"></div>
+              </div>
+              <span class="algo-card-prog-text">${done}/${total} bài (${lessonPct}%)${subs > 0 ? ` · ${subs} AC` : ""}</span>
+            </div>
+            <span class="algo-card-open">
+              <span>${isLessonDone ? "Xem lại" : isNextStep ? "Bắt đầu ngay" : "Luyện tập"}</span>
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </span>
+          </div>
+        </article>
+      `;
+    };
+
     let mainListHtml = "";
-    if (curCat.key === "algorithm") {
+    if (curCat.key === "python") {
+      const q = pythonHubSearch.trim().toLowerCase();
+      if (q) {
+        const matchedProbs = [];
+        for (const mKey of curKeys) {
+          const cfg = CODING_MODULES[mKey];
+          for (const p of cfg.problems) {
+            const hay = `${p.code} ${p.title} ${p.topic} ${p.functionName || ""} ${cfg.lessonTitle} ${cfg.topicsTag}`.toLowerCase();
+            if (hay.includes(q)) {
+              matchedProbs.push({ mKey, cfg, prob: p });
+            }
+          }
+        }
+        mainListHtml = `
+          <div class="algo-search-results-box">
+            <div class="list-meta-row" style="margin-bottom: 10px;">
+              <div class="list-meta">
+                Tìm thấy <strong>${matchedProbs.length}</strong> bài Lập trình Python khớp từ khóa "<strong>${escapeHtml(pythonHubSearch.trim())}</strong>"
+              </div>
+              <button type="button" class="btn-reset-mini" id="clearPythonHubSearchBtn">Xóa tìm kiếm</button>
+            </div>
+            ${
+              matchedProbs.length === 0
+                ? `<div class="empty-state">Không tìm thấy bài Python nào khớp. Thử từ khóa khác như <strong>Fibonacci</strong>, <strong>Ma trận</strong>, <strong>Set</strong>, <strong>Chuỗi</strong> hoặc <strong>OOP</strong>.</div>`
+                : `<div class="exercise-list" role="list">
+                    ${matchedProbs
+                      .map(({ mKey, cfg, prob }) => {
+                        const pr = getProbProgress(prob.id, mKey);
+                        const done = Boolean(pr.completed);
+                        const diffCls = getDiffClass(prob.difficulty);
+                        return `
+                          <div class="exercise-row ${done ? "is-completed" : ""}" role="listitem" tabindex="0" data-open-py-prob="${mKey}:${prob.id}">
+                            <div class="exercise-main">
+                              <span class="material-symbols-outlined row-check-icon ${done ? "icon-filled" : ""}" aria-hidden="true">${done ? "check_box" : "check_box_outline_blank"}</span>
+                              <span class="exercise-num">${escapeHtml(prob.code)}</span>
+                              <div class="row-title-group">
+                                <span class="exercise-title-text">${escapeHtml(prob.title)}</span>
+                                <div class="lesson-row-sub">Bước ${String(cfg.pyStep || cfg.lessonNum).padStart(2, "0")} · ${escapeHtml(cfg.lessonBadge)} · ${escapeHtml(cfg.lessonTitle)}</div>
+                              </div>
+                            </div>
+                            <div class="exercise-right">
+                              <span class="tag-section">${escapeHtml(prob.topic)}</span>
+                              <span class="diff-tag ${diffCls}">${escapeHtml(prob.difficulty)}</span>
+                              <span class="material-symbols-outlined row-trailing-arrow" aria-hidden="true">arrow_forward</span>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+            }
+          </div>
+        `;
+      } else if (activePythonSubTab === "all") {
+        mainListHtml = PYTHON_TRACK_GROUPS.map((tKey, idx) => {
+          const tMeta = PYTHON_SUBTABS[tKey];
+          const tSt = pythonTrackStats[tKey];
+          const groupKeys = curKeys.filter((mKey) => (CODING_MODULES[mKey].pyTrack || "foundation") === tKey);
+          if (groupKeys.length === 0) return "";
+          const tPct = tSt.total > 0 ? Math.round((tSt.done / tSt.total) * 100) : 0;
+          return `
+            <section class="algo-track-section">
+              <div class="algo-track-header">
+                <div class="algo-track-heading-group">
+                  <span class="algo-track-step track-${tKey}">Chặng ${idx + 1}</span>
+                  <div>
+                    <h2 class="algo-track-title">${escapeHtml(tMeta.heading)}</h2>
+                    <p class="algo-track-sub">${escapeHtml(tMeta.desc)}</p>
+                  </div>
+                </div>
+                <span class="algo-track-stat">${tSt.done}/${tSt.total} bài (${tPct}%)</span>
+              </div>
+              <div class="algo-cards-grid" role="list">
+                ${groupKeys.map(renderPythonCard).join("")}
+              </div>
+            </section>
+          `;
+        }).join("");
+      } else {
+        mainListHtml = `
+          <div class="algo-cards-grid" id="codingLessonList" role="list">
+            ${curKeys.map(renderPythonCard).join("")}
+          </div>
+        `;
+      }
+    } else if (curCat.key === "algorithm") {
       const q = algoHubSearch.trim().toLowerCase();
       if (q) {
         const matchedProbs = [];
@@ -2848,6 +3147,30 @@
         }
         return;
       }
+      const pySubBtn = e.target.closest("[data-python-subtab]");
+      if (pySubBtn) {
+        const nextSub = pySubBtn.getAttribute("data-python-subtab");
+        if (nextSub && PYTHON_SUBTABS[nextSub] && nextSub !== activePythonSubTab) {
+          activePythonSubTab = nextSub;
+          renderLessonsHub();
+        }
+        return;
+      }
+      if (e.target.closest("#clearPythonHubSearchBtn")) {
+        pythonHubSearch = "";
+        renderLessonsHub();
+        return;
+      }
+      const pyProbRow = e.target.closest("[data-open-py-prob]");
+      if (pyProbRow) {
+        const [mKey, pidStr] = (pyProbRow.getAttribute("data-open-py-prob") || "").split(":");
+        const pid = Number(pidStr);
+        if (mKey && pid && CODING_MODULES[mKey]) {
+          activeCategory = "python";
+          openProblem(pid, true, mKey);
+        }
+        return;
+      }
       const algoSubBtn = e.target.closest("[data-algo-subtab]");
       if (algoSubBtn) {
         const nextSub = algoSubBtn.getAttribute("data-algo-subtab");
@@ -2878,6 +3201,20 @@
     });
 
     codingLessonsViewEl.addEventListener("input", (e) => {
+      if (e.target && e.target.id === "pythonHubSearchInput") {
+        pythonHubSearch = e.target.value || "";
+        const selStart = e.target.selectionStart;
+        const selEnd = e.target.selectionEnd;
+        renderLessonsHub();
+        const fresh = document.getElementById("pythonHubSearchInput");
+        if (fresh) {
+          fresh.focus();
+          try {
+            fresh.setSelectionRange(selStart, selEnd);
+          } catch (_) {}
+        }
+        return;
+      }
       if (e.target && e.target.id === "algoHubSearchInput") {
         algoHubSearch = e.target.value || "";
         const selStart = e.target.selectionStart;
@@ -2895,6 +3232,17 @@
 
     codingLessonsViewEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
+        const pyProbRow = e.target.closest("[data-open-py-prob]");
+        if (pyProbRow) {
+          e.preventDefault();
+          const [mKey, pidStr] = (pyProbRow.getAttribute("data-open-py-prob") || "").split(":");
+          const pid = Number(pidStr);
+          if (mKey && pid && CODING_MODULES[mKey]) {
+            activeCategory = "python";
+            openProblem(pid, true, mKey);
+          }
+          return;
+        }
         const algoProbRow = e.target.closest("[data-open-algo-prob]");
         if (algoProbRow) {
           e.preventDefault();

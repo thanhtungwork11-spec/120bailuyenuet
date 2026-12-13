@@ -816,6 +816,519 @@
   let algoHubSearch = "";
   let activePythonSubTab = "all";
   let pythonHubSearch = "";
+
+  // ==================== 60-MINUTE RANDOM 5-QUESTION PYTHON CODING EXAM ====================
+  const PY_RANDOM_EXAM_SESSION_KEY = "py_uet_random_code_exam_v1";
+  const PY_RANDOM_EXAM_HISTORY_KEY = "py_uet_random_code_exam_hist_v1";
+  const PY_EXAM_DURATION_SEC = 60 * 60;
+  const PY_EXAM_POINTS_PER_Q = 20;
+
+  let pyRandomExam = null;
+  let pyRandomExamTimerId = null;
+
+  function ensureExamResultViewEl() {
+    let el = document.getElementById("codingExamResultView");
+    if (!el && codingLessonsViewEl && codingLessonsViewEl.parentElement) {
+      el = document.createElement("div");
+      el.id = "codingExamResultView";
+      el.className = "main-container hidden";
+      codingLessonsViewEl.parentElement.appendChild(el);
+      el.addEventListener("click", (e) => {
+        if (e.target.closest("#startRandomPyCodeExamBtn")) {
+          startNewRandomPythonExam();
+          return;
+        }
+        if (e.target.closest("#backToPythonFromExamBtn") || e.target.closest("#backToPythonFromExamBtn2")) {
+          el.classList.add("hidden");
+          activeCategory = "python";
+          activeModule = null;
+          openLessonsHub(true);
+          return;
+        }
+        const revBtn = e.target.closest("[data-open-py-exam-review]");
+        if (revBtn) {
+          const [mKey, pidStr] = (revBtn.getAttribute("data-open-py-exam-review") || "").split(":");
+          const pid = Number(pidStr);
+          if (mKey && pid && CODING_MODULES[mKey]) {
+            el.classList.add("hidden");
+            activeCategory = "python";
+            openProblem(pid, true, mKey);
+          }
+        }
+      });
+    }
+    return el;
+  }
+
+  function hideExamResultView() {
+    const el = document.getElementById("codingExamResultView");
+    if (el) el.classList.add("hidden");
+  }
+
+  function loadPyRandomExamHistory() {
+    try {
+      const raw = localStorage.getItem(PY_RANDOM_EXAM_HISTORY_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  let pyRandomExamHistory = loadPyRandomExamHistory();
+
+  function savePyRandomExamHistory() {
+    try {
+      localStorage.setItem(
+        PY_RANDOM_EXAM_HISTORY_KEY,
+        JSON.stringify(pyRandomExamHistory.slice(0, 30))
+      );
+    } catch (_) {}
+  }
+
+  function savePyRandomExamSession() {
+    try {
+      if (!pyRandomExam) {
+        sessionStorage.removeItem(PY_RANDOM_EXAM_SESSION_KEY);
+      } else {
+        sessionStorage.setItem(PY_RANDOM_EXAM_SESSION_KEY, JSON.stringify(pyRandomExam));
+      }
+    } catch (_) {}
+  }
+
+  function shuffleCopy(arr) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    return out;
+  }
+
+  function drawRandom5PythonItems() {
+    const byTrack = { foundation: [], core: [], advanced: [] };
+    for (const mKey of PYTHON_ROADMAP_ORDER) {
+      const cfg = CODING_MODULES[mKey];
+      if (!cfg || !Array.isArray(cfg.problems)) continue;
+      const tKey = cfg.pyTrack || "foundation";
+      const stepStr = String(cfg.pyStep || cfg.lessonNum).padStart(2, "0");
+      for (const p of cfg.problems) {
+        byTrack[tKey].push({
+          sourceModKey: mKey,
+          sourceBadge: `Bước ${stepStr} · ${cfg.lessonBadge}`,
+          trackKey: tKey,
+          origProbId: p.id,
+          code: p.code,
+          title: p.title,
+          difficulty: p.difficulty,
+          totalTests: Array.isArray(p.testCases) ? p.testCases.length : 0,
+        });
+      }
+    }
+
+    const picked = [];
+    const seen = new Set();
+    const takeFrom = (pool, count) => {
+      for (const entry of shuffleCopy(pool)) {
+        if (picked.length >= 5) break;
+        const uid = `${entry.sourceModKey}:${entry.origProbId}`;
+        if (seen.has(uid)) continue;
+        seen.add(uid);
+        picked.push(entry);
+        count--;
+        if (count <= 0) break;
+      }
+    };
+
+    // Balanced exam draw: 2 Cơ bản + 2 Trung cấp + 1 Nâng cao
+    takeFrom(byTrack.foundation, 2);
+    takeFrom(byTrack.core, 2);
+    takeFrom(byTrack.advanced, 1);
+
+    if (picked.length < 5) {
+      takeFrom([...byTrack.foundation, ...byTrack.core, ...byTrack.advanced], 5 - picked.length);
+    }
+
+    return picked.map((entry, idx) => ({
+      slot: idx + 1,
+      sourceModKey: entry.sourceModKey,
+      sourceBadge: entry.sourceBadge,
+      trackKey: entry.trackKey,
+      origProbId: entry.origProbId,
+      code: entry.code,
+      title: entry.title,
+      difficulty: entry.difficulty,
+      totalTests: entry.totalTests,
+      bestPassed: 0,
+      bestPoints: 0,
+      ac: false,
+      attempts: 0,
+      draftCode: "",
+    }));
+  }
+
+  function hydratePyRandomExamModule() {
+    if (!pyRandomExam || !Array.isArray(pyRandomExam.items)) return false;
+    const probs = [];
+    for (const item of pyRandomExam.items) {
+      const srcMod = CODING_MODULES[item.sourceModKey];
+      const orig = srcMod && srcMod.probMap ? srcMod.probMap.get(item.origProbId) : null;
+      if (!orig) continue;
+      probs.push({
+        ...orig,
+        id: item.slot,
+        _origModKey: item.sourceModKey,
+        _origProbId: item.origProbId,
+        _sourceBadge: item.sourceBadge,
+      });
+    }
+    if (probs.length === 0) return false;
+    CODING_MODULES["py-random-exam"] = {
+      key: "py-random-exam",
+      category: "python-exam",
+      lessonNum: "py-random-exam",
+      lessonBadge: "Thi 5 Câu · 60p",
+      lessonTitle: "Kiểm Tra Ngẫu Nhiên 5 Câu Lập Trình Python (60 Phút)",
+      lessonDesc: "Đề kiểm tra ngẫu nhiên 5 bài từ kho 266 bài Lập trình Python, chấm test tự động theo thang 100 điểm.",
+      topicsTag: "Random 5 Câu • 60 Phút • 100 Điểm",
+      heading: "Thi Thử Lập Trình Python — 5 Câu / 60 Phút",
+      shortLabel: "Thi Code 5 Câu (60p)",
+      bannerTheme: "",
+      problems: probs,
+      probMap: new Map(probs.map((p) => [p.id, p])),
+      filter: { status: "all", topic: "all", search: "" },
+      activeProbId: (pyRandomExam.activeIndex || 0) + 1,
+    };
+    return true;
+  }
+
+  function getPyExamRemainingSec() {
+    if (!pyRandomExam || !pyRandomExam.active) return 0;
+    return Math.max(0, Math.ceil((pyRandomExam.endsAt - Date.now()) / 1000));
+  }
+
+  function formatPyExamMmSs(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function getPyExamTotals(examObj) {
+    const ex = examObj || pyRandomExam;
+    if (!ex || !Array.isArray(ex.items)) {
+      return { totalPoints: 0, score10: 0, acCount: 0, attemptedCount: 0 };
+    }
+    let totalPoints = 0;
+    let acCount = 0;
+    let attemptedCount = 0;
+    for (const it of ex.items) {
+      totalPoints += Number(it.bestPoints) || 0;
+      if (it.ac) acCount++;
+      if ((Number(it.attempts) || 0) > 0) attemptedCount++;
+    }
+    totalPoints = Math.round(totalPoints * 10) / 10;
+    const score10 = Math.round((totalPoints / 10) * 10) / 10;
+    return { totalPoints, score10, acCount, attemptedCount };
+  }
+
+  function getPyExamGradeLabel(score10) {
+    if (score10 >= 9) return { label: "Xuất sắc", cls: "high" };
+    if (score10 >= 8) return { label: "Giỏi", cls: "high" };
+    if (score10 >= 6.5) return { label: "Khá", cls: "mid" };
+    if (score10 >= 5) return { label: "Đạt", cls: "mid" };
+    return { label: "Cần ôn thêm", cls: "low" };
+  }
+
+  function stopPyExamCountdown() {
+    if (pyRandomExamTimerId) {
+      clearInterval(pyRandomExamTimerId);
+      pyRandomExamTimerId = null;
+    }
+  }
+
+  function updatePyExamCountdownDom() {
+    const el = document.getElementById("pyExamCountdownVal");
+    const pill = document.getElementById("pyExamCountdownPill");
+    if (!pyRandomExam || !pyRandomExam.active) return;
+    const rem = getPyExamRemainingSec();
+    if (el) el.textContent = formatPyExamMmSs(rem);
+    if (pill) {
+      pill.classList.toggle("is-warn", rem <= 600 && rem > 180);
+      pill.classList.toggle("is-danger", rem <= 180);
+    }
+    if (rem <= 0) {
+      finishRandomPythonExam(true);
+    }
+  }
+
+  function startPyExamCountdown() {
+    stopPyExamCountdown();
+    if (!pyRandomExam || !pyRandomExam.active) return;
+    updatePyExamCountdownDom();
+    pyRandomExamTimerId = setInterval(updatePyExamCountdownDom, 1000);
+  }
+
+  function startNewRandomPythonExam() {
+    hideExamResultView();
+    const items = drawRandom5PythonItems();
+    if (items.length === 0) return;
+    const now = Date.now();
+    pyRandomExam = {
+      id: `pycode_${now}`,
+      active: true,
+      finished: false,
+      autoSubmitted: false,
+      startedAt: now,
+      durationSec: PY_EXAM_DURATION_SEC,
+      endsAt: now + PY_EXAM_DURATION_SEC * 1000,
+      submittedAt: null,
+      activeIndex: 0,
+      items,
+    };
+    for (const k of Object.keys(ideSession)) {
+      if (k.startsWith("py-random-exam:")) delete ideSession[k];
+    }
+    hydratePyRandomExamModule();
+    savePyRandomExamSession();
+    startPyExamCountdown();
+    activeCategory = "python";
+    activeModule = "py-random-exam";
+    CODING_MODULES["py-random-exam"].activeProbId = 1;
+    renderCodingPortal("py-random-exam");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function finishRandomPythonExam(autoByTimeout = false) {
+    if (!pyRandomExam || !pyRandomExam.active) return;
+    if (activeModule === "py-random-exam" && CODING_MODULES["py-random-exam"]) {
+      const curSlot = CODING_MODULES["py-random-exam"].activeProbId;
+      if (curSlot && pyRandomExam.items[curSlot - 1]) {
+        const latest = getEditorCodeValue();
+        if (latest) pyRandomExam.items[curSlot - 1].draftCode = latest;
+      }
+    }
+    stopPyExamCountdown();
+    const now = Date.now();
+    pyRandomExam.active = false;
+    pyRandomExam.finished = true;
+    pyRandomExam.autoSubmitted = Boolean(autoByTimeout);
+    pyRandomExam.submittedAt = now;
+    const usedSec = Math.min(
+      pyRandomExam.durationSec,
+      Math.max(1, Math.round((now - pyRandomExam.startedAt) / 1000))
+    );
+    pyRandomExam.usedSec = usedSec;
+
+    const totals = getPyExamTotals(pyRandomExam);
+    const record = {
+      id: pyRandomExam.id,
+      timestamp: now,
+      usedSec,
+      totalPoints: totals.totalPoints,
+      score10: totals.score10,
+      acCount: totals.acCount,
+      totalQuestions: pyRandomExam.items.length,
+      autoSubmitted: Boolean(autoByTimeout),
+      items: pyRandomExam.items.map((it) => ({
+        slot: it.slot,
+        sourceModKey: it.sourceModKey,
+        sourceBadge: it.sourceBadge,
+        origProbId: it.origProbId,
+        code: it.code,
+        title: it.title,
+        bestPassed: it.bestPassed,
+        totalTests: it.totalTests,
+        bestPoints: it.bestPoints,
+        ac: it.ac,
+      })),
+    };
+    pyRandomExamHistory.unshift(record);
+    savePyRandomExamHistory();
+    savePyRandomExamSession();
+
+    const b = getBridge();
+    if (b && typeof b.recordActivity === "function") {
+      b.recordActivity(1, now);
+    }
+
+    disposeActiveVsCodeEditor();
+    activeModule = "py-random-exam";
+    if (CODING_MODULES["py-random-exam"]) {
+      CODING_MODULES["py-random-exam"].activeProbId = null;
+    }
+    renderPyRandomExamResultView(pyRandomExam);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openRandomPythonExam() {
+    hideExamResultView();
+    if (pyRandomExam && pyRandomExam.active) {
+      if (getPyExamRemainingSec() <= 0) {
+        finishRandomPythonExam(true);
+        return;
+      }
+      hydratePyRandomExamModule();
+      startPyExamCountdown();
+      activeModule = "py-random-exam";
+      CODING_MODULES["py-random-exam"].activeProbId = (pyRandomExam.activeIndex || 0) + 1;
+      renderCodingPortal("py-random-exam");
+      return;
+    }
+    startNewRandomPythonExam();
+  }
+
+  function renderPyRandomExamResultView(examObj) {
+    const resEl = ensureExamResultViewEl();
+    if (!resEl || !codingLessonsViewEl || !codingListViewEl || !codingIdeViewEl) return;
+    const ex = examObj || pyRandomExam;
+    if (!ex) {
+      openLessonsHub(true);
+      return;
+    }
+    const totals = getPyExamTotals(ex);
+    const grade = getPyExamGradeLabel(totals.score10);
+    const usedText = formatPyExamMmSs(ex.usedSec || 0);
+
+    codingLessonsViewEl.classList.add("hidden");
+    codingListViewEl.classList.add("hidden");
+    codingIdeViewEl.classList.add("hidden");
+    resEl.classList.remove("hidden");
+
+    const breakdownHtml = ex.items
+      .map((it) => {
+        const stCls = it.ac ? "is-ac" : it.bestPassed > 0 ? "is-partial" : "is-zero";
+        return `
+          <div class="py-exam-res-row ${stCls}">
+            <div class="py-exam-res-left">
+              <span class="py-step-badge">Câu ${it.slot}</span>
+              <span class="exercise-num">${escapeHtml(it.code)}</span>
+              <div class="py-exam-res-info">
+                <div class="py-exam-res-title">${escapeHtml(it.title)}</div>
+                <div class="py-exam-res-sub">${escapeHtml(it.sourceBadge)} · Pass ${it.bestPassed}/${it.totalTests} test cases</div>
+              </div>
+            </div>
+            <div class="py-exam-res-right">
+              <span class="py-exam-pts-pill ${stCls}">${it.bestPoints}/${PY_EXAM_POINTS_PER_Q}đ</span>
+              <button type="button" class="btn-profile-ghost" data-open-py-exam-review="${it.sourceModKey}:${it.origProbId}">
+                <span class="material-symbols-outlined" aria-hidden="true">code</span>
+                <span>Xem lại &amp; Đáp án</span>
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const histHtml = pyRandomExamHistory
+      .slice(0, 6)
+      .map((h) => {
+        const d = new Date(h.timestamp);
+        const dtStr = Number.isNaN(d.getTime())
+          ? ""
+          : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        const g = getPyExamGradeLabel(h.score10);
+        return `
+          <div class="py-exam-hist-item">
+            <div>
+              <strong>${h.totalPoints}/100 điểm (${h.score10}/10)</strong>
+              <span> · AC ${h.acCount}/${h.totalQuestions} câu · Thời gian ${formatPyExamMmSs(h.usedSec || 0)}</span>
+            </div>
+            <div class="py-exam-hist-right">
+              <span class="score-badge ${g.cls}">${g.label}</span>
+              <span class="py-exam-hist-date">${escapeHtml(dtStr)}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    resEl.innerHTML = `
+      <div class="py-exam-result-shell">
+        <div class="coding-lesson-crumb-row">
+          <button type="button" class="btn-back-list" id="backToPythonFromExamBtn">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            <span>Quay lại Lộ trình Python</span>
+          </button>
+        </div>
+
+        <section class="py-exam-score-hero">
+          <div class="py-exam-score-left">
+            <span class="noel-season-tag" style="margin-bottom:8px;">
+              <span class="noel-season-dot"></span>
+              <span>${ex.autoSubmitted ? "Hết 60 phút · Tự động nộp bài" : "Đã hoàn thành bài kiểm tra 60 phút"}</span>
+            </span>
+            <h1 class="py-exam-score-title">Kết Quả Thi Thử Code Python (5 Câu)</h1>
+            <p class="py-exam-score-sub">
+              Hoàn thành trọn vẹn <strong>${totals.acCount}/5</strong> câu · Thời gian làm bài <strong>${usedText} / 60:00</strong> · Xếp loại: <strong>${grade.label}</strong>
+            </p>
+            <div class="py-exam-score-actions">
+              <button type="button" class="btn-bento-primary" id="startRandomPyCodeExamBtn">
+                <span class="material-symbols-outlined" aria-hidden="true">casino</span>
+                <span>Tạo đề mới (Random 5 câu · 60p)</span>
+              </button>
+              <button type="button" class="btn-bento-secondary" id="backToPythonFromExamBtn2">
+                <span>Về Lộ trình Python</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="py-exam-score-box tier-${grade.cls}">
+            <div class="py-exam-score-big">${totals.score10}<span>/10</span></div>
+            <div class="py-exam-score-100">${totals.totalPoints} / 100 điểm</div>
+            <div class="py-exam-score-grade">${grade.label}</div>
+          </div>
+        </section>
+
+        <section class="profile-card">
+          <div class="profile-section-head">
+            <h2 class="profile-section-title">
+              <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+              <span>Chi tiết chấm điểm 5 câu</span>
+            </h2>
+            <span class="profile-pill-count">${totals.acCount}/5 AC · ${totals.totalPoints}/100đ</span>
+          </div>
+          <div class="py-exam-res-list">
+            ${breakdownHtml}
+          </div>
+        </section>
+
+        ${
+          histHtml
+            ? `
+          <section class="profile-card">
+            <div class="profile-section-head">
+              <h2 class="profile-section-title">
+                <span class="material-symbols-outlined" aria-hidden="true">history</span>
+                <span>Lịch sử thi thử Code Python (5 câu · 60p)</span>
+              </h2>
+              <span class="profile-pill-count">${pyRandomExamHistory.length} lần thi</span>
+            </div>
+            <div class="py-exam-hist-list">${histHtml}</div>
+          </section>
+        `
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  function restorePyRandomExamSession() {
+    try {
+      const raw = sessionStorage.getItem(PY_RANDOM_EXAM_SESSION_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        pyRandomExam = parsed;
+        hydratePyRandomExamModule();
+        if (pyRandomExam.active && getPyExamRemainingSec() > 0) {
+          startPyExamCountdown();
+        }
+      }
+    } catch (_) {}
+  }
   let activeModule = null;
   let rightSubTab = "desc"; // "desc" | "hint"
   let showStarterRefSol = false;
@@ -1193,6 +1706,16 @@
   }
 
   function getProbProgress(id, modKey = activeModule) {
+    if (modKey === "py-random-exam" && pyRandomExam && Array.isArray(pyRandomExam.items)) {
+      const item = pyRandomExam.items[Number(id) - 1];
+      if (!item) return { completed: false, validSubmissions: 0, savedCode: "", lang: "python" };
+      return {
+        completed: Boolean(item.ac),
+        validSubmissions: Number(item.attempts) || 0,
+        savedCode: item.draftCode || "",
+        lang: "python",
+      };
+    }
     const b = getBridge();
     if (!b) {
       return { completed: false, validSubmissions: 0, savedCode: "", lang: "python" };
@@ -1225,6 +1748,14 @@
   }
 
   function saveDraftCode(probId, code, lang, syncCloud = false, modKey = activeModule) {
+    if (modKey === "py-random-exam" && pyRandomExam && Array.isArray(pyRandomExam.items)) {
+      const item = pyRandomExam.items[Number(probId) - 1];
+      if (item) {
+        item.draftCode = code;
+        savePyRandomExamSession();
+      }
+      return;
+    }
     const b = getBridge();
     if (!b) return;
     const prev = b.getCodingItem(probId, modKey);
@@ -1759,7 +2290,14 @@
         )
         .join("");
 
-      const refBoxHtml = prog.completed
+      const isActiveExam = activeModule === "py-random-exam" && pyRandomExam && pyRandomExam.active;
+      const refBoxHtml = isActiveExam
+        ? `
+          <div style="margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-low); border: 1px dashed var(--border); font-size: 13px; color: var(--text-secondary);">
+            Đang trong thời gian làm bài kiểm tra 60 phút. Code Python tham khảo sẽ mở khóa sau khi bạn bấm <strong>Nộp bài thi</strong>.
+          </div>
+        `
+        : prog.completed
         ? `
           <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
@@ -1942,7 +2480,63 @@
       )
       .join("");
 
-    codingIdeViewEl.innerHTML = `
+    const isPyRandomExamMode = cfg.key === "py-random-exam" && pyRandomExam && pyRandomExam.active;
+    if (isPyRandomExamMode) {
+      pyRandomExam.activeIndex = Math.max(0, curIdx);
+      savePyRandomExamSession();
+    }
+
+    const topbarHtml = isPyRandomExamMode
+      ? (() => {
+          const totals = getPyExamTotals(pyRandomExam);
+          const rem = getPyExamRemainingSec();
+          const timerCls = rem <= 180 ? "is-danger" : rem <= 600 ? "is-warn" : "";
+          const pillsHtml = pyRandomExam.items
+            .map((it) => {
+              const isCur = it.slot === prob.id;
+              const stCls = it.ac ? "is-ac" : it.bestPassed > 0 ? "is-partial" : "";
+              const badge = it.ac
+                ? `✓ ${it.bestPoints}đ`
+                : it.bestPassed > 0
+                ? `${it.bestPoints}đ`
+                : "";
+              return `
+                <button type="button" class="py-exam-q-pill ${isCur ? "is-current" : ""} ${stCls}" data-py-exam-slot="${it.slot}" title="${escapeHtml(it.code + ": " + it.title)}">
+                  <span>Câu ${it.slot}</span>
+                  ${badge ? `<small>${badge}</small>` : ""}
+                </button>
+              `;
+            })
+            .join("");
+          return `
+            <nav aria-label="Điều hướng bài thi 60 phút" class="coding-topbar py-exam-topbar">
+              <div class="py-exam-topbar-left">
+                <button type="button" class="btn-back-list" id="exitPyRandomExamBtn" title="Tạm thoát về Lộ trình Python (đồng hồ vẫn chạy)">
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+                  <span>Thoát</span>
+                </button>
+                <div class="py-exam-q-strip" role="tablist" aria-label="Danh sách 5 câu thi">
+                  ${pillsHtml}
+                </div>
+              </div>
+              <div class="py-exam-topbar-right">
+                <div class="py-exam-live-score" id="pyExamLiveScorePill" title="Tổng điểm tạm tính (20đ/câu)">
+                  <span>Điểm:</span>
+                  <strong>${totals.totalPoints}/100</strong>
+                </div>
+                <div class="py-exam-countdown ${timerCls}" id="pyExamCountdownPill" title="Thời gian còn lại (tự nộp khi về 00:00)">
+                  <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                  <strong id="pyExamCountdownVal">${formatPyExamMmSs(rem)}</strong>
+                </div>
+                <button type="button" class="btn-py-exam-finish" id="submitPyRandomExamBtn">
+                  <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                  <span>Nộp bài thi</span>
+                </button>
+              </div>
+            </nav>
+          `;
+        })()
+      : `
       <!-- 2. Streamlined Problem Navigation Bar -->
       <nav aria-label="Điều hướng bài tập" class="coding-topbar">
         <div class="coding-topbar-left">
@@ -1974,7 +2568,10 @@
             <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
           </button>
         </div>
-      </nav>
+      </nav>`;
+
+    codingIdeViewEl.innerHTML = `
+      ${topbarHtml}
 
       <!-- 3. Main 7/5 Split Workspace -->
       <div class="coding-split-grid ${editorExpandedLayout ? "code-expanded" : ""}" id="codingSplitGrid">
@@ -2241,6 +2838,46 @@
       execRes.results.length === prob.testCases.length &&
       execRes.results.every((r) => r.verdict === "AC");
 
+    if (modKey === "py-random-exam" && pyRandomExam && Array.isArray(pyRandomExam.items)) {
+      const item = pyRandomExam.items[prob.id - 1];
+      if (item) {
+        const totalTc = Math.max(1, prob.testCases.length);
+        const passedTc = Array.isArray(execRes.results)
+          ? execRes.results.filter((r) => r.verdict === "AC").length
+          : 0;
+        const pts = allPassed
+          ? PY_EXAM_POINTS_PER_Q
+          : Math.round(((PY_EXAM_POINTS_PER_Q * passedTc) / totalTc) * 10) / 10;
+        item.attempts = (Number(item.attempts) || 0) + 1;
+        item.draftCode = code;
+        if (passedTc > item.bestPassed) item.bestPassed = passedTc;
+        if (pts > item.bestPoints) item.bestPoints = pts;
+        if (allPassed) item.ac = true;
+        savePyRandomExamSession();
+
+        const bMirror = getBridge();
+        if (allPassed && bMirror && item.sourceModKey && item.origProbId) {
+          const prevOrig = bMirror.getCodingItem(item.origProbId, item.sourceModKey);
+          bMirror.setCodingItem(
+            item.origProbId,
+            {
+              completed: true,
+              validSubmissions: (Number(prevOrig.validSubmissions) || 0) + 1,
+              completedAt: Date.now(),
+              savedCode: code,
+              lang: "python",
+            },
+            true,
+            item.sourceModKey
+          );
+        }
+      }
+      if (activeModule === modKey && getModConfig(modKey).activeProbId === prob.id) {
+        renderCodingIde();
+      }
+      return;
+    }
+
     const b = getBridge();
     if (b) {
       const prev = b.getCodingItem(prob.id, modKey);
@@ -2449,7 +3086,61 @@
         curKeys = curKeys.filter((mKey) => (CODING_MODULES[mKey].pyTrack || "foundation") === curSub.key);
       }
 
+      const hasActivePyExam = Boolean(pyRandomExam && pyRandomExam.active && getPyExamRemainingSec() > 0);
+      const bestHistScore = pyRandomExamHistory.reduce(
+        (mx, h) => Math.max(mx, Number(h.score10) || 0),
+        0
+      );
+      const pyRandomBannerHtml = `
+        <section class="py-random-exam-banner" aria-label="Thi thử 5 câu ngẫu nhiên 60 phút">
+          <div class="py-random-exam-left">
+            <span class="py-random-exam-icon" aria-hidden="true">
+              <span class="material-symbols-outlined">timer</span>
+            </span>
+            <div>
+              <div class="py-random-exam-title">
+                <span>Kiểm Tra Ngẫu Nhiên 5 Câu Lập Trình Python</span>
+                <span class="py-next-step-pill">60 phút · Thang 100đ</span>
+              </div>
+              <p class="py-random-exam-desc">
+                Bốc ngẫu nhiên 5 bài cân đối theo lộ trình (2 Cơ bản · 2 Trung cấp · 1 Nâng cao), chấm test tự động Python 3.11 &amp; tính điểm từng test case (20đ/câu).${
+                  pyRandomExamHistory.length > 0
+                    ? ` Đã thi <strong>${pyRandomExamHistory.length}</strong> lần · Cao nhất: <strong>${bestHistScore}/10</strong>.`
+                    : ""
+                }
+              </p>
+            </div>
+          </div>
+          <div class="py-random-exam-actions">
+            ${
+              hasActivePyExam
+                ? `
+              <button type="button" class="btn-bento-primary" id="resumeRandomPyCodeExamBtn">
+                <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                <span>Tiếp tục bài thi (${formatPyExamMmSs(getPyExamRemainingSec())})</span>
+              </button>
+              <button type="button" class="btn-bento-secondary" id="startRandomPyCodeExamBtn">
+                <span>Tạo đề mới</span>
+              </button>
+            `
+                : `
+              <button type="button" class="btn-bento-primary" id="startRandomPyCodeExamBtn">
+                <span class="material-symbols-outlined" aria-hidden="true">casino</span>
+                <span>Bắt đầu thi ngay (5 câu · 60p)</span>
+              </button>
+              ${
+                pyRandomExam && pyRandomExam.finished
+                  ? `<button type="button" class="btn-bento-secondary" id="viewLastPyExamResultBtn"><span>Xem kết quả gần nhất</span></button>`
+                  : ""
+              }
+            `
+            }
+          </div>
+        </section>
+      `;
+
       subTabsHtml = `
+        ${pyRandomBannerHtml}
         <div class="algo-controls-bar">
           <div class="coding-sub-tabs" style="margin: 0;" role="tablist" aria-label="Lộ trình Lập trình Python">
             ${PYTHON_SUBTAB_ORDER.map((sKey) => {
@@ -2518,7 +3209,61 @@
         curKeys = curKeys.filter((mKey) => (CODING_MODULES[mKey].algoTrack || "foundation") === curSub.key);
       }
 
+      const hasActivePyExam = Boolean(pyRandomExam && pyRandomExam.active && getPyExamRemainingSec() > 0);
+      const bestHistScore = pyRandomExamHistory.reduce(
+        (mx, h) => Math.max(mx, Number(h.score10) || 0),
+        0
+      );
+      const pyRandomBannerHtml = `
+        <section class="py-random-exam-banner" aria-label="Thi thử 5 câu ngẫu nhiên 60 phút">
+          <div class="py-random-exam-left">
+            <span class="py-random-exam-icon" aria-hidden="true">
+              <span class="material-symbols-outlined">timer</span>
+            </span>
+            <div>
+              <div class="py-random-exam-title">
+                <span>Kiểm Tra Ngẫu Nhiên 5 Câu Lập Trình Python</span>
+                <span class="py-next-step-pill">60 phút · Thang 100đ</span>
+              </div>
+              <p class="py-random-exam-desc">
+                Bốc ngẫu nhiên 5 bài cân đối theo lộ trình (2 Cơ bản · 2 Trung cấp · 1 Nâng cao), chấm test tự động Python 3.11 &amp; tính điểm từng test case (20đ/câu).${
+                  pyRandomExamHistory.length > 0
+                    ? ` Đã thi <strong>${pyRandomExamHistory.length}</strong> lần · Cao nhất: <strong>${bestHistScore}/10</strong>.`
+                    : ""
+                }
+              </p>
+            </div>
+          </div>
+          <div class="py-random-exam-actions">
+            ${
+              hasActivePyExam
+                ? `
+              <button type="button" class="btn-bento-primary" id="resumeRandomPyCodeExamBtn">
+                <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                <span>Tiếp tục bài thi (${formatPyExamMmSs(getPyExamRemainingSec())})</span>
+              </button>
+              <button type="button" class="btn-bento-secondary" id="startRandomPyCodeExamBtn">
+                <span>Tạo đề mới</span>
+              </button>
+            `
+                : `
+              <button type="button" class="btn-bento-primary" id="startRandomPyCodeExamBtn">
+                <span class="material-symbols-outlined" aria-hidden="true">casino</span>
+                <span>Bắt đầu thi ngay (5 câu · 60p)</span>
+              </button>
+              ${
+                pyRandomExam && pyRandomExam.finished
+                  ? `<button type="button" class="btn-bento-secondary" id="viewLastPyExamResultBtn"><span>Xem kết quả gần nhất</span></button>`
+                  : ""
+              }
+            `
+            }
+          </div>
+        </section>
+      `;
+
       subTabsHtml = `
+        ${pyRandomBannerHtml}
         <div class="algo-controls-bar">
           <div class="coding-sub-tabs" style="margin: 0;" role="tablist" aria-label="Lộ trình Thuật toán">
             ${ALGO_SUBTAB_ORDER.map((sKey) => {
@@ -2969,6 +3714,7 @@
       activeModule = modKey;
     }
     if (!codingLessonsViewEl || !codingListViewEl || !codingIdeViewEl) return;
+    hideExamResultView();
 
     ensureWorker(true);
     if (window.UET_VSCODE && typeof window.UET_VSCODE.preload === "function") {
@@ -3144,6 +3890,20 @@
         if (nextSub && EXAM_SUBTABS[nextSub] && nextSub !== activeExamSubTab) {
           activeExamSubTab = nextSub;
           renderLessonsHub();
+        }
+        return;
+      }
+      if (e.target.closest("#startRandomPyCodeExamBtn")) {
+        startNewRandomPythonExam();
+        return;
+      }
+      if (e.target.closest("#resumeRandomPyCodeExamBtn")) {
+        openRandomPythonExam();
+        return;
+      }
+      if (e.target.closest("#viewLastPyExamResultBtn")) {
+        if (pyRandomExam && pyRandomExam.finished) {
+          renderPyRandomExamResultView(pyRandomExam);
         }
         return;
       }
@@ -3357,6 +4117,46 @@
     });
 
     codingIdeViewEl.addEventListener("click", async (e) => {
+      const slotBtn = e.target.closest("[data-py-exam-slot]");
+      if (slotBtn && activeModule === "py-random-exam" && pyRandomExam && pyRandomExam.active) {
+        const nextSlot = Number(slotBtn.getAttribute("data-py-exam-slot"));
+        const curSlot = CODING_MODULES["py-random-exam"].activeProbId;
+        if (curSlot && pyRandomExam.items[curSlot - 1]) {
+          const latest = getEditorCodeValue();
+          if (latest) pyRandomExam.items[curSlot - 1].draftCode = latest;
+          savePyRandomExamSession();
+        }
+        if (nextSlot >= 1 && nextSlot <= pyRandomExam.items.length && nextSlot !== curSlot) {
+          CODING_MODULES["py-random-exam"].activeProbId = nextSlot;
+          renderCodingIde();
+        }
+        return;
+      }
+      if (e.target.closest("#submitPyRandomExamBtn")) {
+        if (!pyRandomExam || !pyRandomExam.active) return;
+        const totals = getPyExamTotals(pyRandomExam);
+        const msg =
+          totals.acCount < 5
+            ? `Bạn hiện đạt ${totals.totalPoints}/100 điểm (${totals.acCount}/5 câu AC). Bạn có chắc chắn muốn nộp bài thi và kết thúc tính giờ?`
+            : `Chúc mừng bạn đã AC trọn 5/5 câu (100/100 điểm)! Bấm OK để nộp bài và lưu kết quả.`;
+        if (window.confirm(msg)) {
+          finishRandomPythonExam(false);
+        }
+        return;
+      }
+      if (e.target.closest("#exitPyRandomExamBtn")) {
+        if (activeModule === "py-random-exam" && pyRandomExam && pyRandomExam.active) {
+          const curSlot = CODING_MODULES["py-random-exam"].activeProbId;
+          if (curSlot && pyRandomExam.items[curSlot - 1]) {
+            const latest = getEditorCodeValue();
+            if (latest) pyRandomExam.items[curSlot - 1].draftCode = latest;
+            savePyRandomExamSession();
+          }
+        }
+        activeCategory = "python";
+        openLessonsHub(true);
+        return;
+      }
       const cfg = getModConfig();
       const prob = cfg.probMap.get(cfg.activeProbId);
       if (!prob) return;
@@ -3624,9 +4424,13 @@
 
   syncFromUrl();
 
+  restorePyRandomExamSession();
+
   window.UET_CODING_UI = {
     render: renderCodingPortal,
     openLessonsHub,
+    openRandomPythonExam,
+    startNewRandomPythonExam,
     openCategory: (cat) => {
       activeCategory = CODING_CATEGORIES[cat] ? cat : "python";
       activeModule = null;

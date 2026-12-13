@@ -6230,6 +6230,10 @@
       py: pyExercises,
       ct: ctExercises,
     }),
+    recordActivity: (count = 1, ts = Date.now()) => {
+      recordActivityEvent(count, ts);
+      persistAllCurrentData(true);
+    },
   };
 
   window.addEventListener("popstate", () => {

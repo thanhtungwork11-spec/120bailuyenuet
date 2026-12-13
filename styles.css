@@ -8792,3 +8792,409 @@ body.ide-active-mode .ide-home-chip {
   border-color: rgba(230, 184, 92, 0.45);
   box-shadow: 0 0 0 1px rgba(230, 184, 92, 0.18), var(--shadow-md);
 }
+
+
+/* ==================== 60-MIN RANDOM 5-QUESTION PYTHON CODING EXAM ==================== */
+.py-random-exam-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 15px 18px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(19, 54, 47, 0.92) 0%, rgba(16, 30, 30, 0.94) 65%, rgba(36, 26, 28, 0.90) 100%);
+  border: 1px solid rgba(230, 184, 92, 0.34);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.py-random-exam-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  flex: 1;
+  min-width: 260px;
+}
+
+.py-random-exam-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(230, 184, 92, 0.16);
+  border: 1px solid rgba(230, 184, 92, 0.35);
+  color: #F5D07E;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.py-random-exam-icon .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.py-random-exam-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #F4F7F5;
+}
+
+.py-random-exam-desc {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.py-random-exam-desc strong {
+  color: #F5D07E;
+}
+
+.py-random-exam-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Active 60-Min Exam Top Strip inside IDE */
+.py-exam-topbar {
+  background: #141922;
+  border-bottom: 1px solid #2A3244;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.py-exam-topbar-left,
+.py-exam-topbar-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.py-exam-q-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.py-exam-q-pill {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid #2F384A;
+  background: #1B212E;
+  color: #C7D0E0;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.py-exam-q-pill:hover {
+  background: #242C3D;
+  color: #FFFFFF;
+}
+
+.py-exam-q-pill.is-current {
+  background: #1A7A63;
+  border-color: #38B593;
+  color: #FFFFFF;
+}
+
+.py-exam-q-pill.is-ac {
+  border-color: rgba(56, 211, 153, 0.55);
+  color: #7AECC0;
+}
+
+.py-exam-q-pill.is-ac.is-current {
+  color: #FFFFFF;
+}
+
+.py-exam-q-pill.is-partial {
+  border-color: rgba(245, 195, 90, 0.55);
+  color: #FDE68A;
+}
+
+.py-exam-q-pill small {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.py-exam-live-score {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: rgba(56, 181, 147, 0.14);
+  border: 1px solid rgba(56, 181, 147, 0.32);
+  color: #88F0CF;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.py-exam-countdown {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: rgba(230, 184, 92, 0.15);
+  border: 1px solid rgba(230, 184, 92, 0.36);
+  color: #FCE2A6;
+  font-family: var(--font-code);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.py-exam-countdown .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.py-exam-countdown.is-warn {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #FDE68A;
+}
+
+.py-exam-countdown.is-danger {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #FCA5A5;
+}
+
+.btn-py-exam-finish {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: none;
+  background: #C43B44;
+  color: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.btn-py-exam-finish:hover {
+  background: #A92D36;
+}
+
+.btn-py-exam-finish .material-symbols-outlined {
+  font-size: 16px;
+}
+
+/* Graded Exam Result & Review Screen */
+.py-exam-result-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 32px;
+  animation: uiHubFadeIn 240ms var(--ease-out) both;
+}
+
+.py-exam-score-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 24px 26px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(16, 33, 31, 0.94) 0%, rgba(19, 34, 34, 0.94) 65%, rgba(28, 25, 27, 0.92) 100%);
+  border: 1px solid rgba(230, 184, 92, 0.3);
+  box-shadow: var(--shadow-md);
+}
+
+.py-exam-score-left {
+  flex: 1;
+  min-width: 260px;
+}
+
+.py-exam-score-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: #F4F7F5;
+  margin-bottom: 6px;
+}
+
+.py-exam-score-sub {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.py-exam-score-sub strong {
+  color: #FFFFFF;
+}
+
+.py-exam-score-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.py-exam-score-box {
+  min-width: 170px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  text-align: center;
+  background: rgba(8, 16, 16, 0.65);
+  border: 1px solid var(--border-strong);
+}
+
+.py-exam-score-box.tier-high {
+  border-color: rgba(56, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.py-exam-score-box.tier-mid {
+  border-color: rgba(230, 184, 92, 0.45);
+  background: rgba(230, 184, 92, 0.12);
+}
+
+.py-exam-score-box.tier-low {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.py-exam-score-big {
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.py-exam-score-big span {
+  font-size: 18px;
+  color: var(--text-muted);
+}
+
+.py-exam-score-100 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.py-exam-score-grade {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #F5D07E;
+}
+
+.py-exam-res-list,
+.py-exam-hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.py-exam-res-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: var(--surface-low);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-strong);
+}
+
+.py-exam-res-row.is-ac { border-left-color: var(--green); }
+.py-exam-res-row.is-partial { border-left-color: var(--amber); }
+.py-exam-res-row.is-zero { border-left-color: var(--danger); }
+
+.py-exam-res-left,
+.py-exam-res-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.py-exam-res-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.py-exam-res-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.py-exam-pts-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-subtle);
+  color: var(--text-main);
+}
+
+.py-exam-pts-pill.is-ac { background: var(--green-soft); color: var(--on-green-soft); }
+.py-exam-pts-pill.is-partial { background: var(--amber-soft); color: var(--on-amber-soft); }
+.py-exam-pts-pill.is-zero { background: var(--danger-soft); color: var(--on-danger-soft); }
+
+.py-exam-hist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--surface-low);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.py-exam-hist-item strong { color: var(--text-main); }
+
+.py-exam-hist-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.py-exam-hist-date {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

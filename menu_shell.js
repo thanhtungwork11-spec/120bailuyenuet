@@ -453,6 +453,7 @@
       { kind: "code", icon: "hub", title: "Viết Code · Roadmap Thuật Toán", sub: "Binary Search, DP, Graph, Tree, Greedy", run: () => navigateCoding("algorithm") },
       { kind: "code", icon: "assignment_turned_in", title: "Viết Code · Đề Lập Trình", sub: "Đề kiểm tra thực hành chấm test", run: () => navigateCoding("exam") },
       { kind: "code", icon: "bolt", title: "Viết Code · LeetCode 75", sub: "75 bài lập trình phỏng vấn", run: () => navigateCoding("lc75") },
+      { kind: "exam", icon: "timer", title: "Thi thử Code Python ngẫu nhiên (5 câu · 60 phút)", sub: "Random 5 bài Python chấm test tự động thang 100 điểm", run: () => openRandomPyCodeExam() },
     ];
 
     const b = window.UET_APP_BRIDGE;
@@ -492,6 +493,16 @@
     setMobileSidebarOpen(false);
     if (window.UET_APP_BRIDGE && typeof window.UET_APP_BRIDGE.navigateToCodingCategory === "function") {
       window.UET_APP_BRIDGE.navigateToCodingCategory(cat);
+    }
+  }
+
+  function openRandomPyCodeExam() {
+    setMobileSidebarOpen(false);
+    if (window.UET_APP_BRIDGE && typeof window.UET_APP_BRIDGE.navigateToCodingCategory === "function") {
+      window.UET_APP_BRIDGE.navigateToCodingCategory("python");
+    }
+    if (window.UET_CODING_UI && typeof window.UET_CODING_UI.openRandomPythonExam === "function") {
+      window.UET_CODING_UI.openRandomPythonExam();
     }
   }
 
@@ -606,6 +617,11 @@
     const navCodeBtn = e.target.closest("[data-nav-coding]");
     if (navCodeBtn) {
       navigateCoding(navCodeBtn.getAttribute("data-nav-coding"));
+      return;
+    }
+
+    if (e.target.closest("[data-start-py-code-exam]")) {
+      openRandomPyCodeExam();
       return;
     }
 

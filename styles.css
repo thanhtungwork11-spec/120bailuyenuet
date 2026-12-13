@@ -7,7 +7,7 @@
   --surface-high: #E2E8F4;
   --surface-highest: #D8E0F0;
   --surface-variant: #E4EAFA;
-  --bg-code: #0E1320;
+  --bg-code: #11131B;
 
   --text-main: #0F172A;
   --text-primary: #0F172A;
@@ -42,24 +42,24 @@
   --on-amber-soft: #78350F;
   --amber-border: #FDE68A;
 
-  /* Dark Slate IDE Workspace Tokens */
-  --dark-surface: #0E1320;
-  --dark-surface-lowest: #090D16;
-  --dark-surface-low: #141A29;
-  --dark-surface-container: #1A2235;
-  --dark-surface-high: #232D45;
-  --dark-surface-highest: #2E3A57;
-  --dark-on-surface: #E2E8F0;
-  --dark-on-surface-variant: #B6C2D9;
-  --dark-primary: #93B4FF;
-  --dark-secondary: #FDBA74;
-  --dark-outline: #7E8BA3;
-  --dark-outline-variant: #2A354F;
+  /* Dark Slate IDE Workspace Tokens (Original VS Code Dark+ — DO NOT ALTER) */
+  --dark-surface: #11131B;
+  --dark-surface-lowest: #0C0E16;
+  --dark-surface-low: #1A1B23;
+  --dark-surface-container: #1E1F27;
+  --dark-surface-high: #282932;
+  --dark-surface-highest: #33343D;
+  --dark-on-surface: #E2E1ED;
+  --dark-on-surface-variant: #C4C5D7;
+  --dark-primary: #B7C4FF;
+  --dark-secondary: #FFB599;
+  --dark-outline: #8E90A0;
+  --dark-outline-variant: #343746;
 
   /* Typography & Shape Tokens */
   --font-headline: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-code: 'JetBrains Mono', Consolas, monospace;
+  --font-code: 'Source Code Pro', Consolas, 'Courier New', monospace;
 
   --radius-xs: 6px;
   --radius-sm: 9px;
@@ -101,8 +101,10 @@ h1, h2, h3, h4, .font-headline {
   font-family: var(--font-headline);
 }
 
-code, pre, .font-code {
+code, pre, .font-code, .prob-inline-code, .vsc-fb-pre, .vsc-fb-ta {
   font-family: var(--font-code);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
 }
 
 .material-symbols-outlined {
@@ -4860,8 +4862,6 @@ html.theme-transitioning .tab-bar,
 html.theme-transitioning .progress-banner,
 html.theme-transitioning .exercise-row,
 html.theme-transitioning .algo-module-card,
-html.theme-transitioning .coding-ide-right,
-html.theme-transitioning .ide-problem-light-pane,
 html.theme-transitioning .modal-card {
   transition:
     background-color 200ms var(--ease-color),
@@ -5081,8 +5081,6 @@ html.theme-transitioning .modal-card {
 .btn-header-more,
 .btn-auth-login,
 .btn-auth-signup,
-.btn-code-run,
-.btn-code-submit,
 .btn-full-primary {
   transition:
     background-color 170ms var(--ease-color),
@@ -5107,8 +5105,6 @@ html.theme-transitioning .modal-card {
 .btn-header-more:active,
 .btn-auth-login:active,
 .btn-auth-signup:active,
-.btn-code-run:active,
-.btn-code-submit:active,
 .btn-full-primary:active,
 .qnav-pill:active {
   transform: scale(var(--scale-press));
@@ -5256,7 +5252,7 @@ html.theme-transitioning .modal-card {
   --surface-high: #243049;
   --surface-highest: #2C3A58;
   --surface-variant: #1F2A44;
-  --bg-code: #080B12;
+  --bg-code: #11131B;
 
   --text-main: #F1F5F9;
   --text-primary: #F1F5F9;

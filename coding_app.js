@@ -13,8 +13,8 @@
       key: "algorithm",
       label: "Thuật toán",
       icon: "account_tree",
-      heading: "Thuật toán — Danh sách các Bài luyện tập",
-      desc: "Luyện tập cài đặt các thuật toán kinh điển bằng Python 3 (từ cơ bản đến nâng cao) với hệ thống chấm hàm tự động.",
+      heading: "Thuật toán — Lộ trình CTDL&GT & Lập trình thi đấu (TheAlgorithms)",
+      desc: "Tổng hợp 10 chuyên đề thuật toán kinh điển từ TheAlgorithms/Python (110 bài viết hàm Python 3 chấm tự động) chia thành 3 chặng: Nền tảng CTDL&GT → Đồ thị, QHD & CTDL → CP Nâng cao.",
     },
     exam: {
       key: "exam",
@@ -51,6 +51,42 @@
     },
   };
   const EXAM_SUBTAB_ORDER = ["official", "bank"];
+
+  const ALGO_SUBTABS = {
+    all: {
+      key: "all",
+      label: "Tất cả lộ trình",
+      icon: "apps",
+      heading: "Thuật toán — Toàn bộ Lộ trình CTDL&GT & CP (TheAlgorithms)",
+      desc: "10 chuyên đề (110 bài tập) tuyển chọn từ TheAlgorithms/Python, sắp xếp theo lộ trình 3 chặng từ Nền tảng CTDL&GT đến Lập trình thi đấu nâng cao.",
+    },
+    foundation: {
+      key: "foundation",
+      label: "Chặng 1 · Nền tảng",
+      shortTag: "Nền tảng",
+      icon: "foundation",
+      heading: "Chặng 1: Nền tảng CTDL&GT (Bài 01–04)",
+      desc: "Tìm kiếm nhị phân, Sắp xếp & Chia để trị, Stack/Queue đơn điệu, Linked List, Tham lam & Quay lui.",
+    },
+    core: {
+      key: "core",
+      label: "Chặng 2 · Đồ thị & QHD",
+      shortTag: "Trọng tâm",
+      icon: "hub",
+      heading: "Chặng 2: Đồ thị, Quy hoạch động & CTDL nâng cao (Bài 05–07)",
+      desc: "BFS/DFS, Dijkstra, Bellman-Ford, Floyd, MST, SCC, Knapsack, LIS/LCS, Bitmask DP, DSU, LCA, BIT, Segment Tree & Trie.",
+    },
+    advanced: {
+      key: "advanced",
+      label: "Chặng 3 · CP Nâng cao",
+      shortTag: "CP Nâng cao",
+      icon: "bolt",
+      heading: "Chặng 3: Chuỗi, Số học CP, Hình học & Luồng mạng (Bài 08–10)",
+      desc: "KMP, Z-Algorithm, Rabin-Karp, Manacher, Aho-Corasick, Suffix Automaton, Euclid mở rộng, CRT, Bao lồi, Dinic & Hopcroft-Karp.",
+    },
+  };
+  const ALGO_SUBTAB_ORDER = ["all", "foundation", "core", "advanced"];
+  const ALGO_TRACK_GROUPS = ["foundation", "core", "advanced"];
 
   const CODING_MODULES = {
     coding: {
@@ -196,6 +232,9 @@
     "algo-1": {
       key: "algo-1",
       category: "algorithm",
+      algoTrack: "foundation",
+      algoIcon: "search",
+      repoSource: "searches/binary_search.py",
       lessonNum: "algo-1",
       lessonBadge: "Bài 01",
       lessonTitle: "Tìm Kiếm Nhị Phân (Binary Search)",
@@ -206,6 +245,159 @@
       shortLabel: "Thuật toán B1 (Binary Search)",
       bannerTheme: "theme-algo-1",
       problems: window.ALGO1_PROBLEMS || [],
+    },
+    "algo-2": {
+      key: "algo-2",
+      category: "algorithm",
+      algoTrack: "foundation",
+      algoIcon: "sort",
+      repoSource: "sorts/ · divide_and_conquer/",
+      lessonNum: "algo-2",
+      lessonBadge: "Bài 02",
+      lessonTitle: "Sắp Xếp & Chia Để Trị",
+      lessonDesc:
+        "10 bài chuẩn TheAlgorithms: Merge Sort, Quick Sort 3-way, Heap Sort, Counting/Radix Sort, Dutch Flag, Quick Select, Đếm nghịch thế, Ternary Search và Cặp điểm gần nhất.",
+      topicsTag: "Merge/Quick/Heap • Inversions • D&C",
+      heading: "Thuật toán — Bài 2: Sắp Xếp & Chia Để Trị",
+      shortLabel: "Thuật toán B2 (Sorting & D&C)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO2_PROBLEMS || [],
+    },
+    "algo-3": {
+      key: "algo-3",
+      category: "algorithm",
+      algoTrack: "foundation",
+      algoIcon: "layers",
+      repoSource: "data_structures/stacks · queues · linked_list",
+      lessonNum: "algo-3",
+      lessonBadge: "Bài 03",
+      lessonTitle: "Stack, Queue, Linked List & Prefix Sum",
+      lessonDesc:
+        "10 bài cấu trúc tuyến tính trọng tâm: Ngoặc hợp lệ, Shunting Yard (Trung tố → Hậu tố), Monotonic Stack (Next Greater, Stock Span, Histogram), Monotonic Deque, Floyd Cycle và Prefix Sum.",
+      topicsTag: "Monotonic Stack/Queue • Floyd • Prefix",
+      heading: "Thuật toán — Bài 3: Stack, Queue, Linked List & Prefix Sum",
+      shortLabel: "Thuật toán B3 (Stack/Queue/LL)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO3_PROBLEMS || [],
+    },
+    "algo-4": {
+      key: "algo-4",
+      category: "algorithm",
+      algoTrack: "foundation",
+      algoIcon: "alt_route",
+      repoSource: "greedy_methods/ · backtracking/",
+      lessonNum: "algo-4",
+      lessonBadge: "Bài 04",
+      lessonTitle: "Tham Lam & Quay Lui (Greedy & Backtracking)",
+      lessonDesc:
+        "11 bài kinh điển: Activity Selection, Fractional Knapsack, Gas Station, Optimal Merge (Huffman), Hoán vị, Combination Sum, Sinh ngoặc, N-Queens, Sudoku, Rat in Maze và Word Search.",
+      topicsTag: "Greedy • Huffman • N-Queens • Sudoku",
+      heading: "Thuật toán — Bài 4: Tham Lam & Quay Lui",
+      shortLabel: "Thuật toán B4 (Greedy & Backtracking)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO4_PROBLEMS || [],
+    },
+    "algo-5": {
+      key: "algo-5",
+      category: "algorithm",
+      algoTrack: "core",
+      algoIcon: "share",
+      repoSource: "graphs/",
+      lessonNum: "algo-5",
+      lessonBadge: "Bài 05",
+      lessonTitle: "Đồ Thị & Đường Đi Ngắn Nhất (Graphs)",
+      lessonDesc:
+        "12 bài đồ thị cốt lõi: BFS/DFS, Thành phần liên thông, Bipartite, 0-1 BFS, Kahn Topo Sort, Dijkstra, Bellman-Ford, Floyd-Warshall, Kruskal & Prim MST, Tarjan SCC và Cầu/Khớp.",
+      topicsTag: "BFS/DFS • Dijkstra • MST • Tarjan",
+      heading: "Thuật toán — Bài 5: Đồ Thị & Đường Đi Ngắn Nhất",
+      shortLabel: "Thuật toán B5 (Graphs)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO5_PROBLEMS || [],
+    },
+    "algo-6": {
+      key: "algo-6",
+      category: "algorithm",
+      algoTrack: "core",
+      algoIcon: "grid_on",
+      repoSource: "dynamic_programming/ · knapsack/",
+      lessonNum: "algo-6",
+      lessonBadge: "Bài 06",
+      lessonTitle: "Quy Hoạch Động (Dynamic Programming)",
+      lessonDesc:
+        "12 bài DP xương sống: Kadane, Coin Change, 0/1 Knapsack, Rod Cutting, LIS O(n log n), LCS, Edit Distance, LPS, Matrix Chain (Interval DP), Trapping Rain Water, Word Break và TSP Bitmask.",
+      topicsTag: "Knapsack • LIS/LCS • Interval & Bitmask DP",
+      heading: "Thuật toán — Bài 6: Quy Hoạch Động (DP)",
+      shortLabel: "Thuật toán B6 (Dynamic Programming)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO6_PROBLEMS || [],
+    },
+    "algo-7": {
+      key: "algo-7",
+      category: "algorithm",
+      algoTrack: "core",
+      algoIcon: "account_tree",
+      repoSource: "data_structures/binary_tree · disjoint_set · trie",
+      lessonNum: "algo-7",
+      lessonBadge: "Bài 07",
+      lessonTitle: "CTDL Nâng Cao: DSU, Cây, BIT, SegTree & Trie",
+      lessonDesc:
+        "9 bài CTDL trọng điểm CP: Disjoint Set Union, tự cài Min-Heap, Đường kính cây, LCA Binary Lifting, Sparse Table RMQ O(1), Fenwick Tree (BIT), Segment Tree, Lazy Propagation và Trie.",
+      topicsTag: "DSU • LCA • BIT • Lazy SegTree • Trie",
+      heading: "Thuật toán — Bài 7: Cấu Trúc Dữ Liệu Nâng Cao",
+      shortLabel: "Thuật toán B7 (Advanced DS)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO7_PROBLEMS || [],
+    },
+    "algo-8": {
+      key: "algo-8",
+      category: "algorithm",
+      algoTrack: "advanced",
+      algoIcon: "text_fields",
+      repoSource: "strings/",
+      lessonNum: "algo-8",
+      lessonBadge: "Bài 08",
+      lessonTitle: "Xử Lý Chuỗi Nâng Cao (Advanced Strings)",
+      lessonDesc:
+        "7 bài chuỗi kinh điển CP: KMP & Prefix Function, Z-Algorithm, Rabin-Karp Rolling Hash, Manacher O(n), Minimum Window Substring, Aho-Corasick đa mẫu và Suffix Automaton.",
+      topicsTag: "KMP • Z • Rabin-Karp • Manacher • SAM",
+      heading: "Thuật toán — Bài 8: Xử Lý Chuỗi Nâng Cao",
+      shortLabel: "Thuật toán B8 (Strings CP)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO8_PROBLEMS || [],
+    },
+    "algo-9": {
+      key: "algo-9",
+      category: "algorithm",
+      algoTrack: "advanced",
+      algoIcon: "calculate",
+      repoSource: "maths/ · bit_manipulation/ · geometry/",
+      lessonNum: "algo-9",
+      lessonBadge: "Bài 09",
+      lessonTitle: "Toán Học CP, Thao Tác Bit & Hình Học",
+      lessonDesc:
+        "11 bài Toán & Hình học: Extended Euclid & Nghịch đảo Modulo, Lũy thừa nhị phân, Segmented Sieve, Phi hàm Euler, nCr mod p, CRT, Lũy thừa Ma trận Fibonacci, Bit/Gray Code, Giao đoạn thẳng, Shoelace và Bao lồi Monotone Chain.",
+      topicsTag: "Number Theory • Bit • Convex Hull",
+      heading: "Thuật toán — Bài 9: Toán Học CP, Bit & Hình Học",
+      shortLabel: "Thuật toán B9 (Math/Bit/Geometry)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO9_PROBLEMS || [],
+    },
+    "algo-10": {
+      key: "algo-10",
+      category: "algorithm",
+      algoTrack: "advanced",
+      algoIcon: "water",
+      repoSource: "networking_flow/ · graphs/hopcroft_karp.py",
+      lessonNum: "algo-10",
+      lessonBadge: "Bài 10",
+      lessonTitle: "Luồng Mạng & Ghép Cặp Cực Đại (Flow)",
+      lessonDesc:
+        "4 bài Luồng mạng kinh điển CP: Luồng cực đại Edmonds-Karp, Thuật toán Dinic (Level Graph & Blocking Flow), Lát cắt cực tiểu Min-Cut và Ghép cặp cực đại đồ thị 2 phía Hopcroft-Karp.",
+      topicsTag: "Edmonds-Karp • Dinic • Min-Cut • Matching",
+      heading: "Thuật toán — Bài 10: Luồng Mạng & Ghép Cặp",
+      shortLabel: "Thuật toán B10 (Network Flow)",
+      bannerTheme: "theme-algo-1",
+      problems: window.ALGO10_PROBLEMS || [],
     },
     "exam-1": {
       key: "exam-1",
@@ -514,7 +706,7 @@
     },
   };
 
-  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1", "exam-1", "exam-7", "exam-8", "exam-9", "exam-10", "exam-11", "exam-12", "exam-13", "exam-14", "exam-15", "exam-16", "lc75-array", "lc75-binary", "lc75-dp", "lc75-graph", "lc75-interval", "lc75-linkedlist", "lc75-matrix", "lc75-string", "lc75-tree", "lc75-heap"];
+  const CODING_MODULE_ORDER = ["coding", "coding-2", "coding-3", "coding-4", "coding-5", "coding-6", "coding-7", "coding-8", "coding-9", "coding-10", "algo-1", "algo-2", "algo-3", "algo-4", "algo-5", "algo-6", "algo-7", "algo-8", "algo-9", "algo-10", "exam-1", "exam-7", "exam-8", "exam-9", "exam-10", "exam-11", "exam-12", "exam-13", "exam-14", "exam-15", "exam-16", "lc75-array", "lc75-binary", "lc75-dp", "lc75-graph", "lc75-interval", "lc75-linkedlist", "lc75-matrix", "lc75-string", "lc75-tree", "lc75-heap"];
 
   for (const cfg of Object.values(CODING_MODULES)) {
     cfg.probMap = new Map(cfg.problems.map((p) => [p.id, p]));
@@ -539,9 +731,11 @@
   const codingExerciseListEl = document.getElementById("codingExerciseList");
   const resetCodingBtnEl = document.getElementById("resetCodingBtn");
 
-  // State: activeCategory = "python" | "algorithm"; activeModule = null | "coding" | ... | "algo-1"
+  // State: activeCategory = "python" | "algorithm" | "exam" | "lc75"; activeModule = null | "coding" | ... | "algo-10"
   let activeCategory = "python";
   let activeExamSubTab = "official";
+  let activeAlgoSubTab = "all";
+  let algoHubSearch = "";
   let activeModule = null;
   let rightSubTab = "desc"; // "desc" | "hint"
   let showStarterRefSol = false;
@@ -1012,7 +1206,7 @@
       codingListDescEl.innerHTML = `Bấm vào bài tập <strong>${escapeHtml(cfg.shortLabel)}</strong> để mở trình viết code &amp; chấm tự động theo bộ Test Cases. Nộp chưa đúng (WA / RE / CE / TLE) <strong>không tính</strong> lượt nộp. Vượt qua đủ test cases mới đánh dấu <span class="inline-green-badge">✓ hoàn thành</span>.`;
     }
     if (resetCodingBtnEl) {
-      resetCodingBtnEl.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span><span>Đặt lại Bài ${cfg.lessonNum}</span>`;
+      resetCodingBtnEl.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">restart_alt</span><span>Đặt lại ${escapeHtml(cfg.lessonBadge || `Bài ${cfg.lessonNum}`)}</span>`;
     }
 
     let doneCount = 0;
@@ -1655,7 +1849,7 @@
       .replace(/[^a-z0-9_]+/g, "_")
       .replace(/^_+|_+$/g, "");
     const fileName = `bai_${safeSlug || curIdx + 1}.${fileExt}`;
-    const lessonShort = `Bài ${cfg.lessonNum}`;
+    const lessonShort = cfg.lessonBadge || `Bài ${cfg.lessonNum}`;
     const hintCount = (prob.hints || []).length;
     const snippetsHtml = getCodeSnippets(lang)
       .map(
@@ -2138,6 +2332,75 @@
       `;
     }
 
+    let algoTrackStats = null;
+    if (curCat.key === "algorithm") {
+      algoTrackStats = {
+        all: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+        foundation: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+        core: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+        advanced: { total: 0, done: 0, lessonsTotal: 0, lessonsDone: 0 },
+      };
+      for (const mKey of curKeys) {
+        const cfg = CODING_MODULES[mKey];
+        const tKey = cfg.algoTrack || "foundation";
+        const total = cfg.problems.length;
+        let done = 0;
+        for (const p of cfg.problems) {
+          if (getProbProgress(p.id, cfg.key).completed) done++;
+        }
+        for (const bucket of ["all", tKey]) {
+          algoTrackStats[bucket].total += total;
+          algoTrackStats[bucket].done += done;
+          algoTrackStats[bucket].lessonsTotal += 1;
+          if (total > 0 && done === total) algoTrackStats[bucket].lessonsDone += 1;
+        }
+      }
+      const curSub = ALGO_SUBTABS[activeAlgoSubTab] || ALGO_SUBTABS.all;
+      curHeading = curSub.heading;
+      curDesc = curSub.desc;
+      curLabel = curSub.key === "all" ? curCat.label : `${curCat.label} · ${curSub.label}`;
+      curStat = algoTrackStats[curSub.key];
+      if (curSub.key !== "all") {
+        curKeys = curKeys.filter((mKey) => (CODING_MODULES[mKey].algoTrack || "foundation") === curSub.key);
+      }
+
+      subTabsHtml = `
+        <div class="algo-controls-bar">
+          <div class="coding-sub-tabs" style="margin: 0;" role="tablist" aria-label="Lộ trình Thuật toán">
+            ${ALGO_SUBTAB_ORDER.map((sKey) => {
+              const sub = ALGO_SUBTABS[sKey];
+              const st = algoTrackStats[sKey];
+              const isAct = sKey === curSub.key;
+              return `
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="${isAct ? "true" : "false"}"
+                  class="coding-sub-tab ${isAct ? "active" : ""}"
+                  data-algo-subtab="${sub.key}"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">${sub.icon}</span>
+                  <span>${escapeHtml(sub.label)}</span>
+                  <span class="coding-sub-badge">${st.done}/${st.total}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="algo-hub-search-wrap">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <input
+              type="search"
+              id="algoHubSearchInput"
+              class="algo-hub-search-input"
+              placeholder="Tìm thuật toán (Dijkstra, KMP, Segment Tree...)"
+              value="${escapeHtml(algoHubSearch)}"
+              aria-label="Tìm nhanh bài tập thuật toán"
+            />
+          </div>
+        </div>
+      `;
+    }
+
     const catTabsHtml = CODING_CATEGORY_ORDER.map((cKey) => {
       const cat = CODING_CATEGORIES[cKey];
       const st = catStats[cKey] || { total: 0, done: 0 };
@@ -2157,7 +2420,7 @@
       `;
     }).join("");
 
-    const rowsHtml = curKeys.map((mKey) => {
+    const renderAlgoCard = (mKey) => {
       const cfg = CODING_MODULES[mKey];
       const total = cfg.problems.length;
       let done = 0;
@@ -2169,46 +2432,197 @@
       }
       const isLessonDone = total > 0 && done === total;
       const lessonPct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const trackKey = cfg.algoTrack || "foundation";
+      const trackMeta = ALGO_SUBTABS[trackKey] || ALGO_SUBTABS.foundation;
 
       return `
-        <div
-          class="exercise-row ${isLessonDone ? "is-completed" : ""}"
+        <article
+          class="algo-module-card track-${trackKey} ${isLessonDone ? "is-completed" : ""}"
           role="listitem"
           tabindex="0"
           data-open-lesson="${cfg.key}"
         >
-          <div class="exercise-main">
-            <span class="material-symbols-outlined row-check-icon ${isLessonDone ? "icon-filled" : ""}" aria-hidden="true">${isLessonDone ? "check_box" : "check_box_outline_blank"}</span>
-            <span class="exercise-num">${escapeHtml(cfg.lessonBadge)}</span>
-            <div class="row-title-group">
-              <span class="exercise-title-text">${escapeHtml(cfg.lessonTitle)}</span>
-              <div class="lesson-row-sub">${escapeHtml(cfg.lessonDesc)}</div>
-              <div class="lesson-card-progress">
-                <div class="lesson-mini-track">
-                  <div class="lesson-mini-fill" style="width: ${lessonPct}%"></div>
-                </div>
-                <span style="font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums;">${done}/${total} bài (${lessonPct}%)</span>
-              </div>
+          <div class="algo-card-top">
+            <div class="algo-card-badges">
+              <span class="algo-card-icon track-${trackKey}">
+                <span class="material-symbols-outlined" aria-hidden="true">${cfg.algoIcon || "code"}</span>
+              </span>
+              <span class="exercise-num">${escapeHtml(cfg.lessonBadge)}</span>
+              <span class="algo-track-pill track-${trackKey}">${escapeHtml(trackMeta.shortTag || trackMeta.label)}</span>
             </div>
+            <span class="material-symbols-outlined row-check-icon ${isLessonDone ? "icon-filled" : ""}" aria-hidden="true">${isLessonDone ? "check_circle" : "radio_button_unchecked"}</span>
           </div>
 
-          <div class="exercise-right">
+          <h3 class="algo-card-title">${escapeHtml(cfg.lessonTitle)}</h3>
+          <p class="algo-card-desc">${escapeHtml(cfg.lessonDesc)}</p>
+
+          <div class="algo-card-tags">
             <span class="tag-section">${escapeHtml(cfg.topicsTag)}</span>
-            ${
-              subs > 0
-                ? `<span class="tag-submissions">Đã AC: ${subs}</span>`
-                : ""
-            }
-            ${
-              isLessonDone
-                ? `<span class="open-action-hint"><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Đã hoàn thành</span></span>`
-                : `<span class="open-action-hint">Mở danh sách</span>`
-            }
-            <span class="material-symbols-outlined row-trailing-arrow" aria-hidden="true">arrow_forward</span>
+            ${cfg.repoSource ? `<span class="algo-repo-chip" title="Nguồn TheAlgorithms/Python">${escapeHtml(cfg.repoSource)}</span>` : ""}
           </div>
+
+          <div class="algo-card-footer">
+            <div class="algo-card-prog-wrap">
+              <div class="lesson-mini-track" style="width: 100%;">
+                <div class="lesson-mini-fill track-${trackKey}" style="width: ${lessonPct}%"></div>
+              </div>
+              <span class="algo-card-prog-text">${done}/${total} bài (${lessonPct}%)${subs > 0 ? ` · ${subs} AC` : ""}</span>
+            </div>
+            <span class="algo-card-open">
+              <span>${isLessonDone ? "Xem lại" : "Luyện tập"}</span>
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </span>
+          </div>
+        </article>
+      `;
+    };
+
+    let mainListHtml = "";
+    if (curCat.key === "algorithm") {
+      const q = algoHubSearch.trim().toLowerCase();
+      if (q) {
+        const matchedProbs = [];
+        for (const mKey of curKeys) {
+          const cfg = CODING_MODULES[mKey];
+          for (const p of cfg.problems) {
+            const hay = `${p.code} ${p.title} ${p.topic} ${p.functionName || ""} ${cfg.lessonTitle} ${cfg.topicsTag} ${cfg.repoSource || ""}`.toLowerCase();
+            if (hay.includes(q)) {
+              matchedProbs.push({ mKey, cfg, prob: p });
+            }
+          }
+        }
+        mainListHtml = `
+          <div class="algo-search-results-box">
+            <div class="list-meta-row" style="margin-bottom: 10px;">
+              <div class="list-meta">
+                Tìm thấy <strong>${matchedProbs.length}</strong> bài thuật toán khớp từ khóa "<strong>${escapeHtml(algoHubSearch.trim())}</strong>"
+              </div>
+              <button type="button" class="btn-reset-mini" id="clearAlgoHubSearchBtn">Xóa tìm kiếm</button>
+            </div>
+            ${
+              matchedProbs.length === 0
+                ? `<div class="empty-state">Không tìm thấy thuật toán nào khớp. Thử từ khóa khác như <strong>Dijkstra</strong>, <strong>KMP</strong>, <strong>Knapsack</strong>, <strong>Segment Tree</strong> hoặc <strong>Dinic</strong>.</div>`
+                : `<div class="exercise-list" role="list">
+                    ${matchedProbs
+                      .map(({ mKey, cfg, prob }) => {
+                        const pr = getProbProgress(prob.id, mKey);
+                        const done = Boolean(pr.completed);
+                        const diffCls = getDiffClass(prob.difficulty);
+                        return `
+                          <div class="exercise-row ${done ? "is-completed" : ""}" role="listitem" tabindex="0" data-open-algo-prob="${mKey}:${prob.id}">
+                            <div class="exercise-main">
+                              <span class="material-symbols-outlined row-check-icon ${done ? "icon-filled" : ""}" aria-hidden="true">${done ? "check_box" : "check_box_outline_blank"}</span>
+                              <span class="exercise-num">${escapeHtml(prob.code)}</span>
+                              <div class="row-title-group">
+                                <span class="exercise-title-text">${escapeHtml(prob.title)}</span>
+                                <div class="lesson-row-sub">${escapeHtml(cfg.lessonBadge)} · ${escapeHtml(cfg.lessonTitle)}</div>
+                              </div>
+                            </div>
+                            <div class="exercise-right">
+                              <span class="tag-section">${escapeHtml(prob.topic)}</span>
+                              <span class="diff-tag ${diffCls}">${escapeHtml(prob.difficulty)}</span>
+                              <span class="material-symbols-outlined row-trailing-arrow" aria-hidden="true">arrow_forward</span>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+            }
+          </div>
+        `;
+      } else if (activeAlgoSubTab === "all") {
+        mainListHtml = ALGO_TRACK_GROUPS.map((tKey, idx) => {
+          const tMeta = ALGO_SUBTABS[tKey];
+          const tSt = algoTrackStats[tKey];
+          const groupKeys = curKeys.filter((mKey) => (CODING_MODULES[mKey].algoTrack || "foundation") === tKey);
+          if (groupKeys.length === 0) return "";
+          const tPct = tSt.total > 0 ? Math.round((tSt.done / tSt.total) * 100) : 0;
+          return `
+            <section class="algo-track-section">
+              <div class="algo-track-header">
+                <div class="algo-track-heading-group">
+                  <span class="algo-track-step track-${tKey}">Chặng ${idx + 1}</span>
+                  <div>
+                    <h2 class="algo-track-title">${escapeHtml(tMeta.heading)}</h2>
+                    <p class="algo-track-sub">${escapeHtml(tMeta.desc)}</p>
+                  </div>
+                </div>
+                <span class="algo-track-stat">${tSt.done}/${tSt.total} bài (${tPct}%)</span>
+              </div>
+              <div class="algo-cards-grid" role="list">
+                ${groupKeys.map(renderAlgoCard).join("")}
+              </div>
+            </section>
+          `;
+        }).join("");
+      } else {
+        mainListHtml = `
+          <div class="algo-cards-grid" id="codingLessonList" role="list">
+            ${curKeys.map(renderAlgoCard).join("")}
+          </div>
+        `;
+      }
+    } else {
+      const rowsHtml = curKeys.map((mKey) => {
+        const cfg = CODING_MODULES[mKey];
+        const total = cfg.problems.length;
+        let done = 0;
+        let subs = 0;
+        for (const p of cfg.problems) {
+          const pr = getProbProgress(p.id, cfg.key);
+          if (pr.completed) done++;
+          subs += Number(pr.validSubmissions) || 0;
+        }
+        const isLessonDone = total > 0 && done === total;
+        const lessonPct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        return `
+          <div
+            class="exercise-row ${isLessonDone ? "is-completed" : ""}"
+            role="listitem"
+            tabindex="0"
+            data-open-lesson="${cfg.key}"
+          >
+            <div class="exercise-main">
+              <span class="material-symbols-outlined row-check-icon ${isLessonDone ? "icon-filled" : ""}" aria-hidden="true">${isLessonDone ? "check_box" : "check_box_outline_blank"}</span>
+              <span class="exercise-num">${escapeHtml(cfg.lessonBadge)}</span>
+              <div class="row-title-group">
+                <span class="exercise-title-text">${escapeHtml(cfg.lessonTitle)}</span>
+                <div class="lesson-row-sub">${escapeHtml(cfg.lessonDesc)}</div>
+                <div class="lesson-card-progress">
+                  <div class="lesson-mini-track">
+                    <div class="lesson-mini-fill" style="width: ${lessonPct}%"></div>
+                  </div>
+                  <span style="font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums;">${done}/${total} bài (${lessonPct}%)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="exercise-right">
+              <span class="tag-section">${escapeHtml(cfg.topicsTag)}</span>
+              ${
+                subs > 0
+                  ? `<span class="tag-submissions">Đã AC: ${subs}</span>`
+                  : ""
+              }
+              ${
+                isLessonDone
+                  ? `<span class="open-action-hint"><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Đã hoàn thành</span></span>`
+                  : `<span class="open-action-hint">Mở danh sách</span>`
+              }
+              <span class="material-symbols-outlined row-trailing-arrow" aria-hidden="true">arrow_forward</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      mainListHtml = `
+        <div class="exercise-list" id="codingLessonList" role="list">
+          ${rowsHtml}
         </div>
       `;
-    }).join("");
+    }
 
     const catPct = curStat.total > 0 ? Math.round((curStat.done / curStat.total) * 100) : 0;
 
@@ -2236,13 +2650,11 @@
 
       <div class="list-meta-row">
         <div class="list-meta">
-          Tab ${escapeHtml(curLabel)}: ${curStat.lessonsTotal} Bài (${curStat.total} bài tập) · Đã hoàn thành: ${curStat.done}/${curStat.total} bài tập (${curStat.lessonsDone}/${curStat.lessonsTotal} Bài)
+          Tab ${escapeHtml(curLabel)}: ${curStat.lessonsTotal} Chuyên đề (${curStat.total} bài tập) · Đã hoàn thành: ${curStat.done}/${curStat.total} bài tập (${curStat.lessonsDone}/${curStat.lessonsTotal} Chuyên đề)
         </div>
       </div>
 
-      <div class="exercise-list" id="codingLessonList" role="list">
-        ${rowsHtml}
-      </div>
+      ${mainListHtml}
     `;
   }
 
@@ -2362,8 +2774,8 @@
       activeModule = /^exam-(?:[789]|1[0-6])$/.test(portalParam || "") ? portalParam : lessonRaw;
       activeCategory = "exam";
       activeExamSubTab = "bank";
-    } else if (portalParam === "algo-1" || lessonRaw === "algo-1") {
-      activeModule = "algo-1";
+    } else if (/^algo-(?:[1-9]|10)$/.test(portalParam || "") || /^algo-(?:[1-9]|10)$/.test(lessonRaw || "")) {
+      activeModule = /^algo-(?:[1-9]|10)$/.test(portalParam || "") ? portalParam : lessonRaw;
       activeCategory = "algorithm";
     } else if (portalParam === "coding-10" || lessonParam === 10) {
       activeModule = "coding-10";
@@ -2428,13 +2840,64 @@
         }
         return;
       }
+      const algoSubBtn = e.target.closest("[data-algo-subtab]");
+      if (algoSubBtn) {
+        const nextSub = algoSubBtn.getAttribute("data-algo-subtab");
+        if (nextSub && ALGO_SUBTABS[nextSub] && nextSub !== activeAlgoSubTab) {
+          activeAlgoSubTab = nextSub;
+          renderLessonsHub();
+        }
+        return;
+      }
+      if (e.target.closest("#clearAlgoHubSearchBtn")) {
+        algoHubSearch = "";
+        renderLessonsHub();
+        return;
+      }
+      const algoProbRow = e.target.closest("[data-open-algo-prob]");
+      if (algoProbRow) {
+        const [mKey, pidStr] = (algoProbRow.getAttribute("data-open-algo-prob") || "").split(":");
+        const pid = Number(pidStr);
+        if (mKey && pid && CODING_MODULES[mKey]) {
+          activeCategory = "algorithm";
+          openProblem(pid, true, mKey);
+        }
+        return;
+      }
       const row = e.target.closest("[data-open-lesson]");
       if (!row) return;
       openLesson(row.getAttribute("data-open-lesson"), true);
     });
 
+    codingLessonsViewEl.addEventListener("input", (e) => {
+      if (e.target && e.target.id === "algoHubSearchInput") {
+        algoHubSearch = e.target.value || "";
+        const selStart = e.target.selectionStart;
+        const selEnd = e.target.selectionEnd;
+        renderLessonsHub();
+        const fresh = document.getElementById("algoHubSearchInput");
+        if (fresh) {
+          fresh.focus();
+          try {
+            fresh.setSelectionRange(selStart, selEnd);
+          } catch (_) {}
+        }
+      }
+    });
+
     codingLessonsViewEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
+        const algoProbRow = e.target.closest("[data-open-algo-prob]");
+        if (algoProbRow) {
+          e.preventDefault();
+          const [mKey, pidStr] = (algoProbRow.getAttribute("data-open-algo-prob") || "").split(":");
+          const pid = Number(pidStr);
+          if (mKey && pid && CODING_MODULES[mKey]) {
+            activeCategory = "algorithm";
+            openProblem(pid, true, mKey);
+          }
+          return;
+        }
         const row = e.target.closest("[data-open-lesson]");
         if (row) {
           e.preventDefault();
@@ -2838,7 +3301,7 @@
       initPortal === "coding-8" ||
       initPortal === "coding-9" ||
       initPortal === "coding-10" ||
-      initPortal === "algo-1" ||
+      /^algo-(?:[1-9]|10)$/.test(initPortal || "") ||
       initPortal === "exam-1")
   ) {
     renderCodingPortal();

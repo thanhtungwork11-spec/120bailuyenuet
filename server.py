@@ -114,6 +114,7 @@ def empty_progress() -> dict:
         "coding9Progress": {},
         "coding10Progress": {},
         "algo1Progress": {},
+        "algoBankProgress": {},
         "exam1Progress": {},
         "examBankProgress": {},
         "lc75Progress": {},
@@ -199,6 +200,7 @@ def sanitize_progress(raw) -> dict:
         "coding9Progress": sanitize_coding_map(src.get("coding9Progress"), 100),
         "coding10Progress": sanitize_coding_map(src.get("coding10Progress"), 100),
         "algo1Progress": sanitize_coding_map(src.get("algo1Progress"), 100),
+        "algoBankProgress": sanitize_coding_map(src.get("algoBankProgress"), 200),
         "exam1Progress": sanitize_coding_map(src.get("exam1Progress"), 100),
         "examBankProgress": sanitize_coding_map(src.get("examBankProgress"), 100),
         "lc75Progress": sanitize_coding_map(src.get("lc75Progress"), 100),
@@ -278,6 +280,7 @@ def merge_progress(cloud_raw, guest_raw) -> dict:
         "coding9Progress": merge_coding_maps(c["coding9Progress"], g["coding9Progress"], 100),
         "coding10Progress": merge_coding_maps(c["coding10Progress"], g["coding10Progress"], 100),
         "algo1Progress": merge_coding_maps(c["algo1Progress"], g["algo1Progress"], 100),
+        "algoBankProgress": merge_coding_maps(c["algoBankProgress"], g["algoBankProgress"], 200),
         "exam1Progress": merge_coding_maps(c["exam1Progress"], g["exam1Progress"], 100),
         "examBankProgress": merge_coding_maps(c["examBankProgress"], g["examBankProgress"], 100),
         "lc75Progress": merge_coding_maps(c["lc75Progress"], g["lc75Progress"], 100),
@@ -306,6 +309,7 @@ def compute_stats(prog) -> dict:
     code9_done = sum(1 for v in p.get("coding9Progress", {}).values() if v and v.get("completed"))
     code10_done = sum(1 for v in p.get("coding10Progress", {}).values() if v and v.get("completed"))
     algo1_done = sum(1 for v in p.get("algo1Progress", {}).values() if v and v.get("completed"))
+    algo_bank_done = sum(1 for v in p.get("algoBankProgress", {}).values() if v and v.get("completed"))
     exam1_done = sum(1 for v in p.get("exam1Progress", {}).values() if v and v.get("completed"))
     exam_bank_done = sum(1 for v in p.get("examBankProgress", {}).values() if v and v.get("completed"))
     lc75_done = sum(1 for v in p.get("lc75Progress", {}).values() if v and v.get("completed"))
@@ -323,6 +327,7 @@ def compute_stats(prog) -> dict:
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding9Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("coding10Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("algo1Progress", {}).values() if v)
+        + sum(int(v.get("validSubmissions") or 0) for v in p.get("algoBankProgress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("exam1Progress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("examBankProgress", {}).values() if v)
         + sum(int(v.get("validSubmissions") or 0) for v in p.get("lc75Progress", {}).values() if v)
@@ -352,6 +357,7 @@ def compute_stats(prog) -> dict:
         "coding9Completed": code9_done,
         "coding10Completed": code10_done,
         "algo1Completed": algo1_done,
+        "algoBankCompleted": algo_bank_done,
         "exam1Completed": exam1_done,
         "examBankCompleted": exam_bank_done,
         "lc75Completed": lc75_done,

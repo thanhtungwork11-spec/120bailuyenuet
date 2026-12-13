@@ -21,6 +21,7 @@
   const CODING9_STORAGE_KEY = "py_coding9_progress_v1"; // Tiến độ Luyện Viết Code - Bài 9 (Sàng NT & Cộng Dồn)
   const CODING10_STORAGE_KEY = "py_coding10_progress_v1"; // Tiến độ Luyện Viết Code - Bài 10 (Sắp Xếp & Tìm Kiếm)
   const ALGO1_STORAGE_KEY = "py_algo1_progress_v1"; // Tiến độ Thuật Toán - Bài 1 (Binary Search)
+  const ALGO_BANK_STORAGE_KEY = "py_algo_bank_progress_v1"; // Tiến độ Kho Thuật Toán TheAlgorithms (Bài 2–10)
   const EXAM1_STORAGE_KEY = "py_exam1_progress_v1"; // Tiến độ Bài Kiểm Tra - Tuần 8 (COM1050)
   const EXAM_BANK_STORAGE_KEY = "py_exam_bank_progress_v1"; // Tiến độ Kho đề (Đề 07-16)
   const LC75_STORAGE_KEY = "py_lc75_progress_v1"; // Tiến độ 75 Problems LeetCode (Blind 75)
@@ -49,6 +50,7 @@
   const coding9Problems = window.CODING9_PROBLEMS || [];
   const coding10Problems = window.CODING10_PROBLEMS || [];
   const algo1Problems = window.ALGO1_PROBLEMS || [];
+  const algoBankProblems = window.ALGO_BANK_PROBLEMS || [];
   const exam1Problems = window.EXAM1_PROBLEMS || [];
   const examBankProblems = window.EXAM_BANK_PROBLEMS || [];
   const lc75Problems = window.LC75_PROBLEMS || [];
@@ -88,6 +90,7 @@
   let coding9Progress = loadJson(CODING9_STORAGE_KEY, {});
   let coding10Progress = loadJson(CODING10_STORAGE_KEY, {});
   let algo1Progress = loadJson(ALGO1_STORAGE_KEY, {});
+  let algoBankProgress = loadJson(ALGO_BANK_STORAGE_KEY, {});
   let exam1Progress = loadJson(EXAM1_STORAGE_KEY, {});
   let examBankProgress = loadJson(EXAM_BANK_STORAGE_KEY, {});
   let lc75Progress = loadJson(LC75_STORAGE_KEY, {});
@@ -334,6 +337,7 @@
       coding9Progress: coding9Progress || {},
       coding10Progress: coding10Progress || {},
       algo1Progress: algo1Progress || {},
+      algoBankProgress: algoBankProgress || {},
       exam1Progress: exam1Progress || {},
       examBankProgress: examBankProgress || {},
       lc75Progress: lc75Progress || {},
@@ -364,6 +368,7 @@
     coding9Progress = p.coding9Progress && typeof p.coding9Progress === "object" ? p.coding9Progress : {};
     coding10Progress = p.coding10Progress && typeof p.coding10Progress === "object" ? p.coding10Progress : {};
     algo1Progress = p.algo1Progress && typeof p.algo1Progress === "object" ? p.algo1Progress : {};
+    algoBankProgress = p.algoBankProgress && typeof p.algoBankProgress === "object" ? p.algoBankProgress : {};
     exam1Progress = p.exam1Progress && typeof p.exam1Progress === "object" ? p.exam1Progress : {};
     examBankProgress = p.examBankProgress && typeof p.examBankProgress === "object" ? p.examBankProgress : {};
     lc75Progress = p.lc75Progress && typeof p.lc75Progress === "object" ? p.lc75Progress : {};
@@ -390,6 +395,7 @@
       coding9Progress: loadJson(CODING9_STORAGE_KEY, {}),
       coding10Progress: loadJson(CODING10_STORAGE_KEY, {}),
       algo1Progress: loadJson(ALGO1_STORAGE_KEY, {}),
+      algoBankProgress: loadJson(ALGO_BANK_STORAGE_KEY, {}),
       exam1Progress: loadJson(EXAM1_STORAGE_KEY, {}),
       examBankProgress: loadJson(EXAM_BANK_STORAGE_KEY, {}),
       lc75Progress: loadJson(LC75_STORAGE_KEY, {}),
@@ -417,6 +423,7 @@
       localStorage.removeItem(CODING9_STORAGE_KEY);
       localStorage.removeItem(CODING10_STORAGE_KEY);
       localStorage.removeItem(ALGO1_STORAGE_KEY);
+      localStorage.removeItem(ALGO_BANK_STORAGE_KEY);
       localStorage.removeItem(EXAM1_STORAGE_KEY);
       localStorage.removeItem(EXAM_BANK_STORAGE_KEY);
       localStorage.removeItem(LC75_STORAGE_KEY);
@@ -459,6 +466,8 @@
       Object.values(snap.coding10Progress || {}).filter((v) => v && v.completed)
         .length +
       Object.values(snap.algo1Progress || {}).filter((v) => v && v.completed)
+        .length +
+      Object.values(snap.algoBankProgress || {}).filter((v) => v && v.completed)
         .length +
       Object.values(snap.exam1Progress || {}).filter((v) => v && v.completed)
         .length +
@@ -756,6 +765,7 @@
       portal === "coding-9" ||
       portal === "coding-10" ||
       portal === "algo-1" ||
+      /^algo-(?:[2-9]|10)$/.test(portal) ||
       portal === "exam-1" ||
       /^exam-(?:[789]|1[0-6])$/.test(portal) ||
       /^lc75-[a-z]+$/.test(portal)
@@ -783,10 +793,27 @@
     "lc75-heap": [73, 75],
   };
 
+  function isAlgoBankModule(modKey) {
+    return /^algo-(?:[2-9]|10)$/.test(modKey || "");
+  }
+
+  const ALGO_BANK_ID_RANGES = {
+    "algo-2": [1, 10],
+    "algo-3": [11, 20],
+    "algo-4": [21, 31],
+    "algo-5": [32, 43],
+    "algo-6": [44, 55],
+    "algo-7": [56, 64],
+    "algo-8": [65, 71],
+    "algo-9": [72, 82],
+    "algo-10": [83, 86],
+  };
+
   function getCodingStore(modKey) {
     if (isLc75Module(modKey)) return lc75Progress;
     if (isExamBankModule(modKey)) return examBankProgress;
     if (modKey === "exam-1") return exam1Progress;
+    if (isAlgoBankModule(modKey)) return algoBankProgress;
     if (modKey === "algo-1") return algo1Progress;
     if (modKey === "coding-10") return coding10Progress;
     if (modKey === "coding-9") return coding9Progress;
@@ -804,6 +831,7 @@
     if (isLc75Module(modKey)) lc75Progress = nextObj;
     else if (isExamBankModule(modKey)) examBankProgress = nextObj;
     else if (modKey === "exam-1") exam1Progress = nextObj;
+    else if (isAlgoBankModule(modKey)) algoBankProgress = nextObj;
     else if (modKey === "algo-1") algo1Progress = nextObj;
     else if (modKey === "coding-10") coding10Progress = nextObj;
     else if (modKey === "coding-9") coding9Progress = nextObj;
@@ -901,6 +929,10 @@
             ? "exam-1"
             : lStr === "algo-1" || url.searchParams.get("portal") === "algo-1"
             ? "algo-1"
+            : isAlgoBankModule(lStr)
+            ? lStr
+            : isAlgoBankModule(url.searchParams.get("portal"))
+            ? url.searchParams.get("portal")
             : lRaw === 10 || url.searchParams.get("portal") === "coding-10"
             ? 10
             : lRaw === 9 || url.searchParams.get("portal") === "coding-9"
@@ -930,6 +962,8 @@
           ? "Bài kiểm tra: Tuần 8 (COM1050) — Python UET"
           : lessonNum === "algo-1"
           ? "Thuật toán Bài 1: Tìm Kiếm Nhị Phân (Binary Search) — Python UET"
+          : isAlgoBankModule(String(lessonNum || ""))
+          ? `Thuật toán (${lessonNum.toUpperCase()}) — TheAlgorithms Python UET`
           : lessonNum === 10
           ? "Viết Code Bài 10: Sắp Xếp & Tìm Kiếm (Contest 7 — 28Tech) — Python UET"
           : lessonNum === 9
@@ -1049,6 +1083,7 @@
     const code9Stats = countCodingStats(coding9Problems, coding9Progress);
     const code10Stats = countCodingStats(coding10Problems, coding10Progress);
     const algo1Stats = countCodingStats(algo1Problems, algo1Progress);
+    const algoBankStats = countCodingStats(algoBankProblems, algoBankProgress);
     const exam1Stats = countCodingStats(exam1Problems, exam1Progress);
     const examBankStats = countCodingStats(examBankProblems, examBankProgress);
     const lc75Stats = countCodingStats(lc75Problems, lc75Progress);
@@ -1066,6 +1101,7 @@
       code9Stats.completed +
       code10Stats.completed +
       algo1Stats.completed +
+      algoBankStats.completed +
       exam1Stats.completed +
       examBankStats.completed +
       lc75Stats.completed;
@@ -1081,6 +1117,7 @@
       code9Stats.total +
       code10Stats.total +
       algo1Stats.total +
+      algoBankStats.total +
       exam1Stats.total +
       examBankStats.total +
       lc75Stats.total;
@@ -1104,6 +1141,7 @@
         code9Stats.submissions +
         code10Stats.submissions +
         algo1Stats.submissions +
+        algoBankStats.submissions +
         exam1Stats.submissions +
         examBankStats.submissions +
         lc75Stats.submissions
@@ -4622,6 +4660,10 @@
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
         .sort((a, b) => a - b);
+      const algoBankDoneIds = Object.entries(p.algoBankProgress || {})
+        .filter(([, v]) => v && v.completed)
+        .map(([k]) => Number(k))
+        .sort((a, b) => a - b);
       const exam1DoneIds = Object.entries(p.exam1Progress || {})
         .filter(([, v]) => v && v.completed)
         .map(([k]) => Number(k))
@@ -4692,7 +4734,7 @@
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Viết Code (Python B1–B10 &amp; Thuật toán)</div>
-                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length} • B6: ${code6DoneIds.length}/${coding6Problems.length} • B7: ${code7DoneIds.length}/${coding7Problems.length} • B8: ${code8DoneIds.length}/${coding8Problems.length} • B9: ${code9DoneIds.length}/${coding9Problems.length} • B10: ${code10DoneIds.length}/${coding10Problems.length} • TT1: ${algo1DoneIds.length}/${algo1Problems.length} • KT1: ${exam1DoneIds.length}/${exam1Problems.length} • Kho đề: ${examBankDoneIds.length}/${examBankProblems.length} • LC75: ${lc75DoneIds.length}/${lc75Problems.length}</div>
+                <div class="admin-prog-val">B1: ${codeDoneIds.length}/${codingProblems.length} • B2: ${code2DoneIds.length}/${coding2Problems.length} • B3: ${code3DoneIds.length}/${coding3Problems.length} • B4: ${code4DoneIds.length}/${coding4Problems.length} • B5: ${code5DoneIds.length}/${coding5Problems.length} • B6: ${code6DoneIds.length}/${coding6Problems.length} • B7: ${code7DoneIds.length}/${coding7Problems.length} • B8: ${code8DoneIds.length}/${coding8Problems.length} • B9: ${code9DoneIds.length}/${coding9Problems.length} • B10: ${code10DoneIds.length}/${coding10Problems.length} • Thuật toán: ${algo1DoneIds.length + algoBankDoneIds.length}/${algo1Problems.length + algoBankProblems.length} • KT1: ${exam1DoneIds.length}/${exam1Problems.length} • Kho đề: ${examBankDoneIds.length}/${examBankProblems.length} • LC75: ${lc75DoneIds.length}/${lc75Problems.length}</div>
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">Lượt nộp đúng</div>
@@ -4874,6 +4916,22 @@
             </div>
 
             <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
+              ⚡ Kho Thuật toán TheAlgorithms (Bài 2–10) đã xong (${algoBankDoneIds.length}/${algoBankProblems.length}):
+            </div>
+            <div class="completed-pills-wrap" style="margin-bottom: 14px;">
+              ${
+                algoBankDoneIds.length === 0
+                  ? `<span style="font-size: 12.5px; color: var(--text-muted);">Chưa hoàn thành bài nào.</span>`
+                  : algoBankDoneIds
+                      .map((id) => {
+                        const pr = algoBankProblems.find((x) => x.id === id);
+                        return `<span class="done-ex-pill">${pr ? escapeHtml(pr.code) : `ALGO #${id}`} ✓</span>`;
+                      })
+                      .join("")
+              }
+            </div>
+
+            <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">
               📝 Bài kiểm tra Đề 01 (Tuần 8 COM1050) đã xong (${exam1DoneIds.length}/${exam1Problems.length}):
             </div>
             <div class="completed-pills-wrap" style="margin-bottom: 16px;">
@@ -4976,6 +5034,7 @@
         const code9Done = st.coding9Completed || 0;
         const code10Done = st.coding10Completed || 0;
         const algo1Done = st.algo1Completed || 0;
+        const algoBankDone = st.algoBankCompleted || 0;
         const exam1Done = st.exam1Completed || 0;
         const examBankDone = st.examBankCompleted || 0;
         const lc75Done = st.lc75Completed || 0;
@@ -4990,17 +5049,18 @@
         const code9Total = coding9Problems.length || 6;
         const code10Total = coding10Problems.length || 20;
         const algo1Total = algo1Problems.length || 24;
+        const algoBankTotal = algoBankProblems.length || 86;
         const exam1Total = exam1Problems.length || 5;
         const examBankTotal = examBankProblems.length || 50;
         const lc75Total = lc75Problems.length || 75;
         const pyPct = Math.min(100, Math.round((pyDone / 120) * 100));
         const ctPct = Math.min(100, Math.round((ctDone / 100) * 100));
         const allCodeTotal =
-          codeTotal + code2Total + code3Total + code4Total + code5Total + code6Total + code7Total + code8Total + code9Total + code10Total + algo1Total + exam1Total + examBankTotal + lc75Total;
+          codeTotal + code2Total + code3Total + code4Total + code5Total + code6Total + code7Total + code8Total + code9Total + code10Total + algo1Total + algoBankTotal + exam1Total + examBankTotal + lc75Total;
         const allCodePct = Math.min(
           100,
           Math.round(
-            ((codeDone + code2Done + code3Done + code4Done + code5Done + code6Done + code7Done + code8Done + code9Done + code10Done + algo1Done + exam1Done + examBankDone + lc75Done) /
+            ((codeDone + code2Done + code3Done + code4Done + code5Done + code6Done + code7Done + code8Done + code9Done + code10Done + algo1Done + algoBankDone + exam1Done + examBankDone + lc75Done) /
               allCodeTotal) *
               100
           )
@@ -5086,7 +5146,7 @@
               </div>
               <div class="admin-prog-cell">
                 <div class="admin-prog-label">💻 Viết Code (Python &amp; Thuật toán)</div>
-                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total} • B6: ${code6Done}/${code6Total} • B7: ${code7Done}/${code7Total} • B8: ${code8Done}/${code8Total} • B9: ${code9Done}/${code9Total} • B10: ${code10Done}/${code10Total} • TT1: ${algo1Done}/${algo1Total} • KT1: ${exam1Done}/${exam1Total} • Kho đề: ${examBankDone}/${examBankTotal} • LC75: ${lc75Done}/${lc75Total}</div>
+                <div class="admin-prog-val">B1: ${codeDone}/${codeTotal} • B2: ${code2Done}/${code2Total} • B3: ${code3Done}/${code3Total} • B4: ${code4Done}/${code4Total} • B5: ${code5Done}/${code5Total} • B6: ${code6Done}/${code6Total} • B7: ${code7Done}/${code7Total} • B8: ${code8Done}/${code8Total} • B9: ${code9Done}/${code9Total} • B10: ${code10Done}/${code10Total} • Thuật toán: ${algo1Done + algoBankDone}/${algo1Total + algoBankTotal} • KT1: ${exam1Done}/${exam1Total} • Kho đề: ${examBankDone}/${examBankTotal} • LC75: ${lc75Done}/${lc75Total}</div>
                 <div class="mini-prog-track"><div class="mini-prog-fill" style="width: ${allCodePct}%"></div></div>
               </div>
               <div class="admin-prog-cell">
@@ -5139,6 +5199,7 @@
           (u.stats.coding9Completed || 0) +
           (u.stats.coding10Completed || 0) +
           (u.stats.algo1Completed || 0) +
+          (u.stats.algoBankCompleted || 0) +
           (u.stats.exam1Completed || 0) +
           (u.stats.examBankCompleted || 0) +
           (u.stats.lc75Completed || 0);
@@ -5952,6 +6013,11 @@
         const rng = LC75_ID_RANGES[modKey];
         if (rng) {
           for (let i = rng[0]; i <= rng[1]; i++) delete lc75Progress[i];
+        }
+      } else if (isAlgoBankModule(modKey)) {
+        const rng = ALGO_BANK_ID_RANGES[modKey];
+        if (rng) {
+          for (let i = rng[0]; i <= rng[1]; i++) delete algoBankProgress[i];
         }
       } else if (isExamBankModule(modKey)) {
         const num = Number(modKey.split("-")[1]);

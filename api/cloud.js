@@ -184,6 +184,7 @@ function emptyProgress() {
     coding9Progress: {},
     coding10Progress: {},
     algo1Progress: {},
+    algoBankProgress: {},
     exam1Progress: {},
     examBankProgress: {},
     lc75Progress: {},
@@ -266,6 +267,7 @@ function sanitizeProgress(raw) {
     coding9Progress: sanitizeCodingMap(src.coding9Progress, 100),
     coding10Progress: sanitizeCodingMap(src.coding10Progress, 100),
     algo1Progress: sanitizeCodingMap(src.algo1Progress, 100),
+    algoBankProgress: sanitizeCodingMap(src.algoBankProgress, 200),
     exam1Progress: sanitizeCodingMap(src.exam1Progress, 100),
     examBankProgress: sanitizeCodingMap(src.examBankProgress, 100),
     lc75Progress: sanitizeCodingMap(src.lc75Progress, 100),
@@ -355,6 +357,7 @@ function mergeProgress(cloudRaw, guestRaw) {
     coding9Progress: mergeCodingMaps(c.coding9Progress, g.coding9Progress, 100),
     coding10Progress: mergeCodingMaps(c.coding10Progress, g.coding10Progress, 100),
     algo1Progress: mergeCodingMaps(c.algo1Progress, g.algo1Progress, 100),
+    algoBankProgress: mergeCodingMaps(c.algoBankProgress, g.algoBankProgress, 200),
     exam1Progress: mergeCodingMaps(c.exam1Progress, g.exam1Progress, 100),
     examBankProgress: mergeCodingMaps(c.examBankProgress, g.examBankProgress, 100),
     lc75Progress: mergeCodingMaps(c.lc75Progress, g.lc75Progress, 100),
@@ -436,6 +439,11 @@ function computeStats(prog) {
     if (v && v.completed) algo1Completed++;
     validSubmissions += Number(v && v.validSubmissions) || 0;
   }
+  let algoBankCompleted = 0;
+  for (const v of Object.values(p.algoBankProgress || {})) {
+    if (v && v.completed) algoBankCompleted++;
+    validSubmissions += Number(v && v.validSubmissions) || 0;
+  }
   let exam1Completed = 0;
   for (const v of Object.values(p.exam1Progress || {})) {
     if (v && v.completed) exam1Completed++;
@@ -482,6 +490,7 @@ function computeStats(prog) {
     coding9Completed,
     coding10Completed,
     algo1Completed,
+    algoBankCompleted,
     exam1Completed,
     examBankCompleted,
     lc75Completed,

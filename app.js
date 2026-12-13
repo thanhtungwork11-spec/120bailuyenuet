@@ -120,7 +120,7 @@
   // Danh sách tab bài tập đang mở: "py:1", "ct:5"
   let openTabs = loadOpenTabs();
   // activeTab: "list" | "ct-list" | "gk-midterm" | "mock-synth" | "ck-exam" | "exam" | "py:<id>" | "ct:<id>"
-  let activeTab = "list";
+  let activeTab = "home";
   let lastListTab = "list";
 
   const sessionState = {};
@@ -226,6 +226,8 @@
   const progressBarTrackEl = document.getElementById("progressBarTrack");
   const tabBarEl = document.getElementById("tabBar");
   const listViewEl = document.getElementById("listView");
+  const homeViewEl = document.getElementById("homeView");
+  const homeWorkspaceEl = document.getElementById("homeWorkspace");
   const exerciseViewEl = document.getElementById("exerciseView");
   const examViewEl = document.getElementById("examView");
   const midtermViewEl = document.getElementById("midtermView");
@@ -873,6 +875,8 @@
     activePortal = isCodingPortal(portalParam) ? "coding" : "quiz";
 
     if (
+      tabParam === "home" ||
+      tabParam === "list" ||
       tabParam === "ct-list" ||
       tabParam === "gk-midterm" ||
       tabParam === "mock-synth" ||
@@ -884,7 +888,7 @@
       (tabParam === "admin" && isAdminUser())
     ) {
       activeTab = tabParam;
-      if (tabParam === "ct-list") lastListTab = "ct-list";
+      if (tabParam === "ct-list" || tabParam === "list") lastListTab = tabParam;
     } else if (ctParam && ctMap.has(ctParam)) {
       const key = `ct:${ctParam}`;
       if (!openTabs.includes(key)) {
@@ -902,7 +906,7 @@
       activeTab = key;
       lastListTab = "list";
     } else {
-      activeTab = "list";
+      activeTab = "home";
       lastListTab = "list";
     }
 
@@ -932,7 +936,7 @@
         if (typeof window.UET_CODING_UI.getActiveProbId === "function") {
           pid = window.UET_CODING_UI.getActiveProbId();
         }
-        if (catKey === "algorithm") url.searchParams.set("cat", "algorithm");
+        if (catKey === "algorithm" || catKey === "exam" || catKey === "lc75") url.searchParams.set("cat", catKey);
         else url.searchParams.delete("cat");
         if (lessonNum) url.searchParams.set("lesson", String(lessonNum));
         else url.searchParams.delete("lesson");
@@ -1019,7 +1023,10 @@
     url.searchParams.delete("tab");
 
     const parsedEx = parseExerciseTabKey(activeTab);
-    if (activeTab === "list") {
+    if (activeTab === "home") {
+      document.title = "Tổng Quan Học Tập — Python UET";
+    } else if (activeTab === "list") {
+      url.searchParams.set("tab", "list");
       document.title = "120 Bài Tập Python — Luyện Tập UET";
     } else if (activeTab === "ct-list") {
       url.searchParams.set("tab", "ct-list");
@@ -1170,95 +1177,19 @@
   }
 
   function renderTabBar() {
-    const pyStats = countBankStats("py");
-    const ctStats = countBankStats("ct");
-
-    const gkCfg = structuredExams["gk-midterm"];
-    const gkBadge = gkCfg.active
-      ? " (Đang thi)"
-      : gkCfg.getHistory().length > 0
-      ? ` (${gkCfg.getHistory().length})`
-      : "";
-
-    const mockCfg = structuredExams["mock-synth"];
-    const mockBadge = mockCfg.active
-      ? " (Đang thi)"
-      : mockCfg.getHistory().length > 0
-      ? ` (${mockCfg.getHistory().length})`
-      : "";
-
-    const ckBadge = examModes["ck-exam"].active
-      ? " (Đang thi)"
-      : ckExamHistory.length > 0
-      ? ` (${ckExamHistory.length})`
-      : "";
-
-    const ck3Badge = examModes["ck3-exam"].active
-      ? " (Đang thi)"
-      : ck3ExamHistory.length > 0
-      ? ` (${ck3ExamHistory.length})`
-      : "";
-
-    const tdtt100Badge = examModes["tdtt100-exam"].active
-      ? " (Đang thi)"
-      : tdtt100ExamHistory.length > 0
-      ? ` (${tdtt100ExamHistory.length})`
-      : "";
-
-    const randBadge = examModes.exam.active
-      ? " (Đang làm)"
-      : randomExamHistory.length > 0
-      ? ` (${randomExamHistory.length})`
-      : "";
+    if (!tabBarEl) return;
+    if (!openTabs || openTabs.length === 0) {
+      tabBarEl.innerHTML = "";
+      tabBarEl.classList.add("hidden");
+      return;
+    }
 
     let html = `
-      <button type="button" class="tab-item ${activeTab === "list" ? "active" : ""}" data-tab="list">
-        <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
-        <span class="tab-label">120 Bài Python (${pyStats.completed}/${pyStats.total})</span>
-      </button>
-      <button type="button" class="tab-item ${activeTab === "ct-list" ? "active" : ""}" data-tab="ct-list">
-        <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
-        <span class="tab-label">100 Câu CT UET (${ctStats.completed}/${ctStats.total})</span>
-      </button>
-      <button type="button" class="tab-item ${activeTab === "gk-midterm" ? "active" : ""}" data-tab="gk-midterm">
-        <span class="material-symbols-outlined" aria-hidden="true">description</span>
-        <span class="tab-label">Đề GK UET${gkBadge}</span>
-      </button>
-      <button type="button" class="tab-item ${activeTab === "mock-synth" ? "active" : ""}" data-tab="mock-synth">
-        <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
-        <span class="tab-label">Đề Thi Thử${mockBadge}</span>
-      </button>
-      <button type="button" class="tab-item ${activeTab === "ck-exam" ? "active" : ""}" data-tab="ck-exam">
-        <span class="material-symbols-outlined" aria-hidden="true">school</span>
-        <span class="tab-label">Đề CK UET${ckBadge}</span>
-      </button>
-      <button type="button" class="tab-item ${activeTab === "ck3-exam" ? "active" : ""}" data-tab="ck3-exam">
-        <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
-        <span class="tab-label">Đề Ôn CK 003 (50 câu)${ck3Badge}</span>
-      </button>
-      <button type="button" class="tab-item ${activeTab === "tdtt100-exam" ? "active" : ""}" data-tab="tdtt100-exam">
-        <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
-        <span class="tab-label">100 Câu TDTT${tdtt100Badge}</span>
-      </button>
-      <button type="button" class="tab-item ${activeTab === "exam" ? "active" : ""}" data-tab="exam">
-        <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
-        <span class="tab-label">Thi ngẫu nhiên 20 câu${randBadge}</span>
-      </button>
+      <span class="tab-open-label">
+        <span class="material-symbols-outlined" aria-hidden="true">tab</span>
+        <span>Đang mở:</span>
+      </span>
     `;
-
-    if (isAdminUser()) {
-      const uBadge = adminState.users.length > 0 ? ` (${adminState.users.length})` : "";
-      html += `
-        <button type="button" class="tab-item admin-tab ${activeTab === "admin" ? "active" : ""}" data-tab="admin">
-          <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
-          <span class="tab-label">Quản lý User${uBadge}</span>
-        </button>
-      `;
-    }
-
-    if (openTabs.length > 0) {
-      html += `<span class="tab-open-divider" aria-hidden="true"></span>`;
-    }
 
     for (const tabKey of openTabs) {
       const parsed = parseExerciseTabKey(tabKey);
@@ -1277,6 +1208,7 @@
     }
 
     tabBarEl.innerHTML = html;
+    tabBarEl.classList.remove("hidden");
   }
 
   // ==================== DANH SÁCH BÀI TẬP (TAB 120 CÂU & TAB 100 CÂU CT UET) ====================
@@ -3247,9 +3179,13 @@
 
     authGateViewEl.classList.remove("hidden");
     authGateViewEl.innerHTML = `
-      <div class="auth-gate-layout">
-        <section class="auth-gate-hero" aria-label="Giới thiệu hệ thống">
-          <div class="auth-gate-brand">
+      <div class="auth-gate-spotlight">
+        <div class="auth-spotlight-head">
+          <div class="auth-gate-noel-pill" aria-hidden="true">
+            <span class="material-symbols-outlined">ac_unit</span>
+            <span>Giáng Sinh An Lành · Mùa Thi UET</span>
+          </div>
+          <div class="auth-spotlight-brand">
             <div class="auth-gate-brand-logo" aria-hidden="true">
               <img src="uet_logo.png" alt="Logo Đại học Công nghệ - UET" />
             </div>
@@ -3258,42 +3194,16 @@
               <div class="auth-gate-brand-sub">Luyện tập Tư duy Tính toán &amp; Lập trình</div>
             </div>
           </div>
-
-          <div class="auth-gate-copy">
-            <div class="auth-gate-noel-pill" aria-hidden="true">
-              <span class="material-symbols-outlined">ac_unit</span>
-              <span>Giáng Sinh An Lành · Mùa Thi UET</span>
-            </div>
-            <h1>Đăng nhập tài khoản để bắt đầu luyện tập</h1>
-            <p>
-              Hệ thống yêu cầu đăng nhập tài khoản để truy cập kho bài tập, làm đề thi thử và đồng bộ tiến độ tự động trên Cloud.
-            </p>
+          <div class="auth-spotlight-chips" aria-hidden="true">
+            <span>120 Python</span>
+            <span>·</span>
+            <span>100 CT UET</span>
+            <span>·</span>
+            <span>506 Viết Code</span>
+            <span>·</span>
+            <span>Cloud Sync</span>
           </div>
-
-          <div class="auth-gate-features">
-            <div class="auth-gate-feature-pill">
-              <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
-              <span>120 Bài Python</span>
-            </div>
-            <div class="auth-gate-feature-pill">
-              <span class="material-symbols-outlined" aria-hidden="true">school</span>
-              <span>100 Câu CT UET</span>
-            </div>
-            <div class="auth-gate-feature-pill">
-              <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
-              <span>144 Bài Viết Code</span>
-            </div>
-            <div class="auth-gate-feature-pill">
-              <span class="material-symbols-outlined" aria-hidden="true">cloud_done</span>
-              <span>Lưu tiến độ Cloud</span>
-            </div>
-          </div>
-
-          <div class="auth-gate-lock-note">
-            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-            <span>Không hỗ trợ chế độ Khách. Vui lòng đăng nhập hoặc tạo tài khoản mới để tiếp tục.</span>
-          </div>
-        </section>
+        </div>
 
         <section class="auth-gate-panel">
           <div class="auth-gate-panel-header">
@@ -3431,21 +3341,34 @@
       ) {
         window.UET_CODING_UI.render();
       }
+      if (
+        window.UET_MENU_SHELL &&
+        typeof window.UET_MENU_SHELL.syncNavigationChrome === "function"
+      ) {
+        const curCat =
+          window.UET_CODING_UI && typeof window.UET_CODING_UI.getActiveCategory === "function"
+            ? window.UET_CODING_UI.getActiveCategory()
+            : "python";
+        window.UET_MENU_SHELL.syncNavigationChrome({
+          portal: "coding",
+          tab: activeTab,
+          codingCategory: curCat,
+          isAdmin: isAdminUser(),
+        });
+      }
       return;
     }
 
-    if (activeTab === "profile") {
-      tabBarEl.classList.add("hidden");
-    } else {
-      tabBarEl.classList.remove("hidden");
-    }
     if (quizMainContainerEl) quizMainContainerEl.classList.remove("hidden");
     if (codingPortalEl) codingPortalEl.classList.add("hidden");
 
-    if (activeTab !== "profile") {
+    if (activeTab === "profile" || activeTab === "home") {
+      tabBarEl.classList.add("hidden");
+    } else {
       renderTabBar();
     }
 
+    if (homeViewEl) homeViewEl.classList.add("hidden");
     listViewEl.classList.add("hidden");
     exerciseViewEl.classList.add("hidden");
     examViewEl.classList.add("hidden");
@@ -3453,7 +3376,10 @@
     adminViewEl.classList.add("hidden");
     if (profileViewEl) profileViewEl.classList.add("hidden");
 
-    if (activeTab === "profile" && profileViewEl && profileWorkspaceEl) {
+    if (activeTab === "home" && homeViewEl && homeWorkspaceEl) {
+      homeViewEl.classList.remove("hidden");
+      renderHomeView();
+    } else if (activeTab === "profile" && profileViewEl && profileWorkspaceEl) {
       profileViewEl.classList.remove("hidden");
       renderProfileView();
     } else if (activeTab === "list" || activeTab === "ct-list") {
@@ -3476,6 +3402,90 @@
       exerciseViewEl.classList.remove("hidden");
       renderExerciseWorkspace(activeTab);
     }
+
+    if (
+      window.UET_MENU_SHELL &&
+      typeof window.UET_MENU_SHELL.syncNavigationChrome === "function"
+    ) {
+      window.UET_MENU_SHELL.syncNavigationChrome({
+        portal: "quiz",
+        tab: activeTab,
+        codingCategory: null,
+        isAdmin: isAdminUser(),
+      });
+    }
+  }
+
+  function renderHomeView() {
+    if (!homeWorkspaceEl || !isLoggedIn()) return;
+    if (
+      !window.UET_MENU_SHELL ||
+      typeof window.UET_MENU_SHELL.renderBentoHome !== "function"
+    ) {
+      return;
+    }
+    const pyStats = countBankStats("py");
+    const ctStats = countBankStats("ct");
+    const payload = buildProgressPayload();
+    const codingTotal = getCodingTotalProblemsCount();
+    const codingStores = [
+      codingProgress, coding2Progress, coding3Progress, coding4Progress, coding5Progress,
+      coding6Progress, coding7Progress, coding8Progress, coding9Progress, coding10Progress,
+      algo1Progress, algoBankProgress, exam1Progress, examBankProgress, lc75Progress,
+    ];
+    let codeDone = 0;
+    for (const st of codingStores) {
+      for (const v of Object.values(st || {})) {
+        if (v && v.completed) codeDone++;
+      }
+    }
+    const examsCount =
+      randomExamHistory.length +
+      ckExamHistory.length +
+      ck3ExamHistory.length +
+      tdtt100ExamHistory.length +
+      gkExamHistory.length +
+      mockExamHistory.length;
+
+    let nextExercise = null;
+    for (const ex of pyExercises) {
+      if (!getItemProgress("py", ex.id).completed) {
+        nextExercise = { bank: "py", id: ex.id, label: `Bài ${String(ex.id).padStart(3, "0")}`, title: ex.title };
+        break;
+      }
+    }
+    if (!nextExercise) {
+      for (const ex of ctExercises) {
+        if (!getItemProgress("ct", ex.id).completed) {
+          nextExercise = { bank: "ct", id: ex.id, label: `Câu ${String(ex.id).padStart(3, "0")}`, title: ex.title };
+          break;
+        }
+      }
+    }
+
+    window.UET_MENU_SHELL.renderBentoHome(homeWorkspaceEl, {
+      user: authState.user,
+      pyDone: pyStats.completed,
+      pyTotal: pyStats.total,
+      ctDone: ctStats.completed,
+      ctTotal: ctStats.total,
+      codeDone,
+      codeTotal: codingTotal,
+      totalSubmissions: Number(statSubmissionsEl && statSubmissionsEl.textContent) || 0,
+      examsCount,
+      nextExercise,
+      progress: payload,
+      onContinue: () => {
+        if (nextExercise) {
+          openExerciseTab(`${nextExercise.bank}:${nextExercise.id}`, true);
+        } else {
+          activePortal = "quiz";
+          activeTab = "list";
+          syncUrl(false);
+          renderAll();
+        }
+      },
+    });
   }
 
   function openExerciseTab(tabKey, pushHistory = true) {
@@ -6177,6 +6187,49 @@
         syncUrl(replace);
       }
     },
+    navigateToTab: (tab) => {
+      if (!isLoggedIn()) return;
+      if (tab === "admin" && !isAdminUser()) return;
+      if (tab === "profile") {
+        dispatchAccountCommand("goto-profile");
+        return;
+      }
+      activePortal = "quiz";
+      activeTab = tab || "home";
+      if (activeTab === "list" || activeTab === "ct-list") {
+        lastListTab = activeTab;
+      }
+      syncUrl(false);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    navigateToCodingCategory: (cat) => {
+      if (!isLoggedIn()) return;
+      activePortal = "coding";
+      if (
+        window.UET_CODING_UI &&
+        typeof window.UET_CODING_UI.openCategory === "function"
+      ) {
+        window.UET_CODING_UI.openCategory(cat || "python");
+      } else if (
+        window.UET_CODING_UI &&
+        typeof window.UET_CODING_UI.openLessonsHub === "function"
+      ) {
+        window.UET_CODING_UI.openLessonsHub(false);
+      }
+      syncUrl(false);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    openExercise: (bank, id) => {
+      if (!isLoggedIn()) return;
+      activePortal = "quiz";
+      openExerciseTab(`${bank}:${id}`, true);
+    },
+    getSearchCatalog: () => ({
+      py: pyExercises,
+      ct: ctExercises,
+    }),
   };
 
   window.addEventListener("popstate", () => {

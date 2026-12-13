@@ -36,127 +36,234 @@
   <!-- Mandatory Auth Gate (Không có chế độ Khách — bắt buộc đăng nhập tài khoản) -->
   <div id="authGateView" class="auth-gate-shell hidden" role="main" aria-label="Cổng đăng nhập tài khoản Python UET"></div>
 
-  <div class="app-viewport-shell">
-    <!-- 1. Compact Single-Row Global Header (Synchronized across Quiz & Coding Workspace) -->
-    <header class="top-shell">
-      <div class="global-header-bar">
-        <!-- Brand Emblem + Mode Switcher -->
-        <div class="header-left-cluster">
-          <div class="brand" title="Luyện Tập Tư Duy Tính Toán &amp; Python — Đại học Công nghệ (UET)">
-            <div class="uet-crest-logo" aria-hidden="true">
-              <img src="uet_logo.png" alt="Logo Đại học Công nghệ - UET" />
-            </div>
-            <div class="brand-text-compact">
-              <span class="brand-title">Python UET</span>
-              <span class="brand-subtitle">Tư duy Tính toán</span>
-            </div>
-          </div>
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="sidebar-mobile-backdrop hidden" aria-hidden="true"></div>
 
-          <div class="header-v-divider" aria-hidden="true"></div>
-
-          <!-- Segmented Mode Switcher -->
-          <div class="portal-switcher-track" role="tablist" aria-label="Chuyên mục">
-            <button type="button" role="tab" aria-selected="true" class="portal-switch-btn active" id="portalQuizBtn" data-portal="quiz">
-              <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
-              <span>Trắc nghiệm &amp; Đề thi</span>
-            </button>
-            <button type="button" role="tab" aria-selected="false" class="portal-switch-btn" id="portalCodingBtn" data-portal="coding">
-              <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
-              <span>Viết Code (<span class="portal-badge" id="portalCodingBadge">0/506</span>)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Compact Progress Summary + Account Controls + More Menu -->
-        <div class="header-right-cluster">
-          <div class="header-stats-pill" title="Tổng hợp tiến độ làm bài và số lượt nộp hợp lệ">
-            <span class="stat-inline-item">
-              <span class="stat-check-dot" aria-hidden="true"></span>
-              <span>120 Bài: <strong id="statCompleted">0/120</strong></span>
-            </span>
-            <span class="stat-sep" aria-hidden="true">·</span>
-            <span class="stat-inline-item hide-md">
-              <span>100 CT: <strong id="statCtCompleted">0/100</strong></span>
-            </span>
-            <span class="stat-sep hide-md" aria-hidden="true">·</span>
-            <span class="stat-inline-item hide-lg">
-              <span>Code: <strong id="statCodingCompleted">0/506</strong></span>
-            </span>
-            <span class="stat-sep hide-lg" aria-hidden="true">·</span>
-            <span class="stat-inline-item stat-muted">
-              <span>Hợp lệ: <strong id="statSubmissions">0</strong></span>
-            </span>
-          </div>
-
-          <div id="accountBar" class="account-bar" aria-live="polite">
-            <!-- Render động bởi app.js (User / Admin) -->
-          </div>
-
-          <!-- Secondary Actions Menu (Tài khoản, Mở tab mới, Đặt lại tiến độ, Đăng xuất) -->
-          <div class="header-more-wrap" id="headerMoreWrap">
-            <button
-              type="button"
-              id="headerMoreBtn"
-              class="btn-header-more"
-              aria-label="Tài khoản và tùy chọn khác"
-              aria-expanded="false"
-              title="Tùy chọn mở bài, đặt lại tiến độ và tài khoản"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
-            </button>
-
-            <div id="headerMoreDropdown" class="header-more-dropdown hidden" role="menu">
-              <div class="more-menu-section-label">Tùy chọn làm bài</div>
-              <label class="more-menu-toggle" title="Chọn cách mở bài tập khi bấm vào dòng bài tập">
-                <span class="more-menu-toggle-left">
-                  <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
-                  <span>Mở bài ở tab trình duyệt mới</span>
-                </span>
-                <input type="checkbox" id="newBrowserTabToggle" />
-              </label>
-
-              <div id="headerMoreAccountSlot" class="more-menu-account-slot"></div>
-
-              <div class="more-menu-divider"></div>
-              <button type="button" id="resetAllBtn" class="more-menu-item danger" title="Đặt lại tiến độ của danh sách đang xem">
-                <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
-                <span>Đặt lại tiến độ danh sách này</span>
-              </button>
-            </div>
-          </div>
-        </div>
+  <div class="app-viewport-shell has-sidebar">
+    <!-- ==================== LEFT COLLAPSIBLE FROSTED GLASS SIDEBAR ==================== -->
+    <aside id="appSidebar" class="app-sidebar" aria-label="Menu điều hướng chính">
+      <div class="sidebar-head">
+        <button type="button" class="sidebar-brand-btn" data-nav-tab="home" title="Về trang Tổng quan — Python UET">
+          <span class="uet-crest-logo" aria-hidden="true">
+            <img src="uet_logo.png" alt="Logo Đại học Công nghệ - UET" />
+          </span>
+          <span class="brand-text-compact sidebar-label">
+            <span class="brand-title">Python UET</span>
+            <span class="brand-subtitle">Noel Study Atelier</span>
+          </span>
+        </button>
+        <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" aria-label="Thu gọn menu trái" title="Thu gọn / Mở rộng thanh bên">
+          <span class="material-symbols-outlined" aria-hidden="true">dock_to_left</span>
+        </button>
       </div>
 
-      <!-- 2. Clean Single-Row Sub-Navigation for Exam & Quiz Categories -->
-      <nav class="tab-bar" id="tabBar" aria-label="Danh mục đề thi và bài tập">
-        <!-- Render động bởi app.js -->
+      <nav class="sidebar-nav" aria-label="Danh mục học tập">
+        <div class="sidebar-group">
+          <button type="button" class="sidebar-item is-active" data-nav-tab="home" title="Tổng quan học tập">
+            <span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>
+            <span class="sidebar-label">Tổng quan</span>
+            <span class="sidebar-pill sidebar-pill-gold sidebar-label">Home</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label sidebar-label">Ôn luyện Trắc nghiệm</div>
+          <button type="button" class="sidebar-item" id="portalQuizBtn" data-nav-tab="list" title="120 Bài Tập Python">
+            <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+            <span class="sidebar-label">120 Bài Python</span>
+            <span class="sidebar-badge sidebar-label" id="statCompleted">0/120</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-tab="ct-list" title="100 Câu Tư Duy Tính Toán UET">
+            <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
+            <span class="sidebar-label">100 Câu CT UET</span>
+            <span class="sidebar-badge sidebar-label" id="statCtCompleted">0/100</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label sidebar-label">Phòng Thi Thử</div>
+          <button type="button" class="sidebar-item" data-nav-tab="gk-midterm" title="Đề Thi Giữa Kỳ">
+            <span class="material-symbols-outlined" aria-hidden="true">description</span>
+            <span class="sidebar-label">Đề GK UET</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-tab="mock-synth" title="Đề Thi Thử Tổng Hợp 100đ">
+            <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+            <span class="sidebar-label">Đề Thi Thử 100đ</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-tab="ck-exam" title="Đề Kiểm Tra CK File 1">
+            <span class="material-symbols-outlined" aria-hidden="true">school</span>
+            <span class="sidebar-label">Đề CK UET (20 câu)</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-tab="ck3-exam" title="Đề Ôn Tập 50 Câu TDTT">
+            <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+            <span class="sidebar-label">Đề Ôn 50 Câu TDTT</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-tab="tdtt100-exam" title="Bộ 100 Câu TDTT Nâng Cao">
+            <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
+            <span class="sidebar-label">100 Câu TDTT</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-tab="exam" title="Thi Ngẫu Nhiên 20 Câu">
+            <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
+            <span class="sidebar-label">Thi Ngẫu Nhiên 20</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-label sidebar-label">Viết Code &amp; Thuật Toán</div>
+          <button type="button" class="sidebar-item" id="portalCodingBtn" data-portal="coding" data-nav-coding="python" title="Luyện Tập Viết Code Python">
+            <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
+            <span class="sidebar-label">Lập trình Python</span>
+            <span class="sidebar-badge sidebar-label"><span class="portal-badge" id="portalCodingBadge">0/506</span></span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-coding="algorithm" title="Roadmap Thuật Toán">
+            <span class="material-symbols-outlined" aria-hidden="true">hub</span>
+            <span class="sidebar-label">Thuật toán</span>
+            <span class="sidebar-pill sidebar-pill-emerald sidebar-label">10 bài</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-coding="exam" title="Đề Kiểm Tra Lập Trình">
+            <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
+            <span class="sidebar-label">Đề Lập Trình</span>
+          </button>
+          <button type="button" class="sidebar-item" data-nav-coding="lc75" title="LeetCode 75 Study Plan">
+            <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+            <span class="sidebar-label">LeetCode 75</span>
+          </button>
+        </div>
+
+        <div class="sidebar-group hidden" id="sidebarAdminGroup">
+          <div class="sidebar-group-label sidebar-label">Quản trị hệ thống</div>
+          <button type="button" class="sidebar-item sidebar-item-admin" data-nav-tab="admin" title="Bảng Quản lý User">
+            <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+            <span class="sidebar-label">Quản lý User</span>
+          </button>
+        </div>
       </nav>
 
-      <!-- Scalloped Noel Fairy-Light Garland Strand (Auto-hides in Coding IDE) -->
-      <div class="noel-garland-bar" aria-hidden="true">
-        <svg class="noel-garland-wire" viewBox="0 0 1200 12" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0 2 Q50 11 100 2 T200 2 T300 2 T400 2 T500 2 T600 2 T700 2 T800 2 T900 2 T1000 2 T1100 2 T1200 2" stroke="rgba(230, 184, 92, 0.36)" stroke-width="1.2" />
-        </svg>
-        <span class="noel-bulb b-gold"></span>
-        <span class="noel-bulb b-crimson"></span>
-        <span class="noel-bulb b-snow"></span>
-        <span class="noel-bulb b-pine"></span>
-        <span class="noel-bulb b-gold"></span>
-        <span class="noel-bulb b-crimson"></span>
-        <span class="noel-bulb b-snow"></span>
-        <span class="noel-bulb b-pine"></span>
-        <span class="noel-bulb b-gold"></span>
-        <span class="noel-bulb b-crimson"></span>
-        <span class="noel-bulb b-snow"></span>
-        <span class="noel-bulb b-pine"></span>
-        <span class="noel-bulb b-gold"></span>
-        <span class="noel-bulb b-crimson"></span>
+      <div class="sidebar-footer">
+        <div class="sidebar-stats-mini sidebar-label">
+          <div class="sb-stat-row">
+            <span>Viết Code</span>
+            <strong id="statCodingCompleted">0/506</strong>
+          </div>
+          <div class="sb-stat-row">
+            <span>Lượt nộp hợp lệ</span>
+            <strong id="statSubmissions">0</strong>
+          </div>
+        </div>
+        <div class="sidebar-noel-note sidebar-label" aria-hidden="true">
+          <span class="material-symbols-outlined">ac_unit</span>
+          <span>Mùa thi an lành · Noel UET</span>
+        </div>
       </div>
-    </header>
+    </aside>
 
-    <!-- MAIN QUIZ & EXAM CONTAINER -->
-    <main class="main-container" id="quizMainContainer">
-      <!-- VIEW 1: DANH SÁCH BÀI TẬP (120 Bài Python & 100 Câu CT UET) -->
+    <!-- ==================== RIGHT WORKSPACE COLUMN ==================== -->
+    <div class="app-main-column">
+      <!-- 1. Compact 52px Top Utility Bar (Breadcrumb + Ctrl+K + Right User Profile) -->
+      <header class="top-shell">
+        <div class="global-header-bar">
+          <div class="header-left-cluster">
+            <button type="button" id="sidebarMobileBtn" class="btn-sidebar-trigger" aria-label="Mở menu điều hướng" title="Mở / Thu gọn menu">
+              <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+            </button>
+
+            <button type="button" class="ide-home-chip" data-nav-tab="home" title="Về trang Tổng quan">
+              <span class="uet-crest-logo uet-crest-sm" aria-hidden="true">
+                <img src="uet_logo.png" alt="UET" />
+              </span>
+              <span>Python UET</span>
+            </button>
+
+            <div class="top-breadcrumb" id="topBreadcrumb" aria-label="Vị trí hiện tại">
+              <span class="crumb-root">Python UET</span>
+              <span class="crumb-sep" aria-hidden="true">/</span>
+              <span class="crumb-current" id="topBreadcrumbCurrent">Tổng quan</span>
+            </div>
+
+            <button type="button" id="cmdPaletteTrigger" class="cmd-trigger-btn" title="Tìm kiếm & nhảy nhanh (Ctrl+K)">
+              <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              <span class="cmd-trigger-text">Tìm nhanh bài, đề thi, thuật toán...</span>
+              <kbd class="cmd-kbd">Ctrl K</kbd>
+            </button>
+          </div>
+
+          <div class="header-right-cluster">
+            <div id="accountBar" class="account-bar" aria-live="polite">
+              <!-- Render động bởi app.js (User / Admin) -->
+            </div>
+
+            <!-- Secondary Actions Menu (Tài khoản, Mở tab mới, Đặt lại tiến độ, Đăng xuất) -->
+            <div class="header-more-wrap" id="headerMoreWrap">
+              <button
+                type="button"
+                id="headerMoreBtn"
+                class="btn-header-more"
+                aria-label="Tài khoản và tùy chọn khác"
+                aria-expanded="false"
+                title="Tùy chọn mở bài, đặt lại tiến độ và tài khoản"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
+              </button>
+
+              <div id="headerMoreDropdown" class="header-more-dropdown hidden" role="menu">
+                <div class="more-menu-section-label">Tùy chọn làm bài</div>
+                <label class="more-menu-toggle" title="Chọn cách mở bài tập khi bấm vào dòng bài tập">
+                  <span class="more-menu-toggle-left">
+                    <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                    <span>Mở bài ở tab trình duyệt mới</span>
+                  </span>
+                  <input type="checkbox" id="newBrowserTabToggle" />
+                </label>
+
+                <div id="headerMoreAccountSlot" class="more-menu-account-slot"></div>
+
+                <div class="more-menu-divider"></div>
+                <button type="button" id="resetAllBtn" class="more-menu-item danger" title="Đặt lại tiến độ của danh sách đang xem">
+                  <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                  <span>Đặt lại tiến độ danh sách này</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Open Exercise Tabs Strip (Only visible when individual exercises are opened) -->
+        <nav class="tab-bar hidden" id="tabBar" aria-label="Các bài tập đang mở">
+          <!-- Render động bởi app.js -->
+        </nav>
+
+        <!-- Scalloped Noel Fairy-Light Garland Strand (Auto-hides in Coding IDE) -->
+        <div class="noel-garland-bar" aria-hidden="true">
+          <svg class="noel-garland-wire" viewBox="0 0 1200 12" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 2 Q50 11 100 2 T200 2 T300 2 T400 2 T500 2 T600 2 T700 2 T800 2 T900 2 T1000 2 T1100 2 T1200 2" stroke="rgba(230, 184, 92, 0.36)" stroke-width="1.2" />
+          </svg>
+          <span class="noel-bulb b-gold"></span>
+          <span class="noel-bulb b-crimson"></span>
+          <span class="noel-bulb b-snow"></span>
+          <span class="noel-bulb b-pine"></span>
+          <span class="noel-bulb b-gold"></span>
+          <span class="noel-bulb b-crimson"></span>
+          <span class="noel-bulb b-snow"></span>
+          <span class="noel-bulb b-pine"></span>
+          <span class="noel-bulb b-gold"></span>
+          <span class="noel-bulb b-crimson"></span>
+          <span class="noel-bulb b-snow"></span>
+          <span class="noel-bulb b-pine"></span>
+          <span class="noel-bulb b-gold"></span>
+          <span class="noel-bulb b-crimson"></span>
+        </div>
+      </header>
+
+      <!-- MAIN QUIZ & EXAM CONTAINER -->
+      <main class="main-container" id="quizMainContainer">
+        <!-- VIEW 0: BENTO STUDY DASHBOARD (MÀN HÌNH TỔNG QUAN CHÍNH) -->
+        <section id="homeView" class="view-section hidden">
+          <div id="homeWorkspace">
+            <!-- Render bởi menu_shell.js -->
+          </div>
+        </section>
+
+        <!-- VIEW 1: DANH SÁCH BÀI TẬP (120 Bài Python & 100 Câu CT UET) -->
       <section id="listView" class="view-section">
         <div class="progress-banner">
           <div class="noel-banner-ornament" aria-hidden="true">
@@ -212,10 +319,18 @@
 
         <div class="list-meta-row">
           <div class="list-meta" id="listMeta">Hiển thị 120 / 120 bài tập</div>
+          <div class="layout-mode-switch" role="group" aria-label="Kiểu hiển thị danh sách">
+            <button type="button" class="layout-mode-btn is-active" data-layout-mode="grid" title="Hiển thị lưới Bento 2 cột">
+              <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+            </button>
+            <button type="button" class="layout-mode-btn" data-layout-mode="list" title="Hiển thị danh sách 1 cột gọn">
+              <span class="material-symbols-outlined" aria-hidden="true">view_agenda</span>
+            </button>
+          </div>
         </div>
 
         <!-- Danh sách các thẻ bài tập -->
-        <div class="exercise-list" id="exerciseList" role="list" aria-label="Danh sách bài tập">
+        <div class="exercise-list layout-grid" id="exerciseList" role="list" aria-label="Danh sách bài tập">
           <!-- Render bởi app.js -->
         </div>
       </section>
@@ -319,9 +434,17 @@
 
         <div class="list-meta-row">
           <div class="list-meta" id="codingListMeta">Hiển thị bài tập viết code</div>
+          <div class="layout-mode-switch" role="group" aria-label="Kiểu hiển thị danh sách bài code">
+            <button type="button" class="layout-mode-btn is-active" data-layout-mode="grid" title="Hiển thị lưới Bento 2 cột">
+              <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+            </button>
+            <button type="button" class="layout-mode-btn" data-layout-mode="list" title="Hiển thị danh sách 1 cột gọn">
+              <span class="material-symbols-outlined" aria-hidden="true">view_agenda</span>
+            </button>
+          </div>
         </div>
 
-        <div class="exercise-list" id="codingExerciseList" role="list">
+        <div class="exercise-list layout-grid" id="codingExerciseList" role="list">
           <!-- Render bởi coding_app.js -->
         </div>
       </div>
@@ -331,7 +454,11 @@
         <!-- Render bởi coding_app.js -->
       </div>
     </section>
+    </div> <!-- /.app-main-column -->
   </div>
+
+  <!-- COMMAND PALETTE (CTRL+K TÌM NHANH BÀI TẬP, ĐỀ THI, THUẬT TOÁN) -->
+  <div id="cmdPaletteRoot" class="cmd-palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bảng nhảy nhanh Ctrl+K"></div>
 
   <!-- HỆ THỐNG MODAL XÁC THỰC, TÀI KHOẢN & QUẢN TRỊ ADMIN -->
   <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
@@ -358,6 +485,7 @@
   <script src="exam_bank_data.js"></script>
   <script src="lc75_data.js"></script>
   <script src="profile_view.js"></script>
+  <script src="menu_shell.js"></script>
   <script src="app.js"></script>
   <script src="monaco_vscode.js"></script>
   <script src="coding_app.js"></script>

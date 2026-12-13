@@ -2828,6 +2828,14 @@
           const b = getBridge();
           if (b) b.syncCodingUrl(false);
           renderLessonsHub();
+          if (window.UET_MENU_SHELL && typeof window.UET_MENU_SHELL.syncNavigationChrome === "function") {
+            window.UET_MENU_SHELL.syncNavigationChrome({
+              portal: "coding",
+              tab: "list",
+              codingCategory: activeCategory,
+              isAdmin: Boolean(document.getElementById("sidebarAdminGroup") && !document.getElementById("sidebarAdminGroup").classList.contains("hidden")),
+            });
+          }
         }
         return;
       }
@@ -3271,6 +3279,13 @@
   window.UET_CODING_UI = {
     render: renderCodingPortal,
     openLessonsHub,
+    openCategory: (cat) => {
+      activeCategory = CODING_CATEGORIES[cat] ? cat : "python";
+      activeModule = null;
+      const b = getBridge();
+      if (b) b.syncCodingUrl(false);
+      renderCodingPortal();
+    },
     openLesson,
     openProblem,
     openList,

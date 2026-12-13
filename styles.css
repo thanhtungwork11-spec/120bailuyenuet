@@ -1,39 +1,40 @@
 :root {
-  /* Material 3 Expressive Light Surfaces (Mockup Palette + Refined Contrast) */
-  --bg-page: #FAF8FF;
+  /* UI/UX Pro Max — Refined Academic Light Palette (UET Royal Indigo + Crisp Slate) */
+  --bg-page: #F6F8FC;
   --bg-surface: #FFFFFF;
-  --surface-low: #F3F2FE;
-  --bg-subtle: #EDEDF9;
-  --surface-high: #E8E7F3;
-  --surface-highest: #E2E1ED;
-  --surface-variant: #E0E1F4;
-  --bg-code: #11131B;
+  --surface-low: #F1F4FA;
+  --bg-subtle: #EAEFF8;
+  --surface-high: #E2E8F4;
+  --surface-highest: #D8E0F0;
+  --surface-variant: #E4EAFA;
+  --bg-code: #0E1320;
 
-  --text-main: #1A1B23;
-  --text-secondary: #434655;
-  --text-muted: #747686;
-  --border: #C4C5D7;
-  --border-subtle: #DCDDF0;
-  --border-strong: #9D9FB5;
+  --text-main: #0F172A;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --border: #DCE3F0;
+  --border-subtle: #E8EEF7;
+  --border-strong: #B8C4DA;
 
-  /* Royal UET Academic Blue & Warm Terracotta Secondary */
-  --primary: #0037B0;
-  --primary-hover: #1D4ED8;
-  --primary-soft: #EEF2FF;
-  --secondary: #A73A00;
-  --secondary-hover: #7F2500;
-  --secondary-container: #FD651E;
+  /* Royal UET Academic Indigo & Warm Amber-Coral Secondary */
+  --primary: #1D4ED8;
+  --primary-hover: #1E40AF;
+  --primary-soft: #EEF4FF;
+  --secondary: #C2410C;
+  --secondary-hover: #9A3412;
+  --secondary-container: #EA580C;
 
-  /* Semantic Status Tokens */
+  /* Semantic Status Tokens (WCAG >= 4.5:1) */
   --green: #15803D;
   --green-bright: #16A34A;
   --green-soft: #DCFCE7;
   --on-green-soft: #14532D;
   --green-border: #86EFAC;
 
-  --danger: #BA1A1A;
-  --danger-soft: #FFDAD6;
-  --on-danger-soft: #93000A;
+  --danger: #DC2626;
+  --danger-soft: #FEE2E2;
+  --on-danger-soft: #991B1B;
   --danger-border: #FCA5A5;
 
   --amber: #B45309;
@@ -42,32 +43,42 @@
   --amber-border: #FDE68A;
 
   /* Dark Slate IDE Workspace Tokens */
-  --dark-surface: #11131B;
-  --dark-surface-lowest: #0C0E16;
-  --dark-surface-low: #1A1B23;
-  --dark-surface-container: #1E1F27;
-  --dark-surface-high: #282932;
-  --dark-surface-highest: #33343D;
-  --dark-on-surface: #E2E1ED;
-  --dark-on-surface-variant: #C4C5D7;
-  --dark-primary: #B7C4FF;
-  --dark-secondary: #FFB599;
-  --dark-outline: #8E90A0;
-  --dark-outline-variant: #343746;
+  --dark-surface: #0E1320;
+  --dark-surface-lowest: #090D16;
+  --dark-surface-low: #141A29;
+  --dark-surface-container: #1A2235;
+  --dark-surface-high: #232D45;
+  --dark-surface-highest: #2E3A57;
+  --dark-on-surface: #E2E8F0;
+  --dark-on-surface-variant: #B6C2D9;
+  --dark-primary: #93B4FF;
+  --dark-secondary: #FDBA74;
+  --dark-outline: #7E8BA3;
+  --dark-outline-variant: #2A354F;
 
   /* Typography & Shape Tokens */
-  --font-headline: 'Mulish', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-body: 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-code: 'Source Code Pro', 'JetBrains Mono', Consolas, monospace;
+  --font-headline: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-code: 'JetBrains Mono', Consolas, monospace;
 
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(26, 27, 35, 0.04);
-  --shadow-md: 0 6px 18px rgba(0, 55, 176, 0.07), 0 1px 3px rgba(26, 27, 35, 0.05);
-  --shadow-popover: 0 14px 36px rgba(26, 27, 35, 0.14), 0 2px 8px rgba(26, 27, 35, 0.06);
-  --ease-state: cubic-bezier(0.2, 0, 0, 1);
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 13px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --shadow-card-hover: 0 10px 26px rgba(29, 78, 216, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-popover: 0 18px 40px rgba(15, 23, 42, 0.14), 0 3px 10px rgba(15, 23, 42, 0.06);
+
+  /* Animate UI Motion Tokens (Subtle Level — CSS without runtime) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-color: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-away: cubic-bezier(0.33, 0.17, 0.67, 0.5);
+  --ease-press: cubic-bezier(0.2, 0.9, 0.3, 1.05);
+  --ease-state: var(--ease-out);
+  --scale-press: 0.97;
+  --scale-choice: 0.985;
 }
 
 * {
@@ -110,6 +121,7 @@ code, pre, .font-code {
   direction: ltr;
   vertical-align: middle;
   flex-shrink: 0;
+  overflow: hidden;
   user-select: none;
   font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
 }
@@ -781,6 +793,8 @@ textarea:focus-visible,
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23434655' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
+  -webkit-appearance: none;
+  -moz-appearance: none;
   appearance: none;
   font-size: 13px;
   font-weight: 600;
@@ -1331,7 +1345,7 @@ textarea:focus-visible,
 .feedback-banner.correct {
   background: var(--green-soft);
   border: 1px solid var(--green-border);
-  color: #166534;
+  color: var(--on-green-soft);
 }
 
 /* ==================== ANSWER LOCK / UNLOCK PANEL ==================== */
@@ -1340,7 +1354,7 @@ textarea:focus-visible,
   border-radius: var(--radius-md);
   background: var(--amber-soft);
   border: 1px dashed var(--amber-border);
-  color: #92400e;
+  color: var(--on-amber-soft);
   font-size: 13.5px;
   display: flex;
   align-items: center;
@@ -1358,7 +1372,7 @@ textarea:focus-visible,
 .answer-unlocked-title {
   font-size: 15px;
   font-weight: 700;
-  color: #15803d;
+  color: var(--green);
   margin-bottom: 8px;
   display: flex;
   align-items: center;
@@ -2804,7 +2818,7 @@ body.auth-locked .app-viewport-shell {
   border-radius: 6px;
   background: var(--green-soft);
   border: 1px solid var(--green-border);
-  color: #166534;
+  color: var(--on-green-soft);
   font-family: 'JetBrains Mono', monospace;
   font-size: 11.5px;
   font-weight: 600;
@@ -2985,8 +2999,13 @@ body.auth-locked .app-viewport-shell {
   background: var(--primary-hover);
 }
 
-@media (max-width: 1240px) {
-  .hide-lg,
+@media (max-width: 1380px) {
+  .hide-lg {
+    display: none;
+  }
+}
+
+@media (max-width: 1290px) {
   .header-stats-pill {
     display: none;
   }
@@ -4824,4 +4843,750 @@ body.auth-locked .app-viewport-shell {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* ============================================================================
+   UI/UX PRO MAX + ANIMATE UI REDESIGN LAYER
+   - Crisp Academic Light + Full Developer Dark Mode ([data-theme="dark"])
+   - Animate UI Subtle Motion Tokens (press 0.97 / choice 0.985 / spin toggle)
+   - Focus-First Discipline inside Active Quiz / Exam / Coding IDE Workspaces
+   ============================================================================ */
+
+/* Smooth theme switch (brief, color-only, never animates layout) */
+html.theme-transitioning body,
+html.theme-transitioning .top-shell,
+html.theme-transitioning .global-header-bar,
+html.theme-transitioning .tab-bar,
+html.theme-transitioning .progress-banner,
+html.theme-transitioning .exercise-row,
+html.theme-transitioning .algo-module-card,
+html.theme-transitioning .coding-ide-right,
+html.theme-transitioning .ide-problem-light-pane,
+html.theme-transitioning .modal-card {
+  transition:
+    background-color 200ms var(--ease-color),
+    border-color 200ms var(--ease-color),
+    color 200ms var(--ease-color);
+}
+
+/* ==================== THEME TOGGLE BUTTON (ANIMATE UI SPIN SWAP) ==================== */
+.btn-theme-toggle {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-low);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 180ms var(--ease-color),
+    border-color 180ms var(--ease-color),
+    color 180ms var(--ease-color),
+    transform 130ms var(--ease-press);
+}
+
+.btn-theme-toggle:active {
+  transform: scale(var(--scale-press));
+}
+
+.theme-icon-slot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-icon-sun,
+.theme-icon-moon {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 220ms var(--ease-out),
+    filter 220ms var(--ease-out);
+}
+
+/* Light mode: show moon (click to switch dark); hide sun rotated -90deg */
+:root .theme-icon-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+  filter: blur(0px);
+}
+
+:root .theme-icon-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+  filter: blur(2px);
+}
+
+/* Dark mode: show sun (click to switch light); hide moon rotated 90deg */
+[data-theme="dark"] .theme-icon-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+  filter: blur(0px);
+  color: #FBBF24;
+}
+
+[data-theme="dark"] .theme-icon-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+  filter: blur(2px);
+}
+
+.auth-gate-shell {
+  position: relative;
+}
+
+.auth-gate-theme-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 80;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==================== REFINED LIGHT SURFACE ELEVATION & NAVIGATION ==================== */
+.top-shell {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 var(--border), 0 4px 16px rgba(15, 23, 42, 0.03);
+}
+
+.global-header-bar {
+  background: transparent;
+  border-bottom: 1px solid var(--border-subtle);
+  max-width: 100%;
+}
+
+.header-left-cluster,
+.header-right-cluster {
+  min-width: 0;
+}
+
+.portal-switcher-track {
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--surface-low);
+  border: 1px solid var(--border);
+}
+
+.portal-switch-btn {
+  border-radius: 8px;
+  padding: 6px 13px;
+  transition:
+    background-color 180ms var(--ease-color),
+    color 180ms var(--ease-color),
+    box-shadow 180ms var(--ease-color),
+    transform 120ms var(--ease-press);
+}
+
+.portal-switch-btn.active {
+  background: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+}
+
+.tab-bar {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tab-item {
+  border-radius: 9px;
+  transition:
+    background-color 180ms var(--ease-color),
+    color 180ms var(--ease-color),
+    border-color 180ms var(--ease-color),
+    transform 120ms var(--ease-press);
+}
+
+.progress-banner {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.progress-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary) 0%, #6366F1 55%, var(--green-bright) 100%);
+  opacity: 0.9;
+}
+
+.progress-fill,
+.lesson-mini-fill,
+.mini-prog-fill {
+  transition: width 460ms var(--ease-out);
+}
+
+/* Crisp Hub Cards & Rows */
+.exercise-row {
+  border-radius: 12px;
+  transition:
+    border-color 180ms var(--ease-color),
+    background-color 180ms var(--ease-color),
+    box-shadow 200ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+.algo-module-card {
+  border-radius: 15px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 180ms var(--ease-color),
+    background-color 180ms var(--ease-color),
+    box-shadow 220ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.coding-cat-tabs {
+  background: var(--surface-low);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 4px;
+}
+
+.coding-cat-tab,
+.coding-sub-tab,
+.filter-chip,
+.btn-submit,
+.btn-start-exam,
+.btn-next-green,
+.btn-nav,
+.btn-back-list,
+.btn-header-more,
+.btn-auth-login,
+.btn-auth-signup,
+.btn-code-run,
+.btn-code-submit,
+.btn-full-primary {
+  transition:
+    background-color 170ms var(--ease-color),
+    border-color 170ms var(--ease-color),
+    color 170ms var(--ease-color),
+    box-shadow 180ms var(--ease-color),
+    transform 120ms var(--ease-press);
+}
+
+/* ==================== ANIMATE UI SUBTLE MOTION RULES ==================== */
+/* Rule A5 / B1: Crisp tactile press feedback (0.97 buttons, 0.985 cards/rows) */
+.portal-switch-btn:active,
+.tab-item:active,
+.coding-cat-tab:active,
+.coding-sub-tab:active,
+.filter-chip:active,
+.btn-submit:active,
+.btn-start-exam:active,
+.btn-next-green:active,
+.btn-nav:active,
+.btn-back-list:active,
+.btn-header-more:active,
+.btn-auth-login:active,
+.btn-auth-signup:active,
+.btn-code-run:active,
+.btn-code-submit:active,
+.btn-full-primary:active,
+.qnav-pill:active {
+  transform: scale(var(--scale-press));
+}
+
+.exercise-row:active,
+.algo-module-card:active,
+.option-card:active {
+  transform: scale(var(--scale-choice));
+}
+
+/* Rule A3: Hover elevation ONLY on hover-capable fine pointers */
+@media (hover: hover) and (pointer: fine) {
+  .btn-theme-toggle:hover {
+    background: var(--bg-subtle);
+    border-color: var(--border-strong);
+    color: var(--text-main);
+  }
+
+  .exercise-row:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-1px);
+  }
+
+  .algo-module-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-2px);
+  }
+
+  .portal-switch-btn:hover:not(.active) {
+    background: var(--bg-surface);
+    color: var(--text-main);
+  }
+}
+
+/* Rule A6 / B4: Anchored dropdown & centered modal subtle entrances */
+@keyframes uiMenuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.93) translateY(-4px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes uiModalBackdropIn {
+  from {
+    background-color: transparent;
+  }
+}
+
+@keyframes uiModalCardIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes uiHubFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.header-more-dropdown:not(.hidden) {
+  transform-origin: top right;
+  animation: uiMenuIn 200ms var(--ease-soft) both;
+}
+
+.modal-backdrop:not(.hidden) {
+  animation: uiModalBackdropIn 220ms var(--ease-soft) both;
+}
+
+.modal-backdrop:not(.hidden) .modal-card {
+  animation: uiModalCardIn 260ms var(--ease-out) both;
+}
+
+/* Subtle hub entry ONLY on browsing hubs — NEVER on active study/IDE views */
+.coding-lessons-shell:not(.hidden) .algo-track-section,
+.coding-lessons-shell:not(.hidden) #codingLessonList {
+  animation: uiHubFadeIn 200ms var(--ease-out) both;
+}
+
+/* ==================== FOCUS-FIRST STUDY & CODING WORKSPACE ==================== */
+/* Inside active Quiz / Exam / Coding IDE: calm, static, high-contrast, zero clutter */
+#exerciseView .exercise-card,
+#examView .exam-question-card,
+#midtermView .midterm-q-card {
+  border-radius: 15px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+#exerciseView .question-prompt,
+#examView .question-prompt,
+#midtermView .question-prompt {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--text-main);
+}
+
+#exerciseView .option-card,
+#examView .option-card,
+#midtermView .option-card {
+  border-radius: 11px;
+  transition:
+    background-color 140ms var(--ease-color),
+    border-color 140ms var(--ease-color),
+    transform 110ms var(--ease-press);
+}
+
+/* Never lift/bounce question cards or IDE surfaces while actively solving */
+#exerciseView .exercise-card:hover,
+#examView .exam-question-card:hover,
+#midtermView .midterm-q-card:hover,
+.coding-ide-shell .exercise-row:hover {
+  transform: none;
+}
+
+/* ==================== FULL DEVELOPER DARK MODE ([data-theme="dark"]) ==================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-page: #0B0F19;
+  --bg-surface: #121826;
+  --surface-low: #171E2E;
+  --bg-subtle: #1D263B;
+  --surface-high: #243049;
+  --surface-highest: #2C3A58;
+  --surface-variant: #1F2A44;
+  --bg-code: #080B12;
+
+  --text-main: #F1F5F9;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #7C8BA1;
+  --border: #243047;
+  --border-subtle: #1B2538;
+  --border-strong: #374869;
+
+  --primary: #5B8CFF;
+  --primary-hover: #76A0FF;
+  --primary-soft: rgba(91, 140, 255, 0.14);
+  --secondary: #FB923C;
+  --secondary-hover: #F97316;
+  --secondary-container: #EA580C;
+
+  --green: #34D399;
+  --green-bright: #10B981;
+  --green-soft: rgba(16, 185, 129, 0.15);
+  --on-green-soft: #6EE7B7;
+  --green-border: rgba(52, 211, 153, 0.35);
+
+  --danger: #F87171;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --on-danger-soft: #FCA5A5;
+  --danger-border: rgba(248, 113, 113, 0.36);
+
+  --amber: #FBBF24;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --on-amber-soft: #FDE68A;
+  --amber-border: rgba(251, 191, 36, 0.34);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --shadow-card-hover: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(91, 140, 255, 0.25);
+  --shadow-popover: 0 20px 44px rgba(0, 0, 0, 0.58);
+}
+
+[data-theme="dark"] .top-shell {
+  background: rgba(11, 15, 25, 0.88);
+  box-shadow: 0 1px 0 var(--border), 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .portal-switch-btn.active {
+  background: #2563EB;
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.38);
+}
+
+[data-theme="dark"] .tab-item.active {
+  background: var(--primary-soft);
+  color: #93B4FF;
+  border-color: rgba(91, 140, 255, 0.32);
+}
+
+[data-theme="dark"] .tab-mini-check {
+  background: var(--bg-subtle);
+}
+
+[data-theme="dark"] .coding-cat-tab.active {
+  background: var(--bg-surface);
+  color: #93B4FF;
+  border-color: var(--border-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .coding-cat-tab:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .coding-sub-tab.active {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .coding-cat-tab.active .coding-cat-badge {
+  background: rgba(91, 140, 255, 0.18);
+  color: #93B4FF;
+}
+
+[data-theme="dark"] .filter-chip.active,
+[data-theme="dark"] .btn-submit,
+[data-theme="dark"] .btn-start-exam,
+[data-theme="dark"] .btn-full-primary,
+[data-theme="dark"] .btn-auth-signup {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-submit:hover,
+[data-theme="dark"] .btn-start-exam:hover,
+[data-theme="dark"] .btn-full-primary:hover,
+[data-theme="dark"] .btn-auth-signup:hover {
+  background: #1D4ED8;
+}
+
+[data-theme="dark"] .btn-next-green,
+[data-theme="dark"] .btn-success-solid {
+  background: #059669;
+  border-color: #059669;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .progress-fill {
+  background: linear-gradient(90deg, #10B981, #34D399);
+}
+
+[data-theme="dark"] .option-card:hover {
+  background: rgba(91, 140, 255, 0.08);
+  border-color: rgba(91, 140, 255, 0.45);
+}
+
+[data-theme="dark"] .option-card.selected {
+  background: rgba(91, 140, 255, 0.14);
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .option-card.correct-revealed,
+[data-theme="dark"] .tag-done,
+[data-theme="dark"] .answer-correct-line,
+[data-theme="dark"] .score-badge.high,
+[data-theme="dark"] .review-status-pill.ok,
+[data-theme="dark"] .btn-toggle-answer:hover {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--on-green-soft);
+}
+
+[data-theme="dark"] .option-card.wrong-attempt {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+[data-theme="dark"] .answer-unlocked-box,
+[data-theme="dark"] .rubric-box {
+  background: var(--surface-low);
+  border-color: var(--border);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .midterm-section-banner {
+  background: linear-gradient(to right, rgba(37, 99, 235, 0.16), var(--surface-low));
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .modal-backdrop {
+  background: rgba(3, 6, 14, 0.72);
+}
+
+[data-theme="dark"] .modal-close-btn:hover {
+  background: var(--surface-high);
+  color: var(--text-main);
+}
+
+/* Dark Mode: Auth Gate */
+[data-theme="dark"] .auth-gate-shell {
+  background: radial-gradient(circle at 20% 0%, rgba(37, 99, 235, 0.16), transparent 50%), var(--bg-page);
+}
+
+[data-theme="dark"] .auth-gate-card {
+  background: var(--bg-surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-popover);
+}
+
+[data-theme="dark"] .auth-gate-input,
+[data-theme="dark"] .search-input,
+[data-theme="dark"] .section-select,
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .midterm-text-input,
+[data-theme="dark"] .midterm-code-textarea,
+[data-theme="dark"] .algo-hub-search-input {
+  background-color: var(--surface-low);
+  border-color: var(--border);
+  color: var(--text-main);
+}
+
+/* Dark Mode: Admin Dashboard & Badges */
+[data-theme="dark"] .admin-hero {
+  background: linear-gradient(135deg, var(--bg-surface) 0%, rgba(124, 58, 237, 0.14) 100%);
+  border-color: rgba(139, 92, 246, 0.32);
+}
+
+[data-theme="dark"] .admin-user-card.is-blacklisted {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: var(--danger-border);
+}
+
+[data-theme="dark"] .role-badge.admin {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(217, 119, 6, 0.22));
+  border-color: rgba(167, 139, 250, 0.4);
+  color: #DDD6FE;
+}
+
+[data-theme="dark"] .btn-admin-jump,
+[data-theme="dark"] .tab-item.admin-tab {
+  background: rgba(124, 58, 237, 0.14);
+  border-color: rgba(167, 139, 250, 0.35);
+  color: #DDD6FE;
+}
+
+[data-theme="dark"] .btn-admin-jump:hover,
+[data-theme="dark"] .tab-item.admin-tab.active {
+  background: rgba(124, 58, 237, 0.26);
+  color: #F5F3FF;
+}
+
+[data-theme="dark"] .mini-prog-track {
+  background: var(--bg-subtle);
+}
+
+/* Dark Mode: Algorithm Roadmap Track Badges & Cards */
+[data-theme="dark"] .algo-track-step.track-foundation,
+[data-theme="dark"] .algo-track-pill.track-foundation,
+[data-theme="dark"] .algo-card-icon.track-foundation {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93C5FD;
+}
+
+[data-theme="dark"] .algo-track-step.track-core,
+[data-theme="dark"] .algo-track-pill.track-core,
+[data-theme="dark"] .algo-card-icon.track-core {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6EE7B7;
+}
+
+[data-theme="dark"] .algo-track-step.track-advanced,
+[data-theme="dark"] .algo-track-pill.track-advanced,
+[data-theme="dark"] .algo-card-icon.track-advanced {
+  background: rgba(139, 92, 246, 0.2);
+  color: #C4B5FD;
+}
+
+[data-theme="dark"] .algo-module-card.is-completed {
+  border-color: rgba(52, 211, 153, 0.35);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--bg-surface) 45%);
+}
+
+[data-theme="dark"] .algo-card-open {
+  color: #93B4FF;
+}
+
+[data-theme="dark"] .btn-nav:disabled {
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+  opacity: 0.65;
+}
+
+[data-theme="dark"] .section-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+/* Dark Mode: Coding IDE Right Problem Surface & Timer Widget */
+[data-theme="dark"] .coding-ide-right,
+[data-theme="dark"] .ide-problem-light-pane,
+[data-theme="dark"] .problem-pane-surface {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .coding-ide-right .io-pre-box,
+[data-theme="dark"] .coding-ide-right .sample-case-card,
+[data-theme="dark"] .coding-ide-right .hint-item-box,
+[data-theme="dark"] .coding-ide-right .problem-note-box,
+[data-theme="dark"] .ide-problem-light-pane .io-pre-box,
+[data-theme="dark"] .ide-problem-light-pane .sample-case-card,
+[data-theme="dark"] .ide-problem-light-pane .hint-item-box,
+[data-theme="dark"] .ide-problem-light-pane .problem-note-box {
+  background: var(--surface-low);
+  border-color: var(--border);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .coding-ide-right code:not(pre code),
+[data-theme="dark"] .ide-problem-light-pane code:not(pre code),
+[data-theme="dark"] .ide-problem-light-pane .prob-inline-code {
+  background: var(--bg-subtle);
+  color: #93C5FD;
+}
+
+[data-theme="dark"] .coding-timer-pill {
+  background: var(--surface-low);
+  border-color: var(--border);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .coding-timer-popover {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-popover);
+}
+
+/* ==================== ANIMATE UI RULE A1: REDUCED MOTION ==================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+
+  .portal-switch-btn:active,
+  .tab-item:active,
+  .coding-cat-tab:active,
+  .coding-sub-tab:active,
+  .filter-chip:active,
+  .btn-submit:active,
+  .btn-start-exam:active,
+  .btn-next-green:active,
+  .btn-nav:active,
+  .btn-back-list:active,
+  .btn-header-more:active,
+  .btn-theme-toggle:active,
+  .exercise-row:active,
+  .algo-module-card:active,
+  .option-card:active,
+  .exercise-row:hover,
+  .algo-module-card:hover {
+    transform: none !important;
+  }
+
+  .theme-icon-sun,
+  .theme-icon-moon {
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
 }

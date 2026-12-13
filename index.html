@@ -6,8 +6,22 @@
   <title>Luyện Tập Tư Duy Tính Toán &amp; Python UET</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Mulish:wght@600;700;800&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("py_uet_theme_v1");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        } else {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (_) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="auth-locked">
@@ -81,6 +95,22 @@
           <div id="accountBar" class="account-bar" aria-live="polite">
             <!-- Render động bởi app.js (User / Admin) -->
           </div>
+
+          <!-- Theme Toggle Button (Light / Dark Mode — Animate UI Spin Swap) -->
+          <button
+            type="button"
+            id="themeToggleBtn"
+            class="btn-theme-toggle"
+            data-theme-toggle
+            aria-label="Chuyển sang giao diện tối"
+            aria-pressed="false"
+            title="Chuyển giao diện Sáng / Tối"
+          >
+            <span class="theme-icon-slot" aria-hidden="true">
+              <span class="material-symbols-outlined theme-icon-sun">light_mode</span>
+              <span class="material-symbols-outlined theme-icon-moon">dark_mode</span>
+            </span>
+          </button>
 
           <!-- Secondary Actions Menu (Tài khoản, Mở tab mới, Đặt lại tiến độ, Đăng xuất) -->
           <div class="header-more-wrap" id="headerMoreWrap">
@@ -311,5 +341,6 @@
   <script src="app.js"></script>
   <script src="monaco_vscode.js"></script>
   <script src="coding_app.js"></script>
+  <script src="theme_motion.js"></script>
 </body>
 </html>

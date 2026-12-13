@@ -1,82 +1,196 @@
 (function () {
   "use strict";
 
-  const THEME_KEY = "py_uet_theme_v1";
+  // Always-on Starlit Pine Dark Mode + Noel Winter Layout (no toggles)
+  document.documentElement.setAttribute("data-theme", "dark");
+  document.documentElement.setAttribute("data-noel", "on");
 
-  function getTheme() {
-    const attr = document.documentElement.getAttribute("data-theme");
-    return attr === "dark" ? "dark" : "light";
+  const reducedMotionQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+
+  function prefersReducedMotion() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
   }
 
-  function updateToggleButtons(theme) {
-    const isDark = theme === "dark";
-    const label = isDark
-      ? "Chuyển sang giao diện sáng"
-      : "Chuyển sang giao diện tối";
-    document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", isDark ? "true" : "false");
-      btn.setAttribute("aria-label", label);
-      btn.setAttribute("title", label);
-    });
+  function isIdeOpen() {
+    const ide = document.getElementById("codingIdeView");
+    const portal = document.getElementById("codingPortal");
+    if (!ide || !portal) return false;
+    return !portal.classList.contains("hidden") && !ide.classList.contains("hidden");
   }
 
-  function applyTheme(nextTheme, animate = true) {
-    const theme = nextTheme === "dark" ? "dark" : "light";
-    if (animate) {
-      document.documentElement.classList.add("theme-transitioning");
-      window.setTimeout(() => {
-        document.documentElement.classList.remove("theme-transitioning");
-      }, 240);
+  function syncIdeBodyFlag() {
+    const active = isIdeOpen();
+    document.body.classList.toggle("ide-active-mode", active);
+    syncSnowEngine();
+  }
+
+  // ==================== LIGHTWEIGHT NORDIC SNOWFALL CANVAS ====================
+  const snowCanvas = document.getElementById("noelSnowCanvas");
+  const snowCtx = snowCanvas ? snowCanvas.getContext("2d") : null;
+  let snowRafId = null;
+  let snowFlakes = [];
+  let snowWidth = 0;
+  let snowHeight = 0;
+  let lastFrameTs = 0;
+
+  function createFlake(randomY) {
+    const radius = 1.3 + Math.random() * 2.5;
+    return {
+      x: Math.random() * (snowWidth || window.innerWidth || 1280),
+      y: randomY ? Math.random() * (snowHeight || window.innerHeight || 800) : -8,
+      r: radius,
+      speedY: 14 + radius * 7.5 + Math.random() * 8,
+      driftAmp: 10 + Math.random() * 18,
+      driftFreq: 0.4 + Math.random() * 0.7,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.24 + Math.random() * 0.36,
+      isStar: radius > 3.1 && Math.random() > 0.45,
+    };
+  }
+
+  function resizeSnowCanvas() {
+    if (!snowCanvas || !snowCtx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    snowWidth = window.innerWidth;
+    snowHeight = window.innerHeight;
+    snowCanvas.width = Math.floor(snowWidth * dpr);
+    snowCanvas.height = Math.floor(snowHeight * dpr);
+    snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const targetCount = snowWidth < 640 ? 22 : 36;
+    if (snowFlakes.length === 0) {
+      for (let i = 0; i < targetCount; i++) {
+        snowFlakes.push(createFlake(true));
+      }
+    } else if (snowFlakes.length > targetCount) {
+      snowFlakes.length = targetCount;
+    } else {
+      while (snowFlakes.length < targetCount) {
+        snowFlakes.push(createFlake(true));
+      }
     }
-    document.documentElement.setAttribute("data-theme", theme);
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch (_) {}
-    updateToggleButtons(theme);
   }
 
-  function toggleTheme() {
-    applyTheme(getTheme() === "dark" ? "light" : "dark", true);
+  function drawFlake(f) {
+    if (!snowCtx) return;
+    const fill = `rgba(226, 240, 236, ${f.alpha.toFixed(2)})`;
+    const highlight = `rgba(230, 184, 92, ${(f.alpha * 0.62).toFixed(2)})`;
+
+    snowCtx.save();
+    snowCtx.translate(f.x, f.y);
+    if (f.isStar) {
+      snowCtx.strokeStyle = highlight;
+      snowCtx.lineWidth = 1;
+      const arm = f.r * 1.35;
+      snowCtx.beginPath();
+      snowCtx.moveTo(-arm, 0);
+      snowCtx.lineTo(arm, 0);
+      snowCtx.moveTo(0, -arm);
+      snowCtx.lineTo(0, arm);
+      const diag = arm * 0.7;
+      snowCtx.moveTo(-diag, -diag);
+      snowCtx.lineTo(diag, diag);
+      snowCtx.moveTo(diag, -diag);
+      snowCtx.lineTo(-diag, diag);
+      snowCtx.stroke();
+    } else {
+      snowCtx.fillStyle = fill;
+      snowCtx.beginPath();
+      snowCtx.arc(0, 0, f.r, 0, Math.PI * 2);
+      snowCtx.fill();
+    }
+    snowCtx.restore();
   }
 
-  function ensureAuthGateThemeButton() {
-    const gate = document.getElementById("authGateView");
-    if (!gate || gate.classList.contains("hidden")) return;
-    if (gate.querySelector("[data-theme-toggle]")) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn-theme-toggle auth-gate-theme-btn";
-    btn.setAttribute("data-theme-toggle", "");
-    btn.innerHTML =
-      '<span class="theme-icon-slot" aria-hidden="true">' +
-      '<span class="material-symbols-outlined theme-icon-sun">light_mode</span>' +
-      '<span class="material-symbols-outlined theme-icon-moon">dark_mode</span>' +
-      "</span>";
-    gate.appendChild(btn);
-    updateToggleButtons(getTheme());
+  function shouldRunSnow() {
+    return (
+      Boolean(snowCanvas && snowCtx) &&
+      !isIdeOpen() &&
+      !document.hidden &&
+      !prefersReducedMotion()
+    );
   }
 
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-theme-toggle]");
-    if (!btn) return;
-    toggleTheme();
+  function stopSnow() {
+    if (snowRafId !== null) {
+      window.cancelAnimationFrame(snowRafId);
+      snowRafId = null;
+    }
+    lastFrameTs = 0;
+    if (snowCtx && snowCanvas) {
+      snowCtx.clearRect(0, 0, snowWidth || snowCanvas.width, snowHeight || snowCanvas.height);
+    }
+  }
+
+  function snowTick(ts) {
+    if (!snowCtx || !shouldRunSnow()) {
+      stopSnow();
+      return;
+    }
+    const dt = lastFrameTs ? Math.min(0.05, (ts - lastFrameTs) / 1000) : 0.016;
+    lastFrameTs = ts;
+
+    snowCtx.clearRect(0, 0, snowWidth, snowHeight);
+    const t = ts * 0.001;
+
+    for (let i = 0; i < snowFlakes.length; i++) {
+      const f = snowFlakes[i];
+      f.y += f.speedY * dt;
+      f.x += Math.sin(t * f.driftFreq + f.phase) * f.driftAmp * dt;
+      if (f.y > snowHeight + 10) {
+        snowFlakes[i] = createFlake(false);
+        continue;
+      }
+      if (f.x < -12) f.x = snowWidth + 10;
+      if (f.x > snowWidth + 12) f.x = -10;
+      drawFlake(f);
+    }
+
+    snowRafId = window.requestAnimationFrame(snowTick);
+  }
+
+  function syncSnowEngine() {
+    if (shouldRunSnow()) {
+      if (snowWidth === 0) resizeSnowCanvas();
+      if (snowRafId === null) {
+        lastFrameTs = 0;
+        snowRafId = window.requestAnimationFrame(snowTick);
+      }
+    } else {
+      stopSnow();
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    resizeSnowCanvas();
   });
 
-  // Keep Auth Gate toggle mounted whenever authGateView is rendered
-  const gateEl = document.getElementById("authGateView");
-  if (gateEl && typeof MutationObserver === "function") {
-    const obs = new MutationObserver(() => {
-      ensureAuthGateThemeButton();
+  document.addEventListener("visibilitychange", () => {
+    syncSnowEngine();
+  });
+
+  if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === "function") {
+    reducedMotionQuery.addEventListener("change", () => {
+      syncSnowEngine();
     });
-    obs.observe(gateEl, { childList: true, attributes: true, attributeFilter: ["class"] });
   }
 
-  updateToggleButtons(getTheme());
-  ensureAuthGateThemeButton();
+  if (typeof MutationObserver === "function") {
+    const ideObserver = new MutationObserver(() => {
+      syncIdeBodyFlag();
+    });
+    const ideEl = document.getElementById("codingIdeView");
+    const portalEl = document.getElementById("codingPortal");
+    if (ideEl) {
+      ideObserver.observe(ideEl, { attributes: true, attributeFilter: ["class"] });
+    }
+    if (portalEl) {
+      ideObserver.observe(portalEl, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
 
-  window.UET_THEME = {
-    getTheme,
-    applyTheme,
-    toggleTheme,
-  };
+  syncIdeBodyFlag();
 })();

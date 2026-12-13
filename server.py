@@ -124,6 +124,7 @@ def empty_progress() -> dict:
         "tdtt100ExamHistory": [],
         "gkExamHistory": [],
         "mockExamHistory": [],
+        "activityLog": {},
         "updatedAt": None,
     }
 
@@ -184,6 +185,33 @@ def sanitize_history(raw_arr) -> list:
     return [x for x in raw_arr if isinstance(x, dict) and x.get("id")][:MAX_HISTORY_ITEMS]
 
 
+def sanitize_activity_log(raw_map) -> dict:
+    out = {}
+    if not isinstance(raw_map, dict):
+        return out
+    valid_keys = sorted(
+        (k for k in raw_map.keys() if isinstance(k, str) and len(k) == 10 and k[4] == "-" and k[7] == "-"),
+        reverse=True,
+    )[:1200]
+    for k in valid_keys:
+        try:
+            cnt = min(500, max(0, int(raw_map.get(k) or 0)))
+        except Exception:
+            continue
+        if cnt > 0:
+            out[k] = cnt
+    return out
+
+
+def merge_activity_logs(a_map, b_map) -> dict:
+    a = sanitize_activity_log(a_map)
+    b = sanitize_activity_log(b_map)
+    out = dict(a)
+    for k, v in b.items():
+        out[k] = max(out.get(k, 0), v)
+    return sanitize_activity_log(out)
+
+
 def sanitize_progress(raw) -> dict:
     src = raw if isinstance(raw, dict) else {}
     return {
@@ -210,6 +238,7 @@ def sanitize_progress(raw) -> dict:
         "tdtt100ExamHistory": sanitize_history(src.get("tdtt100ExamHistory")),
         "gkExamHistory": sanitize_history(src.get("gkExamHistory")),
         "mockExamHistory": sanitize_history(src.get("mockExamHistory")),
+        "activityLog": sanitize_activity_log(src.get("activityLog")),
         "updatedAt": now_ms(),
     }
 
@@ -290,6 +319,7 @@ def merge_progress(cloud_raw, guest_raw) -> dict:
         "tdtt100ExamHistory": merge_histories(c["tdtt100ExamHistory"], g["tdtt100ExamHistory"]),
         "gkExamHistory": merge_histories(c["gkExamHistory"], g["gkExamHistory"]),
         "mockExamHistory": merge_histories(c["mockExamHistory"], g["mockExamHistory"]),
+        "activityLog": merge_activity_logs(c["activityLog"], g["activityLog"]),
         "updatedAt": now_ms(),
     }
 

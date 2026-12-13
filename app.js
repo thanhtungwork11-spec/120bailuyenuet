@@ -100,6 +100,19 @@
   let tdtt100ExamHistory = loadArray(TDTT100_HISTORY_KEY);
   let gkExamHistory = loadArray(GK_HISTORY_KEY);
   let mockExamHistory = loadArray(MOCK_HISTORY_KEY);
+  let activityLog = {};
+  let profileReturnState = { portal: "quiz", tab: "list" };
+
+  function recordActivityEvent(count = 1, ts = Date.now()) {
+    const d = new Date(Number(ts) || Date.now());
+    if (Number.isNaN(d.getTime())) return;
+    const key =
+      window.UET_PROFILE_UI && typeof window.UET_PROFILE_UI.toDateKey === "function"
+        ? window.UET_PROFILE_UI.toDateKey(d)
+        : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!activityLog || typeof activityLog !== "object") activityLog = {};
+    activityLog[key] = Math.min(500, (Number(activityLog[key]) || 0) + Math.max(1, Number(count) || 1));
+  }
 
   // Chuyên mục chính đang mở: "quiz" | "coding" (Bài 1) | "coding-2" (Bài 2)
   let activePortal = "quiz";
@@ -228,6 +241,8 @@
   const accountBarEl = document.getElementById("accountBar");
   const adminViewEl = document.getElementById("adminView");
   const adminWorkspaceEl = document.getElementById("adminWorkspace");
+  const profileViewEl = document.getElementById("profileView");
+  const profileWorkspaceEl = document.getElementById("profileWorkspace");
   const modalRootEl = document.getElementById("modalRoot");
   const authGateViewEl = document.getElementById("authGateView");
   const statCodingCompletedEl = document.getElementById("statCodingCompleted");
@@ -349,6 +364,7 @@
       tdtt100ExamHistory: Array.isArray(tdtt100ExamHistory) ? tdtt100ExamHistory : [],
       gkExamHistory: Array.isArray(gkExamHistory) ? gkExamHistory : [],
       mockExamHistory: Array.isArray(mockExamHistory) ? mockExamHistory : [],
+      activityLog: activityLog && typeof activityLog === "object" ? activityLog : {},
       updatedAt: Date.now(),
     };
   }
@@ -378,6 +394,7 @@
     tdtt100ExamHistory = Array.isArray(p.tdtt100ExamHistory) ? p.tdtt100ExamHistory : [];
     gkExamHistory = Array.isArray(p.gkExamHistory) ? p.gkExamHistory : [];
     mockExamHistory = Array.isArray(p.mockExamHistory) ? p.mockExamHistory : [];
+    activityLog = p.activityLog && typeof p.activityLog === "object" ? { ...p.activityLog } : {};
   }
 
   function loadGuestSnapshot() {
@@ -863,6 +880,7 @@
       tabParam === "ck3-exam" ||
       tabParam === "tdtt100-exam" ||
       tabParam === "exam" ||
+      tabParam === "profile" ||
       (tabParam === "admin" && isAdminUser())
     ) {
       activeTab = tabParam;
@@ -1024,6 +1042,9 @@
     } else if (activeTab === "admin" && isAdminUser()) {
       url.searchParams.set("tab", "admin");
       document.title = "Quản Lý Người Dùng & Blacklist (Admin) — Python UET";
+    } else if (activeTab === "profile") {
+      url.searchParams.set("tab", "profile");
+      document.title = "Hồ Sơ & Thành Tựu Cá Nhân — Python UET";
     } else if (parsedEx) {
       const ex = getBankExercise(parsedEx.bank, parsedEx.id);
       if (parsedEx.bank === "ct") {
@@ -1802,6 +1823,7 @@
     recalcStructuredRecordTotals(cfg, record);
     const hist = cfg.getHistory();
     hist.unshift(record);
+    recordActivityEvent(1, record.timestamp);
     saveHistoryByMode(modeKey);
 
     cfg.active = null;
@@ -2690,6 +2712,7 @@
 
     const hist = getHistoryList(mode);
     hist.unshift(record);
+    recordActivityEvent(1, record.timestamp);
     saveHistoryByMode(mode);
 
     st.active = null;
@@ -3228,12 +3251,7 @@
         <section class="auth-gate-hero" aria-label="Giới thiệu hệ thống">
           <div class="auth-gate-brand">
             <div class="auth-gate-brand-logo" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="2" y="2" width="36" height="36" rx="10" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.34)" stroke-width="1.5" />
-                <path d="M12 13.5V21.5C12 25.6421 15.3579 29 19.5 29H20.5C24.6421 29 28 25.6421 28 21.5V13.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
-                <path d="M16.5 17.5L20 14L23.5 17.5" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="20" cy="22" r="2.2" fill="#FDBA74" />
-              </svg>
+              <img src="uet_logo.png" alt="Logo Đại học Công nghệ - UET" />
             </div>
             <div>
               <div class="auth-gate-brand-title">Python UET</div>
@@ -3389,7 +3407,7 @@
     renderAccountBar();
 
     if (portalQuizBtnEl) {
-      const isQuiz = activePortal === "quiz";
+      const isQuiz = activePortal === "quiz" && activeTab !== "profile";
       portalQuizBtnEl.classList.toggle("active", isQuiz);
       portalQuizBtnEl.setAttribute("aria-selected", isQuiz ? "true" : "false");
     }
@@ -3412,19 +3430,29 @@
       return;
     }
 
-    tabBarEl.classList.remove("hidden");
+    if (activeTab === "profile") {
+      tabBarEl.classList.add("hidden");
+    } else {
+      tabBarEl.classList.remove("hidden");
+    }
     if (quizMainContainerEl) quizMainContainerEl.classList.remove("hidden");
     if (codingPortalEl) codingPortalEl.classList.add("hidden");
 
-    renderTabBar();
+    if (activeTab !== "profile") {
+      renderTabBar();
+    }
 
     listViewEl.classList.add("hidden");
     exerciseViewEl.classList.add("hidden");
     examViewEl.classList.add("hidden");
     midtermViewEl.classList.add("hidden");
     adminViewEl.classList.add("hidden");
+    if (profileViewEl) profileViewEl.classList.add("hidden");
 
-    if (activeTab === "list" || activeTab === "ct-list") {
+    if (activeTab === "profile" && profileViewEl && profileWorkspaceEl) {
+      profileViewEl.classList.remove("hidden");
+      renderProfileView();
+    } else if (activeTab === "list" || activeTab === "ct-list") {
       lastListTab = activeTab;
       listViewEl.classList.remove("hidden");
       renderListView(activeTab);
@@ -3502,6 +3530,7 @@
     }
 
     const nextSubs = (currentProg.validSubmissions || 0) + 1;
+    recordActivityEvent(1);
     setItemProgress(bank, id, {
       completed: true,
       validSubmissions: nextSubs,
@@ -4245,11 +4274,16 @@
     }
 
     const displayName = escapeHtml(u.name || u.email);
+    const isProfileOpen = activePortal === "quiz" && activeTab === "profile";
+    const userInitial = escapeHtml(
+      ((u.name || u.email || "U").trim().charAt(0) || "U").toUpperCase()
+    );
     accountBarEl.innerHTML = `
       ${syncHtml}
-      <button type="button" class="user-chip-btn" data-acct-cmd="open-profile" title="Tài khoản: ${escapeHtml(u.email)}">
-        <span class="material-symbols-outlined" aria-hidden="true">${isAdmin ? "verified_user" : "account_circle"}</span>
-        <span>${displayName}${isAdmin ? " · Admin" : ""}</span>
+      <button type="button" class="user-chip-btn ${isProfileOpen ? "is-active" : ""}" data-acct-cmd="goto-profile" aria-current="${isProfileOpen ? "page" : "false"}" title="Hồ sơ & Thành tựu: ${escapeHtml(u.email)}">
+        <span class="user-chip-avatar" aria-hidden="true">${userInitial}</span>
+        <span class="user-chip-name">${displayName}${isAdmin ? " · Admin" : ""}</span>
+        <span class="user-chip-tag">Hồ sơ</span>
       </button>
       ${
         isAdmin
@@ -4265,9 +4299,13 @@
       moreSlotEl.innerHTML = `
         <div class="more-menu-divider"></div>
         <div class="more-menu-section-label">Tài khoản (${escapeHtml(u.email)})</div>
+        <button type="button" class="more-menu-item" data-acct-cmd="goto-profile">
+          <span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>
+          <span>Hồ sơ &amp; Thành tựu cá nhân</span>
+        </button>
         <button type="button" class="more-menu-item" data-acct-cmd="open-profile">
           <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
-          <span>Thông tin &amp; Đổi mật khẩu</span>
+          <span>Đổi tên &amp; Đổi mật khẩu</span>
         </button>
         <button type="button" class="more-menu-item" data-acct-cmd="sync-now">
           <span class="material-symbols-outlined" aria-hidden="true">sync</span>
@@ -5278,12 +5316,98 @@
     `;
   }
 
+  function getCodingTotalProblemsCount() {
+    return (
+      codingProblems.length +
+      coding2Problems.length +
+      coding3Problems.length +
+      coding4Problems.length +
+      coding5Problems.length +
+      coding6Problems.length +
+      coding7Problems.length +
+      coding8Problems.length +
+      coding9Problems.length +
+      coding10Problems.length +
+      algo1Problems.length +
+      algoBankProblems.length +
+      exam1Problems.length +
+      examBankProblems.length +
+      lc75Problems.length
+    );
+  }
+
+  function renderProfileView() {
+    if (!profileWorkspaceEl || !isLoggedIn()) return;
+    if (
+      !window.UET_PROFILE_UI ||
+      typeof window.UET_PROFILE_UI.render !== "function"
+    ) {
+      return;
+    }
+    window.UET_PROFILE_UI.render(profileWorkspaceEl, {
+      user: authState.user,
+      progress: buildProgressPayload(),
+      totals: {
+        pyTotal: pyExercises.length,
+        ctTotal: ctExercises.length,
+        codingTotal: getCodingTotalProblemsCount(),
+      },
+      callbacks: {
+        onBack: () => {
+          if (profileReturnState && isCodingPortal(profileReturnState.portal)) {
+            activePortal = "coding";
+          } else {
+            activePortal = "quiz";
+            activeTab =
+              profileReturnState &&
+              profileReturnState.tab &&
+              profileReturnState.tab !== "profile"
+                ? profileReturnState.tab
+                : lastListTab || "list";
+          }
+          syncUrl(false);
+          renderAll();
+        },
+        onGoQuiz: () => {
+          activePortal = "quiz";
+          activeTab = lastListTab || "list";
+          syncUrl(false);
+          renderAll();
+        },
+        onEditAccount: () => {
+          openProfileModal();
+        },
+        onSyncNow: async () => {
+          await flushCloudSyncNow();
+          if (activeTab === "profile") renderProfileView();
+        },
+        onLogout: async () => {
+          await handleUserLogout();
+        },
+      },
+    });
+  }
+
   // ==================== SỰ KIỆN CHO ACCOUNT BAR, MENU TÙY CHỌN, MODAL & ADMIN ====================
   async function dispatchAccountCommand(cmd) {
     if (cmd === "open-login") {
       openAuthModal("login");
     } else if (cmd === "open-signup") {
       openAuthModal("signup");
+    } else if (cmd === "goto-profile") {
+      if (isLoggedIn()) {
+        if (!(activePortal === "quiz" && activeTab === "profile")) {
+          profileReturnState = {
+            portal: activePortal,
+            tab: activeTab === "profile" ? lastListTab || "list" : activeTab,
+          };
+        }
+        activePortal = "quiz";
+        activeTab = "profile";
+        syncUrl(false);
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } else if (cmd === "open-profile") {
       openProfileModal();
     } else if (cmd === "goto-admin") {
@@ -5921,6 +6045,9 @@
       if (requestedTab === "admin" && isAdminUser()) {
         activeTab = "admin";
         syncUrl(true);
+      } else if (requestedTab === "profile") {
+        activeTab = "profile";
+        syncUrl(true);
       }
       renderAll();
     } else {
@@ -5971,8 +6098,11 @@
     btn.addEventListener("click", () => {
       const targetPortal = btn.getAttribute("data-portal") || "quiz";
       if (targetPortal === "quiz") {
-        if (activePortal === "quiz") return;
+        if (activePortal === "quiz" && activeTab !== "profile") return;
         activePortal = "quiz";
+        if (activeTab === "profile") {
+          activeTab = lastListTab || "list";
+        }
         syncUrl(false);
         renderAll();
         return;
@@ -6004,7 +6134,14 @@
         lang: "python",
       },
     setCodingItem: (id, itemData, syncCloud = true, modKey = "coding") => {
-      getCodingStore(modKey)[id] = itemData;
+      const store = getCodingStore(modKey);
+      const prev = store[id];
+      const prevSubs = Number(prev && prev.validSubmissions) || 0;
+      const nextSubs = Number(itemData && itemData.validSubmissions) || 0;
+      if (nextSubs > prevSubs) {
+        recordActivityEvent(nextSubs - prevSubs, (itemData && itemData.completedAt) || Date.now());
+      }
+      store[id] = itemData;
       persistAllCurrentData(syncCloud);
       renderHeaderStats();
     },

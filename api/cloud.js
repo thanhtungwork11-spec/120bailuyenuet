@@ -194,6 +194,7 @@ function emptyProgress() {
     tdtt100ExamHistory: [],
     gkExamHistory: [],
     mockExamHistory: [],
+    activityLog: {},
     updatedAt: null,
   };
 }
@@ -251,6 +252,31 @@ function sanitizeHistoryArray(rawArr) {
     .slice(0, MAX_HISTORY_ITEMS);
 }
 
+function sanitizeActivityLog(rawMap) {
+  const out = {};
+  if (!rawMap || typeof rawMap !== "object") return out;
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const entries = Object.entries(rawMap)
+    .filter(([k]) => dateRe.test(k))
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .slice(0, 1200);
+  for (const [k, v] of entries) {
+    const cnt = Math.min(500, Math.max(0, Math.floor(Number(v) || 0)));
+    if (cnt > 0) out[k] = cnt;
+  }
+  return out;
+}
+
+function mergeActivityLogs(aMap, bMap) {
+  const a = sanitizeActivityLog(aMap);
+  const b = sanitizeActivityLog(bMap);
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    out[k] = Math.max(out[k] || 0, v);
+  }
+  return sanitizeActivityLog(out);
+}
+
 function sanitizeProgress(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
   return {
@@ -277,6 +303,7 @@ function sanitizeProgress(raw) {
     tdtt100ExamHistory: sanitizeHistoryArray(src.tdtt100ExamHistory),
     gkExamHistory: sanitizeHistoryArray(src.gkExamHistory),
     mockExamHistory: sanitizeHistoryArray(src.mockExamHistory),
+    activityLog: sanitizeActivityLog(src.activityLog),
     updatedAt: Date.now(),
   };
 }
@@ -367,6 +394,7 @@ function mergeProgress(cloudRaw, guestRaw) {
     tdtt100ExamHistory: mergeHistoryArrays(c.tdtt100ExamHistory, g.tdtt100ExamHistory),
     gkExamHistory: mergeHistoryArrays(c.gkExamHistory, g.gkExamHistory),
     mockExamHistory: mergeHistoryArrays(c.mockExamHistory, g.mockExamHistory),
+    activityLog: mergeActivityLogs(c.activityLog, g.activityLog),
     updatedAt: Date.now(),
   };
 }

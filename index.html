@@ -1,30 +1,20 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="dark" data-noel="on">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Luyện Tập Tư Duy Tính Toán &amp; Python UET</title>
+  <link rel="icon" type="image/png" href="uet_logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,600;0,700;1,500&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet" />
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem("py_uet_theme_v1");
-        if (saved === "dark" || saved === "light") {
-          document.documentElement.setAttribute("data-theme", saved);
-        } else {
-          document.documentElement.setAttribute("data-theme", "light");
-        }
-      } catch (_) {
-        document.documentElement.setAttribute("data-theme", "light");
-      }
-    })();
-  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="auth-locked">
+  <!-- Ambient Nordic Snow Canvas (Auto-hides in Coding IDE & Reduced Motion) -->
+  <canvas id="noelSnowCanvas" class="noel-snow-canvas" aria-hidden="true"></canvas>
+
   <!-- Mandatory Auth Gate (Không có chế độ Khách — bắt buộc đăng nhập tài khoản) -->
   <div id="authGateView" class="auth-gate-shell hidden" role="main" aria-label="Cổng đăng nhập tài khoản Python UET"></div>
 
@@ -36,19 +26,7 @@
         <div class="header-left-cluster">
           <div class="brand" title="Luyện Tập Tư Duy Tính Toán &amp; Python — Đại học Công nghệ (UET)">
             <div class="uet-crest-logo" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <linearGradient id="uetShieldGrad" x1="4" y1="3" x2="36" y2="37" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#0037B0" />
-                    <stop offset="100%" stop-color="#1D4ED8" />
-                  </linearGradient>
-                </defs>
-                <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#uetShieldGrad)" />
-                <rect x="2.75" y="2.75" width="34.5" height="34.5" rx="9.25" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
-                <path d="M12 13.5V21.5C12 25.6421 15.3579 29 19.5 29H20.5C24.6421 29 28 25.6421 28 21.5V13.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
-                <path d="M16.5 17.5L20 14L23.5 17.5" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="20" cy="22" r="2.2" fill="#FDBA74" />
-              </svg>
+              <img src="uet_logo.png" alt="Logo Đại học Công nghệ - UET" />
             </div>
             <div class="brand-text-compact">
               <span class="brand-title">Python UET</span>
@@ -96,22 +74,6 @@
             <!-- Render động bởi app.js (User / Admin) -->
           </div>
 
-          <!-- Theme Toggle Button (Light / Dark Mode — Animate UI Spin Swap) -->
-          <button
-            type="button"
-            id="themeToggleBtn"
-            class="btn-theme-toggle"
-            data-theme-toggle
-            aria-label="Chuyển sang giao diện tối"
-            aria-pressed="false"
-            title="Chuyển giao diện Sáng / Tối"
-          >
-            <span class="theme-icon-slot" aria-hidden="true">
-              <span class="material-symbols-outlined theme-icon-sun">light_mode</span>
-              <span class="material-symbols-outlined theme-icon-moon">dark_mode</span>
-            </span>
-          </button>
-
           <!-- Secondary Actions Menu (Tài khoản, Mở tab mới, Đặt lại tiến độ, Đăng xuất) -->
           <div class="header-more-wrap" id="headerMoreWrap">
             <button
@@ -151,6 +113,22 @@
       <nav class="tab-bar" id="tabBar" aria-label="Danh mục đề thi và bài tập">
         <!-- Render động bởi app.js -->
       </nav>
+
+      <!-- Minimalist Noel Fairy-Light Micro-Strand (Visible only when Noel mode is ON) -->
+      <div class="noel-garland-bar" aria-hidden="true">
+        <span class="noel-bulb b-gold"></span>
+        <span class="noel-bulb b-crimson"></span>
+        <span class="noel-bulb b-pine"></span>
+        <span class="noel-bulb b-gold"></span>
+        <span class="noel-bulb b-crimson"></span>
+        <span class="noel-bulb b-pine"></span>
+        <span class="noel-bulb b-gold"></span>
+        <span class="noel-bulb b-crimson"></span>
+        <span class="noel-bulb b-pine"></span>
+        <span class="noel-bulb b-gold"></span>
+        <span class="noel-bulb b-crimson"></span>
+        <span class="noel-bulb b-pine"></span>
+      </div>
     </header>
 
     <!-- MAIN QUIZ & EXAM CONTAINER -->
@@ -158,6 +136,17 @@
       <!-- VIEW 1: DANH SÁCH BÀI TẬP (120 Bài Python & 100 Câu CT UET) -->
       <section id="listView" class="view-section">
         <div class="progress-banner">
+          <div class="noel-banner-ornament" aria-hidden="true">
+            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M60 12V108M12 60H108M26 26L94 94M94 26L26 94" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M51 24L60 33L69 24M51 96L60 87L69 96M24 51L33 60L24 69M96 51L87 60L96 69" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="60" cy="60" r="9" stroke="currentColor" stroke-width="1.3" />
+            </svg>
+          </div>
+          <div class="noel-season-tag" aria-hidden="true">
+            <span class="noel-season-dot"></span>
+            <span>Mùa thi an lành · Noel UET</span>
+          </div>
           <div class="progress-info">
             <div class="progress-copy">
               <h1 class="progress-heading" id="listBannerHeading">Danh sách 120 bài tập Python (Hardcore &amp; Lỗi hệ thống)</h1>
@@ -233,6 +222,13 @@
       <section id="adminView" class="view-section hidden">
         <div id="adminWorkspace">
           <!-- Render bởi app.js -->
+        </div>
+      </section>
+
+      <!-- VIEW 6: HỒ SƠ CÁ NHÂN & THÀNH TỰU LEETCODE-STYLE -->
+      <section id="profileView" class="view-section hidden">
+        <div id="profileWorkspace">
+          <!-- Render bởi profile_view.js -->
         </div>
       </section>
     </main>
@@ -338,6 +334,7 @@
   <script src="exam1_data.js"></script>
   <script src="exam_bank_data.js"></script>
   <script src="lc75_data.js"></script>
+  <script src="profile_view.js"></script>
   <script src="app.js"></script>
   <script src="monaco_vscode.js"></script>
   <script src="coding_app.js"></script>

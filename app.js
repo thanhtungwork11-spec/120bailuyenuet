@@ -3260,6 +3260,10 @@
           </div>
 
           <div class="auth-gate-copy">
+            <div class="auth-gate-noel-pill" aria-hidden="true">
+              <span class="material-symbols-outlined">ac_unit</span>
+              <span>Giáng Sinh An Lành · Mùa Thi UET</span>
+            </div>
             <h1>Đăng nhập tài khoản để bắt đầu luyện tập</h1>
             <p>
               Hệ thống yêu cầu đăng nhập tài khoản để truy cập kho bài tập, làm đề thi thử và đồng bộ tiến độ tự động trên Cloud.

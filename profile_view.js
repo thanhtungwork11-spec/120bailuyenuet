@@ -41,6 +41,10 @@
   ];
 
   let selectedYearMode = "current";
+  let achCategoryFilter = "all";
+  let achStatusFilter = "all"; // "all" | "unlocked" | "locked"
+  let achSearchQuery = "";
+  let achShowAll = false;
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -527,119 +531,171 @@
     return items.sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 8);
   }
 
-  function renderAchievementsGrid(breakdown, streakStats, activityMap) {
-    let decSubs = 0;
-    for (const [k, v] of Object.entries(activityMap)) {
-      if (k.slice(5, 7) === "12") decSubs += v;
+  function renderAchievementsGrid(progress, breakdown, streakStats, activityMap) {
+    const evalRes =
+      window.UET_ACHIEVEMENTS && typeof window.UET_ACHIEVEMENTS.evaluateAll === "function"
+        ? window.UET_ACHIEVEMENTS.evaluateAll(progress, breakdown, streakStats, activityMap)
+        : { items: [], total: 0, unlockedCount: 0, totalXp: 0, maxXp: 0, rarityCounts: {}, categories: [] };
+
+    const qNorm = achSearchQuery
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    const filtered = evalRes.items
+      .filter((a) => {
+        if (achCategoryFilter !== "all" && a.cat !== achCategoryFilter) return false;
+        if (achStatusFilter === "unlocked" && !a.done) return false;
+        if (achStatusFilter === "locked" && a.done) return false;
+        if (qNorm) {
+          const hay = (a.title + " " + a.desc + " " + a.rarityLabel)
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+          if (!hay.includes(qNorm)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.done !== b.done) return a.done ? -1 : 1;
+        if (b.pct !== a.pct) return b.pct - a.pct;
+        return 0;
+      });
+
+    const autoExpand = achCategoryFilter !== "all" || achStatusFilter !== "all" || Boolean(qNorm);
+    const limit = achShowAll || autoExpand ? filtered.length : 18;
+    const visible = filtered.slice(0, limit);
+    const hasMore = !achShowAll && !autoExpand && filtered.length > limit;
+
+    const catCounts = { all: evalRes.total };
+    for (const it of evalRes.items) {
+      catCounts[it.cat] = (catCounts[it.cat] || 0) + 1;
     }
 
-    const defs = [
-      {
-        icon: "rocket_launch",
-        color: "ach-emerald",
-        title: "Khởi đầu rực rỡ",
-        desc: "Hoàn thành bài tập đầu tiên",
-        cur: Math.min(1, breakdown.grandSolved),
-        goal: 1,
-      },
-      {
-        icon: "local_fire_department",
-        color: "ach-gold",
-        title: "Ngọn lửa bền bỉ",
-        desc: "Đạt chuỗi 7 ngày học liên tiếp",
-        cur: Math.min(7, streakStats.maxStreak),
-        goal: 7,
-      },
-      {
-        icon: "code_blocks",
-        color: "ach-cyan",
-        title: "Thợ săn 120 Python",
-        desc: "Hoàn thành 30 bài Python Hardcore",
-        cur: Math.min(30, breakdown.pyDone),
-        goal: 30,
-      },
-      {
-        icon: "psychology",
-        color: "ach-amber",
-        title: "Tư duy Tính toán",
-        desc: "Hoàn thành 25 câu trong 100 CT UET",
-        cur: Math.min(25, breakdown.ctDone),
-        goal: 25,
-      },
-      {
-        icon: "hub",
-        color: "ach-violet",
-        title: "Kiến trúc sư Thuật toán",
-        desc: "Giải 10 bài phần Thuật toán",
-        cur: Math.min(10, breakdown.algoDone),
-        goal: 10,
-      },
-      {
-        icon: "terminal",
-        color: "ach-emerald",
-        title: "Chiến binh Viết Code",
-        desc: "AC 30 bài thực hành Viết Code",
-        cur: Math.min(30, breakdown.codeDone),
-        goal: 30,
-      },
-      {
-        icon: "workspace_premium",
-        color: "ach-gold",
-        title: "Sĩ tử Điểm A+",
-        desc: "Đạt từ 8.5/10 trở lên trong đề thi",
-        cur: breakdown.bestScore10 >= 8.5 ? 1 : 0,
-        goal: 1,
-        customLabel: breakdown.bestScore10 > 0 ? `${breakdown.bestScore10}/10` : "0/10",
-      },
-      {
-        icon: "ac_unit",
-        color: "ach-crimson",
-        title: "Noel Không Ngủ · UET",
-        desc: "Nộp bài luyện tập trong tháng 12",
-        cur: Math.min(1, decSubs),
-        goal: 1,
-      },
-    ];
-
-    const unlockedCount = defs.filter((a) => a.cur >= a.goal).length;
-
-    const cardsHtml = defs
-      .map((a) => {
-        const done = a.cur >= a.goal;
-        const pct = Math.min(100, Math.round((a.cur / a.goal) * 100));
-        const label = a.customLabel || `${a.cur}/${a.goal}`;
+    const catTabsHtml = (evalRes.categories || [])
+      .map((c) => {
+        const active = c.key === achCategoryFilter;
+        const cnt = catCounts[c.key] || 0;
         return `
-          <div class="ach-item ${done ? "is-unlocked " + a.color : "is-locked"}">
-            <div class="ach-icon-wrap" aria-hidden="true">
-              <span class="material-symbols-outlined">${a.icon}</span>
-            </div>
-            <div class="ach-body">
-              <div class="ach-title-row">
-                <span class="ach-title">${escapeHtml(a.title)}</span>
-                <span class="ach-count">${done ? "Đã đạt" : label}</span>
-              </div>
-              <p class="ach-desc">${escapeHtml(a.desc)}</p>
-              <div class="ach-bar-track">
-                <div class="ach-bar-fill" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          </div>
+          <button type="button" class="ach-cat-pill ${active ? "is-active" : ""}" data-ach-cat="${c.key}">
+            <span class="material-symbols-outlined" aria-hidden="true">${c.icon}</span>
+            <span>${escapeHtml(c.label)}</span>
+            <small>${cnt}</small>
+          </button>
         `;
       })
       .join("");
 
+    const rc = evalRes.rarityCounts || {};
+    const raritySummaryHtml = [
+      { k: "common", label: "Đồng" },
+      { k: "rare", label: "Bạc" },
+      { k: "epic", label: "Vàng" },
+      { k: "legendary", label: "Huyền thoại" },
+    ]
+      .map((r) => {
+        const st = rc[r.k] || { done: 0, total: 0 };
+        return `<span class="ach-rarity-stat rarity-${r.k}"><i></i>${r.label}: <strong>${st.done}/${st.total}</strong></span>`;
+      })
+      .join("");
+
+    const cardsHtml =
+      visible.length === 0
+        ? `<div class="ach-empty-state">Không có huy hiệu nào khớp với bộ lọc hiện tại.</div>`
+        : visible
+            .map((a) => {
+              return `
+                <div class="ach-item rarity-${a.rarity} ${a.done ? "is-unlocked" : "is-locked"}">
+                  <div class="ach-icon-wrap" aria-hidden="true">
+                    <span class="material-symbols-outlined">${a.icon}</span>
+                  </div>
+                  <div class="ach-body">
+                    <div class="ach-title-row">
+                      <span class="ach-title">${escapeHtml(a.title)}</span>
+                      <span class="ach-xp-tag">+${a.xp} XP</span>
+                    </div>
+                    <p class="ach-desc">${escapeHtml(a.desc)}</p>
+                    <div class="ach-meta-foot">
+                      <span class="ach-tier-tag rarity-${a.rarity}">${escapeHtml(a.rarityLabel)}</span>
+                      <span class="ach-count">${a.done ? "✓ Đã mở" : escapeHtml(a.progressLabel)}</span>
+                    </div>
+                    <div class="ach-bar-track">
+                      <div class="ach-bar-fill" style="width: ${a.pct}%"></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
     return `
-      <section class="profile-card profile-ach-card" aria-label="Huy hiệu thành tựu">
-        <div class="profile-section-head">
-          <h2 class="profile-section-title">
-            <span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>
-            <span>Thành tựu &amp; Huy hiệu</span>
-          </h2>
-          <span class="profile-pill-count">${unlockedCount} / ${defs.length} đã mở</span>
+      <section class="profile-card profile-ach-vault" aria-label="Kho thành tựu và huy hiệu">
+        <div class="profile-section-head ach-vault-head">
+          <div>
+            <h2 class="profile-section-title">
+              <span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>
+              <span>Kho Thành Tựu &amp; Huy Hiệu (${evalRes.total} Huy Hiệu)</span>
+            </h2>
+            <div class="ach-rarity-bar">${raritySummaryHtml}</div>
+          </div>
+          <div class="ach-vault-badges">
+            <span class="ach-xp-total-pill">
+              <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              <strong>${evalRes.totalXp.toLocaleString("vi-VN")}</strong> / ${evalRes.maxXp.toLocaleString("vi-VN")} XP
+            </span>
+            <span class="profile-pill-count">${evalRes.unlockedCount} / ${evalRes.total} đã mở</span>
+          </div>
         </div>
-        <div class="ach-grid">
+
+        <div class="ach-vault-controls">
+          <div class="ach-cat-tabs" role="tablist" aria-label="Lọc danh mục thành tựu">
+            ${catTabsHtml}
+          </div>
+          <div class="ach-filter-row">
+            <div class="ach-search-wrap">
+              <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              <input
+                type="search"
+                id="achSearchInput"
+                class="ach-search-input"
+                placeholder="Tìm trong ${evalRes.total} huy hiệu (VD: OOP, 100 ngày, Noel, Điểm 10)..."
+                value="${escapeHtml(achSearchQuery)}"
+              />
+            </div>
+            <div class="ach-status-group" role="tablist" aria-label="Lọc trạng thái mở khóa">
+              <button type="button" class="ach-status-btn ${achStatusFilter === "all" ? "is-active" : ""}" data-ach-status="all">Tất cả (${filtered.length})</button>
+              <button type="button" class="ach-status-btn ${achStatusFilter === "unlocked" ? "is-active" : ""}" data-ach-status="unlocked">Đã mở (${evalRes.unlockedCount})</button>
+              <button type="button" class="ach-status-btn ${achStatusFilter === "locked" ? "is-active" : ""}" data-ach-status="locked">Chưa mở (${evalRes.total - evalRes.unlockedCount})</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ach-grid ach-grid-vault">
           ${cardsHtml}
         </div>
+
+        ${
+          hasMore
+            ? `
+          <div class="ach-expand-row">
+            <button type="button" class="btn-bento-secondary" id="achExpandAllBtn">
+              <span class="material-symbols-outlined" aria-hidden="true">unfold_more</span>
+              <span>Xem toàn bộ ${filtered.length} huy hiệu</span>
+            </button>
+          </div>
+        `
+            : achShowAll && !autoExpand && filtered.length > 18
+            ? `
+          <div class="ach-expand-row">
+            <button type="button" class="btn-bento-secondary" id="achCollapseBtn">
+              <span class="material-symbols-outlined" aria-hidden="true">unfold_less</span>
+              <span>Thu gọn hiển thị</span>
+            </button>
+          </div>
+        `
+            : ""
+        }
       </section>
     `;
   }
@@ -872,11 +928,11 @@
         <!-- ROW 2: LEETCODE-STYLE YEARLY ACTIVITY HEATMAP & MONTHLY HEX BADGES -->
         ${renderHeatmapCard(activityMap)}
 
-        <!-- ROW 3: ACHIEVEMENTS & RECENT TIMELINE -->
-        <div class="profile-bottom-grid">
-          ${renderAchievementsGrid(breakdown, yearStats, activityMap)}
-          ${renderRecentFeedCard(recentItems)}
-        </div>
+        <!-- ROW 3: FULL 108-ACHIEVEMENT TROPHY VAULT -->
+        ${renderAchievementsGrid(ctx.progress, breakdown, yearStats, activityMap)}
+
+        <!-- ROW 4: RECENT ACTIVITY TIMELINE -->
+        ${renderRecentFeedCard(recentItems)}
       </div>
     `;
 
@@ -885,6 +941,50 @@
     if (yearSel) {
       yearSel.addEventListener("change", () => {
         selectedYearMode = yearSel.value || "current";
+        renderProfileWorkspace(containerEl, ctx);
+      });
+    }
+
+    containerEl.querySelectorAll("[data-ach-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        achCategoryFilter = btn.getAttribute("data-ach-cat") || "all";
+        renderProfileWorkspace(containerEl, ctx);
+      });
+    });
+
+    containerEl.querySelectorAll("[data-ach-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        achStatusFilter = btn.getAttribute("data-ach-status") || "all";
+        renderProfileWorkspace(containerEl, ctx);
+      });
+    });
+
+    const achInp = containerEl.querySelector("#achSearchInput");
+    if (achInp) {
+      achInp.addEventListener("input", () => {
+        const pos = achInp.selectionStart;
+        achSearchQuery = achInp.value || "";
+        renderProfileWorkspace(containerEl, ctx);
+        const fresh = containerEl.querySelector("#achSearchInput");
+        if (fresh) {
+          fresh.focus();
+          try { fresh.setSelectionRange(pos, pos); } catch (_) {}
+        }
+      });
+    }
+
+    const expBtn = containerEl.querySelector("#achExpandAllBtn");
+    if (expBtn) {
+      expBtn.addEventListener("click", () => {
+        achShowAll = true;
+        renderProfileWorkspace(containerEl, ctx);
+      });
+    }
+
+    const colBtn = containerEl.querySelector("#achCollapseBtn");
+    if (colBtn) {
+      colBtn.addEventListener("click", () => {
+        achShowAll = false;
         renderProfileWorkspace(containerEl, ctx);
       });
     }

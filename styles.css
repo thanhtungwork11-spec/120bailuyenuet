@@ -9198,3 +9198,276 @@ body.ide-active-mode .ide-home-chip {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+
+/* ==================== 108-ACHIEVEMENT TROPHY VAULT & 4 RARITY TIERS ==================== */
+.ach-vault-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.ach-vault-badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ach-xp-total-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(230, 184, 92, 0.16);
+  border: 1px solid rgba(230, 184, 92, 0.38);
+  color: #FCE2A6;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-xp-total-pill .material-symbols-outlined {
+  font-size: 15px;
+  color: #F5C85B;
+}
+
+.ach-rarity-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.ach-rarity-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-rarity-stat strong {
+  color: var(--text-main);
+}
+
+.ach-rarity-stat i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.ach-rarity-stat.rarity-common i { background: #CD8C5A; }
+.ach-rarity-stat.rarity-rare i { background: #38BDF8; }
+.ach-rarity-stat.rarity-epic i { background: #F5C85B; }
+.ach-rarity-stat.rarity-legendary i { background: #C084FC; }
+
+.ach-vault-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ach-cat-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ach-cat-pill {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(10, 19, 19, 0.6);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-color), border-color 140ms var(--ease-color), color 140ms var(--ease-color);
+}
+
+.ach-cat-pill .material-symbols-outlined {
+  font-size: 15px;
+}
+
+.ach-cat-pill small {
+  opacity: 0.72;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-cat-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+
+.ach-cat-pill.is-active {
+  background: rgba(56, 181, 147, 0.2);
+  border-color: rgba(56, 181, 147, 0.48);
+  color: #88F0CF;
+}
+
+.ach-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ach-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+
+.ach-search-wrap .material-symbols-outlined {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 17px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.ach-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 12px 0 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-low);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+}
+
+.ach-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-low);
+  border: 1px solid var(--border);
+}
+
+.ach-status-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ach-status-btn.is-active {
+  background: #1A7A63;
+  color: #FFFFFF;
+}
+
+.ach-grid-vault {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.ach-xp-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.ach-meta-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.ach-tier-tag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.ach-tier-tag.rarity-common { background: rgba(205, 140, 90, 0.14); color: #E2A97C; }
+.ach-tier-tag.rarity-rare { background: rgba(56, 189, 248, 0.15); color: #7DD3FC; }
+.ach-tier-tag.rarity-epic { background: rgba(245, 200, 91, 0.16); color: #FCE2A6; }
+.ach-tier-tag.rarity-legendary { background: rgba(192, 132, 252, 0.18); color: #E9D5FF; }
+
+/* 4 Rarity Unlocked Glows */
+.ach-item.is-unlocked.rarity-common {
+  background: linear-gradient(145deg, rgba(205, 140, 90, 0.10), var(--surface-low));
+  border-color: rgba(205, 140, 90, 0.36);
+}
+.ach-item.is-unlocked.rarity-common .ach-icon-wrap { background: rgba(205, 140, 90, 0.22); color: #E2A97C; }
+.ach-item.is-unlocked.rarity-common .ach-bar-fill { background: #CD8C5A; }
+
+.ach-item.is-unlocked.rarity-rare {
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.11), var(--surface-low));
+  border-color: rgba(56, 189, 248, 0.40);
+}
+.ach-item.is-unlocked.rarity-rare .ach-icon-wrap { background: rgba(56, 189, 248, 0.22); color: #7DD3FC; }
+.ach-item.is-unlocked.rarity-rare .ach-bar-fill { background: #38BDF8; }
+
+.ach-item.is-unlocked.rarity-epic {
+  background: linear-gradient(145deg, rgba(245, 200, 91, 0.13), var(--surface-low));
+  border-color: rgba(245, 200, 91, 0.46);
+}
+.ach-item.is-unlocked.rarity-epic .ach-icon-wrap { background: rgba(245, 200, 91, 0.22); color: #FCE2A6; }
+.ach-item.is-unlocked.rarity-epic .ach-bar-fill { background: #F5C85B; }
+
+.ach-item.is-unlocked.rarity-legendary {
+  background: linear-gradient(145deg, rgba(192, 132, 252, 0.16), rgba(245, 200, 91, 0.08));
+  border-color: rgba(192, 132, 252, 0.52);
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.14);
+}
+.ach-item.is-unlocked.rarity-legendary .ach-icon-wrap { background: rgba(192, 132, 252, 0.26); color: #E9D5FF; }
+.ach-item.is-unlocked.rarity-legendary .ach-bar-fill { background: linear-gradient(90deg, #A855F7, #F5C85B); }
+
+.ach-empty-state {
+  grid-column: 1 / -1;
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ach-expand-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+@media (max-width: 1100px) {
+  .ach-grid-vault {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ach-grid-vault {
+    grid-template-columns: 1fr;
+  }
+}

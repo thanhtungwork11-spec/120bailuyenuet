@@ -908,14 +908,16 @@
   }
 
   function drawRandom5PythonItems() {
-    const byTrack = { foundation: [], core: [], advanced: [] };
+    const easyPool = [];
+    const medHardPool = [];
     for (const mKey of PYTHON_ROADMAP_ORDER) {
       const cfg = CODING_MODULES[mKey];
       if (!cfg || !Array.isArray(cfg.problems)) continue;
       const tKey = cfg.pyTrack || "foundation";
       const stepStr = String(cfg.pyStep || cfg.lessonNum).padStart(2, "0");
       for (const p of cfg.problems) {
-        byTrack[tKey].push({
+        const diffCls = getDiffClass(p.difficulty);
+        const entry = {
           sourceModKey: mKey,
           sourceBadge: `Bước ${stepStr} · ${cfg.lessonBadge}`,
           trackKey: tKey,
@@ -923,32 +925,55 @@
           code: p.code,
           title: p.title,
           difficulty: p.difficulty,
+          diffRank: diffCls === "easy" ? 0 : diffCls === "hard" ? 2 : 1,
           totalTests: Array.isArray(p.testCases) ? p.testCases.length : 0,
-        });
+        };
+        if (diffCls === "easy") {
+          easyPool.push(entry);
+        } else {
+          medHardPool.push(entry);
+        }
       }
     }
 
-    const picked = [];
     const seen = new Set();
-    const takeFrom = (pool, count) => {
-      for (const entry of shuffleCopy(pool)) {
-        if (picked.length >= 5) break;
+    const takeFrom = (pool, count, outArr) => {
+      const shuffled = shuffleCopy(pool);
+      const usedMods = new Set(outArr.map((x) => x.sourceModKey));
+      let remaining = count;
+      // Pass 1: prefer distinct lessons for better topic diversity
+      for (const entry of shuffled) {
+        if (remaining <= 0) break;
+        const uid = `${entry.sourceModKey}:${entry.origProbId}`;
+        if (seen.has(uid) || usedMods.has(entry.sourceModKey)) continue;
+        seen.add(uid);
+        usedMods.add(entry.sourceModKey);
+        outArr.push(entry);
+        remaining--;
+      }
+      // Pass 2: fill any remaining slots regardless of lesson
+      for (const entry of shuffled) {
+        if (remaining <= 0) break;
         const uid = `${entry.sourceModKey}:${entry.origProbId}`;
         if (seen.has(uid)) continue;
         seen.add(uid);
-        picked.push(entry);
-        count--;
-        if (count <= 0) break;
+        outArr.push(entry);
+        remaining--;
       }
     };
 
-    // Balanced exam draw: 2 Cơ bản + 2 Trung cấp + 1 Nâng cao
-    takeFrom(byTrack.foundation, 2);
-    takeFrom(byTrack.core, 2);
-    takeFrom(byTrack.advanced, 1);
+    // Exam difficulty structure:
+    // Câu 1–2: Dễ (easy)
+    // Câu 3–5: Trung bình / Khá-Khó (medium / hard), sorted ascending so Khá/Khó sits at the end
+    const firstTwo = [];
+    const lastThree = [];
+    takeFrom(easyPool, 2, firstTwo);
+    takeFrom(medHardPool, 3, lastThree);
+    lastThree.sort((a, b) => a.diffRank - b.diffRank);
 
+    const picked = [...firstTwo, ...lastThree];
     if (picked.length < 5) {
-      takeFrom([...byTrack.foundation, ...byTrack.core, ...byTrack.advanced], 5 - picked.length);
+      takeFrom([...medHardPool, ...easyPool], 5 - picked.length, picked);
     }
 
     return picked.map((entry, idx) => ({
@@ -3103,7 +3128,7 @@
                 <span class="py-next-step-pill">60 phút · Thang 100đ</span>
               </div>
               <p class="py-random-exam-desc">
-                Bốc ngẫu nhiên 5 bài cân đối theo lộ trình (2 Cơ bản · 2 Trung cấp · 1 Nâng cao), chấm test tự động Python 3.11 &amp; tính điểm từng test case (20đ/câu).${
+                Bốc ngẫu nhiên 5 bài phân tầng độ khó (Câu 1–2: Dễ · Câu 3–5: Trung bình / Khó), chấm test tự động Python 3.11 &amp; tính điểm từng test case (20đ/câu).${
                   pyRandomExamHistory.length > 0
                     ? ` Đã thi <strong>${pyRandomExamHistory.length}</strong> lần · Cao nhất: <strong>${bestHistScore}/10</strong>.`
                     : ""
@@ -3226,7 +3251,7 @@
                 <span class="py-next-step-pill">60 phút · Thang 100đ</span>
               </div>
               <p class="py-random-exam-desc">
-                Bốc ngẫu nhiên 5 bài cân đối theo lộ trình (2 Cơ bản · 2 Trung cấp · 1 Nâng cao), chấm test tự động Python 3.11 &amp; tính điểm từng test case (20đ/câu).${
+                Bốc ngẫu nhiên 5 bài phân tầng độ khó (Câu 1–2: Dễ · Câu 3–5: Trung bình / Khó), chấm test tự động Python 3.11 &amp; tính điểm từng test case (20đ/câu).${
                   pyRandomExamHistory.length > 0
                     ? ` Đã thi <strong>${pyRandomExamHistory.length}</strong> lần · Cao nhất: <strong>${bestHistScore}/10</strong>.`
                     : ""

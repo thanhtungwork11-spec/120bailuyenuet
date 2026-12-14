@@ -778,12 +778,19 @@
   }
 
   function getInitials(name, email) {
-    const raw = (name || email || "U").trim();
-    const parts = raw.split(/\s+/).filter(Boolean);
+    const cleaned = String(name || email || "U")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\[[^\]]*\]/g, " ")
+      .trim();
+    const raw = cleaned || String(name || email || "U").trim();
+    const parts = raw
+      .split(/\s+/)
+      .map((p) => p.replace(/^[^\p{L}\p{N}]+/u, ""))
+      .filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
-    return raw.slice(0, 2).toUpperCase();
+    return (parts[0] || raw).slice(0, 2).toUpperCase();
   }
 
   function renderProfileWorkspace(containerEl, ctx) {

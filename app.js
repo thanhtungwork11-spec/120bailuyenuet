@@ -4084,12 +4084,19 @@
 
   // ==================== XÁC THỰC, ĐỒNG BỘ CLOUD & ADMIN ====================
   function getInitials(nameOrEmail) {
-    const str = String(nameOrEmail || "?").trim();
-    const parts = str.split(/\s+/).filter(Boolean);
+    const cleaned = String(nameOrEmail || "?")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\[[^\]]*\]/g, " ")
+      .trim();
+    const str = cleaned || String(nameOrEmail || "?").trim();
+    const parts = str
+      .split(/\s+/)
+      .map((p) => p.replace(/^[^\p{L}\p{N}]+/u, ""))
+      .filter(Boolean);
     if (parts.length >= 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
-    return str.slice(0, 2).toUpperCase();
+    return (parts[0] || str).slice(0, 2).toUpperCase();
   }
 
   async function callCloudApi(action, payload = {}, opts = {}) {
@@ -4289,14 +4296,12 @@
 
     const displayName = escapeHtml(u.name || u.email);
     const isProfileOpen = activePortal === "quiz" && activeTab === "profile";
-    const userInitial = escapeHtml(
-      ((u.name || u.email || "U").trim().charAt(0) || "U").toUpperCase()
-    );
+    const userInitial = escapeHtml(getInitials(u.name || u.email));
     accountBarEl.innerHTML = `
       ${syncHtml}
       <button type="button" class="user-chip-btn ${isProfileOpen ? "is-active" : ""}" data-acct-cmd="goto-profile" aria-current="${isProfileOpen ? "page" : "false"}" title="Hồ sơ & Thành tựu: ${escapeHtml(u.email)}">
         <span class="user-chip-avatar" aria-hidden="true">${userInitial}</span>
-        <span class="user-chip-name">${displayName}${isAdmin ? " · Admin" : ""}</span>
+        <span class="user-chip-name">${displayName}${isAdmin && !/admin/i.test(u.name || "") ? " · Admin" : ""}</span>
         <span class="user-chip-tag">Hồ sơ</span>
       </button>
       ${
@@ -5300,9 +5305,7 @@
 
       <div class="toolbar">
         <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
           <input
             type="search"
             id="adminSearchInput"

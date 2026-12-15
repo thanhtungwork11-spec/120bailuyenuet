@@ -329,7 +329,7 @@
       codeTotal,
       totalSubmissions,
       examsCount,
-      nextExercise,
+      codingSummary,
       progress,
     } = ctx;
 
@@ -339,17 +339,30 @@
     const pyPct = Math.round((pyDone / Math.max(1, pyTotal)) * 100);
     const ctPct = Math.round((ctDone / Math.max(1, ctTotal)) * 100);
     const codePct = Math.round((codeDone / Math.max(1, codeTotal)) * 100);
-    const grandDone = pyDone + ctDone + codeDone;
-    const grandTotal = pyTotal + ctTotal + codeTotal;
+
+    const cats = (codingSummary && codingSummary.categories) || {
+      python: { done: 0, total: 266, modules: 10 },
+      algorithm: { done: 0, total: 110, modules: 10 },
+      lc75: { done: 0, total: 75, modules: 10 },
+      exam: { done: 0, total: 55, modules: 11 },
+    };
+    const pyCodePct = Math.round((cats.python.done / Math.max(1, cats.python.total)) * 100);
+    const algoPct = Math.round((cats.algorithm.done / Math.max(1, cats.algorithm.total)) * 100);
+    const lc75Pct = Math.round((cats.lc75.done / Math.max(1, cats.lc75.total)) * 100);
+    const examCodePct = Math.round((cats.exam.done / Math.max(1, cats.exam.total)) * 100);
+
+    const nextStep = codingSummary && codingSummary.nextStep ? codingSummary.nextStep : null;
+    const roadmapSteps = (codingSummary && codingSummary.roadmapSteps) || [];
+    const hasActivePyExam = Boolean(codingSummary && codingSummary.hasActivePyExam);
 
     const act = computeMiniActivity(progress);
 
-    const nextCtaLabel = nextExercise
-      ? `Tiếp tục ${nextExercise.label}`
-      : "Mở kho 120 Bài Python";
-    const nextCtaSub = nextExercise
-      ? nextExercise.title
-      : "Bạn đã hoàn thành hết — ôn tập thêm đề thi thử nhé!";
+    const nextCtaLabel = nextStep
+      ? `Luyện Code · Bước ${nextStep.stepNum}`
+      : "Mở Phòng Viết Code";
+    const nextCtaSub = nextStep
+      ? `Bước ${nextStep.stepNum} (${nextStep.lessonBadge}): ${nextStep.lessonTitle} · ${nextStep.done}/${nextStep.total} bài AC`
+      : "266 bài Lập trình Python · 110 bài Thuật toán · LeetCode 75";
 
     const miniCellsHtml = act.last14
       .map(
@@ -358,9 +371,49 @@
       )
       .join("");
 
+    const roadmapPillsHtml = roadmapSteps.length
+      ? `
+        <div class="bento-roadmap-box">
+          <div class="bento-roadmap-head">
+            <span class="bento-roadmap-title">
+              <span class="material-symbols-outlined" aria-hidden="true">route</span>
+              <span>Nhảy nhanh Lộ trình Python 10 Bước</span>
+            </span>
+            <button type="button" class="bento-roadmap-all-link" data-nav-coding="python">
+              <span>Xem toàn bộ lộ trình</span>
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+          <div class="bento-roadmap-grid">
+            ${roadmapSteps
+              .map((s) => {
+                const stateCls = s.isComplete
+                  ? "is-done"
+                  : s.isNext
+                  ? "is-next"
+                  : "";
+                return `
+                  <button
+                    type="button"
+                    class="bento-step-chip ${stateCls}"
+                    data-nav-coding-lesson="${escapeHtml(s.modKey)}"
+                    title="Bước ${escapeHtml(s.stepNum)}: ${escapeHtml(s.lessonTitle)} (${s.done}/${s.total} bài)"
+                  >
+                    <span class="bento-step-num">${s.isComplete ? "✓" : `B${escapeHtml(s.stepNum)}`}</span>
+                    <span class="bento-step-name">${escapeHtml(s.lessonTitle.replace(/^Bài\s+\d+\s*[—–-]\s*/i, ""))}</span>
+                    <span class="bento-step-stat">${s.done}/${s.total}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      `
+      : "";
+
     containerEl.innerHTML = `
       <div class="bento-home-shell">
-        <!-- ROW 1: HERO CONTINUE + MINI STREAK WIDGET -->
+        <!-- ROW 1: CODE-FIRST HERO SPOTLIGHT + MINI STREAK WIDGET -->
         <div class="bento-row-top">
           <section class="bento-card bento-hero-card">
             <div class="bento-hero-ornament" aria-hidden="true">
@@ -372,27 +425,27 @@
 
             <div class="noel-season-tag" aria-hidden="true">
               <span class="noel-season-dot"></span>
-              <span>Giáng Sinh An Lành · Mùa Thi UET</span>
+              <span>Code &amp; Algo Lab · Giáng Sinh UET</span>
             </div>
 
-            <h1 class="bento-hero-title">Chào ${firstName}, sẵn sàng chinh phục mục tiêu hôm nay?</h1>
+            <h1 class="bento-hero-title">Chào ${firstName}, mở VS Code IDE &amp; luyện code ngay!</h1>
             <p class="bento-hero-sub">
-              Đã hoàn thành <strong>${grandDone}/${grandTotal}</strong> bài tập · <strong>${totalSubmissions}</strong> lượt nộp hợp lệ · <strong>${examsCount}</strong> đề thi đã làm.
+              Đã AC <strong>${codeDone}/${codeTotal}</strong> bài Viết Code (<strong>${codePct}%</strong>) · <strong>${totalSubmissions}</strong> lượt nộp hợp lệ · <strong>${examsCount}</strong> đề thi đã hoàn thành.
             </p>
 
             <div class="bento-continue-box">
               <div class="bento-continue-info">
-                <span class="bento-continue-eyebrow">Gợi ý học tiếp</span>
+                <span class="bento-continue-eyebrow">⚡ Lộ trình Viết Code gợi ý tiếp theo</span>
                 <div class="bento-continue-title">${escapeHtml(nextCtaSub)}</div>
               </div>
               <div class="bento-hero-actions">
-                <button type="button" class="btn-bento-primary" data-bento-continue>
-                  <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                <button type="button" class="btn-bento-primary btn-bento-cta-lg" data-bento-continue>
+                  <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
                   <span>${escapeHtml(nextCtaLabel)}</span>
                 </button>
-                <button type="button" class="btn-bento-secondary" data-nav-coding="python">
-                  <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
-                  <span>Phòng Viết Code</span>
+                <button type="button" class="btn-bento-exam-cta" data-start-py-code-exam>
+                  <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                  <span>${hasActivePyExam ? "Tiếp tục Thi Code 60p" : "Thi Code 5 Câu · 60p"}</span>
                 </button>
               </div>
             </div>
@@ -400,7 +453,7 @@
 
           <section class="bento-card bento-streak-card">
             <div class="bento-card-head">
-              <span class="bento-eyebrow">Nhịp độ học tập</span>
+              <span class="bento-eyebrow">Nhịp độ code mỗi ngày</span>
               <span class="bento-streak-badge">
                 <span class="material-symbols-outlined" aria-hidden="true">local_fire_department</span>
                 ${act.currentStreak} ngày
@@ -418,132 +471,188 @@
             <div class="bento-mini-caption">14 ngày gần nhất · Tự động đồng bộ Cloud</div>
 
             <button type="button" class="btn-bento-link" data-acct-cmd="goto-profile">
-              <span>Mở Hồ sơ &amp; Heatmap 1 năm</span>
+              <span>Hồ sơ, 108 Huy hiệu &amp; Heatmap</span>
               <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
             </button>
           </section>
         </div>
 
-        <!-- ROW 2: 3 TRACK PROGRESS BENTO CARDS -->
-        <div class="bento-row-tracks">
-          <button type="button" class="bento-card bento-track-card track-py" data-nav-tab="list">
-            <div class="bento-track-top">
-              <span class="bento-track-icon"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span></span>
-              <span class="bento-track-pct">${pyPct}%</span>
+        <!-- ROW 2 (PRIMARY FOCUS): TRUNG TÂM LUYỆN VIẾT CODE & GIẢI THUẬT -->
+        <section class="bento-coding-showcase" aria-label="Trung tâm Luyện Viết Code và Giải Thuật">
+          <div class="bento-section-banner">
+            <div class="bento-section-banner-left">
+              <span class="bento-section-kicker kicker-primary">TRỌNG TÂM</span>
+              <h2 class="bento-section-heading">Trung Tâm Luyện Viết Code &amp; Giải Thuật</h2>
             </div>
-            <div class="bento-track-title">120 Bài Python</div>
-            <div class="bento-track-desc">Trace code, Hardcore &amp; Lỗi hệ thống</div>
-            <div class="bento-track-foot">
-              <div class="bento-bar-track"><div class="bento-bar-fill" style="width:${pyPct}%"></div></div>
-              <span class="bento-track-count"><strong>${pyDone}</strong> / ${pyTotal} bài</span>
-            </div>
-          </button>
+            <span class="bento-section-meta">VS Code IDE · Chấm test Python 3.11 tự động · ${codeDone}/${codeTotal} AC</span>
+          </div>
 
-          <button type="button" class="bento-card bento-track-card track-ct" data-nav-tab="ct-list">
-            <div class="bento-track-top">
-              <span class="bento-track-icon"><span class="material-symbols-outlined" aria-hidden="true">psychology</span></span>
-              <span class="bento-track-pct">${ctPct}%</span>
-            </div>
-            <div class="bento-track-title">100 Câu CT UET</div>
-            <div class="bento-track-desc">Tư duy Tính toán &amp; Ôn tập trắc nghiệm</div>
-            <div class="bento-track-foot">
-              <div class="bento-bar-track"><div class="bento-bar-fill" style="width:${ctPct}%"></div></div>
-              <span class="bento-track-count"><strong>${ctDone}</strong> / ${ctTotal} câu</span>
-            </div>
-          </button>
+          <div class="bento-coding-primary-grid">
+            <button type="button" class="bento-card bento-code-feature-card feat-python" data-nav-coding="python">
+              <div class="bento-feat-top">
+                <span class="bento-feat-icon"><span class="material-symbols-outlined" aria-hidden="true">terminal</span></span>
+                <span class="bento-feat-pill">Roadmap 10 Bước</span>
+                <span class="bento-feat-pct">${pyCodePct}%</span>
+              </div>
+              <div class="bento-feat-body">
+                <h3 class="bento-feat-title">Lập Trình Python</h3>
+                <p class="bento-feat-desc">Từ Vòng lặp, Hàm, Chuỗi, List/Dict, Ma trận đến Sắp xếp &amp; Lập trình Hướng đối tượng (OOP).</p>
+              </div>
+              <div class="bento-feat-foot">
+                <div class="bento-bar-track"><div class="bento-bar-fill" style="width:${pyCodePct}%"></div></div>
+                <div class="bento-feat-meta-row">
+                  <span class="bento-track-count"><strong>${cats.python.done}</strong> / ${cats.python.total} bài</span>
+                  <span class="bento-feat-cta">Vào luyện code <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
+                </div>
+              </div>
+            </button>
 
-          <button type="button" class="bento-card bento-track-card track-code" data-nav-coding="python">
-            <div class="bento-track-top">
-              <span class="bento-track-icon"><span class="material-symbols-outlined" aria-hidden="true">terminal</span></span>
-              <span class="bento-track-pct">${codePct}%</span>
-            </div>
-            <div class="bento-track-title">Viết Code &amp; Thuật Toán</div>
-            <div class="bento-track-desc">VS Code IDE chấm test tự động Python</div>
-            <div class="bento-track-foot">
-              <div class="bento-bar-track"><div class="bento-bar-fill" style="width:${codePct}%"></div></div>
-              <span class="bento-track-count"><strong>${codeDone}</strong> / ${codeTotal} bài</span>
-            </div>
-          </button>
-        </div>
+            <button type="button" class="bento-card bento-code-feature-card feat-algo" data-nav-coding="algorithm">
+              <div class="bento-feat-top">
+                <span class="bento-feat-icon"><span class="material-symbols-outlined" aria-hidden="true">hub</span></span>
+                <span class="bento-feat-pill">10 Chuyên đề CTDL&amp;GT</span>
+                <span class="bento-feat-pct">${algoPct}%</span>
+              </div>
+              <div class="bento-feat-body">
+                <h3 class="bento-feat-title">Thuật Toán &amp; CTDL</h3>
+                <p class="bento-feat-desc">Binary Search, Đồ thị (BFS/DFS, Dijkstra), Quy hoạch động, Segment Tree, Trie, KMP &amp; Luồng mạng.</p>
+              </div>
+              <div class="bento-feat-foot">
+                <div class="bento-bar-track"><div class="bento-bar-fill" style="width:${algoPct}%"></div></div>
+                <div class="bento-feat-meta-row">
+                  <span class="bento-track-count"><strong>${cats.algorithm.done}</strong> / ${cats.algorithm.total} bài</span>
+                  <span class="bento-feat-cta">Mở chuyên đề <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
+                </div>
+              </div>
+            </button>
 
-        <!-- ROW 3: EXAM ROOM SHORTCUTS + CODING ROADMAP SHORTCUTS -->
-        <div class="bento-row-shortcuts">
-          <section class="bento-card bento-shortcut-card">
-            <div class="bento-card-head">
-              <h2 class="bento-sec-title">
-                <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
-                <span>Phòng Thi Thử &amp; Đề Ôn UET</span>
-              </h2>
-              <span class="bento-eyebrow">6 bộ đề</span>
-            </div>
-            <div class="bento-pill-grid">
-              <button type="button" class="bento-shortcut-pill" data-nav-tab="gk-midterm">
-                <span class="material-symbols-outlined" aria-hidden="true">description</span>
-                <span>Đề GK UET (100đ)</span>
-              </button>
-              <button type="button" class="bento-shortcut-pill" data-nav-tab="mock-synth">
-                <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
-                <span>Đề Thi Thử 100đ</span>
-              </button>
-              <button type="button" class="bento-shortcut-pill" data-nav-tab="ck-exam">
-                <span class="material-symbols-outlined" aria-hidden="true">school</span>
-                <span>Đề CK File 1 (20 câu)</span>
-              </button>
-              <button type="button" class="bento-shortcut-pill" data-nav-tab="ck3-exam">
-                <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
-                <span>Đề Ôn 50 Câu TDTT</span>
-              </button>
-              <button type="button" class="bento-shortcut-pill" data-nav-tab="tdtt100-exam">
-                <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
-                <span>100 Câu TDTT</span>
-              </button>
-              <button type="button" class="bento-shortcut-pill" data-nav-tab="exam">
-                <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
-                <span>Thi Ngẫu Nhiên 20</span>
-              </button>
-            </div>
-          </section>
+            <button type="button" class="bento-card bento-code-feature-card feat-lc75" data-nav-coding="lc75">
+              <div class="bento-feat-top">
+                <span class="bento-feat-icon"><span class="material-symbols-outlined" aria-hidden="true">bolt</span></span>
+                <span class="bento-feat-pill">Blind 75 Interview</span>
+                <span class="bento-feat-pct">${lc75Pct}%</span>
+              </div>
+              <div class="bento-feat-body">
+                <h3 class="bento-feat-title">LeetCode 75</h3>
+                <p class="bento-feat-desc">75 bài phỏng vấn kinh điển chọn lọc theo 10 nhóm pattern: Two Pointers, Sliding Window, DP, Tree, Heap.</p>
+              </div>
+              <div class="bento-feat-foot">
+                <div class="bento-bar-track"><div class="bento-bar-fill" style="width:${lc75Pct}%"></div></div>
+                <div class="bento-feat-meta-row">
+                  <span class="bento-track-count"><strong>${cats.lc75.done}</strong> / ${cats.lc75.total} bài</span>
+                  <span class="bento-feat-cta">Luyện Blind 75 <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
+                </div>
+              </div>
+            </button>
 
-          <section class="bento-card bento-shortcut-card">
-            <div class="bento-card-head">
-              <h2 class="bento-sec-title">
-                <span class="material-symbols-outlined" aria-hidden="true">hub</span>
-                <span>Lộ Trình Viết Code &amp; Giải Thuật</span>
-              </h2>
-              <span class="bento-eyebrow">VS Code IDE</span>
+            <button type="button" class="bento-card bento-code-feature-card feat-exam" data-nav-coding="exam">
+              <div class="bento-feat-top">
+                <span class="bento-feat-icon"><span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span></span>
+                <span class="bento-feat-pill">COM1050 &amp; Kho đề</span>
+                <span class="bento-feat-pct">${examCodePct}%</span>
+              </div>
+              <div class="bento-feat-body">
+                <h3 class="bento-feat-title">Đề Kiểm Tra Lập Trình</h3>
+                <p class="bento-feat-desc">Đề kiểm tra thực hành trên hệ thống UET Coding System kèm 10 bộ đề luyện tập tổng hợp chấm test.</p>
+              </div>
+              <div class="bento-feat-foot">
+                <div class="bento-bar-track"><div class="bento-bar-fill" style="width:${examCodePct}%"></div></div>
+                <div class="bento-feat-meta-row">
+                  <span class="bento-track-count"><strong>${cats.exam.done}</strong> / ${cats.exam.total} bài</span>
+                  <span class="bento-feat-cta">Mở đề code <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          ${roadmapPillsHtml}
+        </section>
+
+        <!-- ROW 3 (SECONDARY / PUSHED DOWN): ÔN TẬP LÝ THUYẾT & TRẮC NGHIỆM BỔ TRỢ -->
+        <section class="bento-theory-archive" aria-label="Ôn tập Lý thuyết và Trắc nghiệm bổ trợ">
+          <div class="bento-section-banner is-secondary">
+            <div class="bento-section-banner-left">
+              <span class="bento-section-kicker kicker-secondary">BỔ TRỢ LÝ THUYẾT</span>
+              <h2 class="bento-section-heading is-secondary">Ngân Hàng Trắc Nghiệm &amp; Đề Ôn Lý Thuyết</h2>
             </div>
-            <div class="bento-code-grid">
-              <button type="button" class="bento-code-tile" data-nav-coding="python">
-                <span class="material-symbols-outlined" aria-hidden="true">code</span>
-                <div>
-                  <strong>Lập trình Python</strong>
-                  <span>10 bài học từ cơ bản → OOP</span>
-                </div>
-              </button>
-              <button type="button" class="bento-code-tile" data-nav-coding="algorithm">
-                <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
-                <div>
-                  <strong>Roadmap Thuật Toán</strong>
-                  <span>Binary Search, DP, Graph, Tree</span>
-                </div>
-              </button>
-              <button type="button" class="bento-code-tile" data-nav-coding="exam">
-                <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
-                <div>
-                  <strong>Đề Lập Trình</strong>
-                  <span>Thực hành đề thi chấm test</span>
-                </div>
-              </button>
-              <button type="button" class="bento-code-tile" data-nav-coding="lc75">
-                <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
-                <div>
-                  <strong>LeetCode 75</strong>
-                  <span>75 bài phỏng vấn kinh điển</span>
-                </div>
-              </button>
+            <span class="bento-section-meta">Ôn nhanh kiến thức nền &amp; phản xạ trắc nghiệm (${pyDone + ctDone}/${pyTotal + ctTotal} câu)</span>
+          </div>
+
+          <div class="bento-row-shortcuts bento-theory-grid">
+            <div class="bento-card bento-theory-banks-card">
+              <div class="bento-card-head">
+                <h3 class="bento-sec-title is-compact">
+                  <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
+                  <span>Câu Hỏi Lý Thuyết &amp; Trace Code</span>
+                </h3>
+                <span class="bento-eyebrow">220 câu</span>
+              </div>
+              <div class="bento-theory-rows">
+                <button type="button" class="bento-theory-row-btn" data-nav-tab="list">
+                  <span class="bento-theory-row-icon py"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span></span>
+                  <span class="bento-theory-row-main">
+                    <strong>120 Câu Python &amp; Trace Code</strong>
+                    <span>Đọc hiểu luồng chạy, biến đổi kiểu &amp; lỗi thường gặp</span>
+                  </span>
+                  <span class="bento-theory-row-stat">
+                    <strong>${pyDone}/${pyTotal}</strong>
+                    <small>${pyPct}%</small>
+                  </span>
+                  <span class="material-symbols-outlined bento-theory-arrow" aria-hidden="true">chevron_right</span>
+                </button>
+
+                <button type="button" class="bento-theory-row-btn" data-nav-tab="ct-list">
+                  <span class="bento-theory-row-icon ct"><span class="material-symbols-outlined" aria-hidden="true">psychology</span></span>
+                  <span class="bento-theory-row-main">
+                    <strong>100 Câu Tư Duy Tính Toán UET</strong>
+                    <span>Ngân hàng trắc nghiệm lý thuyết Tư duy Tính toán</span>
+                  </span>
+                  <span class="bento-theory-row-stat">
+                    <strong>${ctDone}/${ctTotal}</strong>
+                    <small>${ctPct}%</small>
+                  </span>
+                  <span class="material-symbols-outlined bento-theory-arrow" aria-hidden="true">chevron_right</span>
+                </button>
+              </div>
             </div>
-          </section>
-        </div>
+
+            <div class="bento-card bento-shortcut-card bento-theory-exams-card">
+              <div class="bento-card-head">
+                <h3 class="bento-sec-title is-compact">
+                  <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+                  <span>Đề Trắc Nghiệm Ôn Thi UET</span>
+                </h3>
+                <span class="bento-eyebrow">6 bộ đề</span>
+              </div>
+              <div class="bento-pill-grid">
+                <button type="button" class="bento-shortcut-pill" data-nav-tab="gk-midterm">
+                  <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                  <span>Đề GK UET (100đ)</span>
+                </button>
+                <button type="button" class="bento-shortcut-pill" data-nav-tab="mock-synth">
+                  <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+                  <span>Đề Thi Thử 100đ</span>
+                </button>
+                <button type="button" class="bento-shortcut-pill" data-nav-tab="ck-exam">
+                  <span class="material-symbols-outlined" aria-hidden="true">school</span>
+                  <span>Đề CK File 1 (20 câu)</span>
+                </button>
+                <button type="button" class="bento-shortcut-pill" data-nav-tab="ck3-exam">
+                  <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+                  <span>Đề Ôn 50 Câu TDTT</span>
+                </button>
+                <button type="button" class="bento-shortcut-pill" data-nav-tab="tdtt100-exam">
+                  <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
+                  <span>100 Câu TDTT</span>
+                </button>
+                <button type="button" class="bento-shortcut-pill" data-nav-tab="exam">
+                  <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
+                  <span>Thi Ngẫu Nhiên 20</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     `;
 
@@ -562,24 +671,46 @@
 
   function buildCommandItems() {
     const items = [
-      { kind: "nav", icon: "space_dashboard", title: "Tổng quan (Bento Home)", sub: "Màn hình chính & tiến độ nhanh", run: () => navigateTab("home") },
-      { kind: "nav", icon: "emoji_events", title: "Hồ sơ & Thành tựu (Heatmap LeetCode)", sub: "Biểu đồ nhiệt 1 năm & huy hiệu tháng", run: () => navigateTab("profile") },
-      { kind: "nav", icon: "menu_book", title: "120 Bài Tập Python", sub: "Trắc nghiệm Hardcore & Trace Code", run: () => navigateTab("list") },
-      { kind: "nav", icon: "psychology", title: "100 Câu Tư Duy Tính Toán UET", sub: "Ngân hàng câu hỏi lý thuyết & ứng dụng", run: () => navigateTab("ct-list") },
-      { kind: "exam", icon: "description", title: "Đề Thi Giữa Kỳ UET (100đ)", sub: "Phòng thi thử 60 phút", run: () => navigateTab("gk-midterm") },
-      { kind: "exam", icon: "fact_check", title: "Đề Thi Thử Tổng Hợp (100đ)", sub: "Trắc nghiệm + Tự luận", run: () => navigateTab("mock-synth") },
-      { kind: "exam", icon: "school", title: "Đề Kiểm Tra CK File 1 (20 câu)", sub: "Đề thi cuối kỳ trắc nghiệm", run: () => navigateTab("ck-exam") },
-      { kind: "exam", icon: "auto_stories", title: "Đề Ôn Tập 50 Câu TDTT", sub: "Ôn thi cuối kỳ 50 câu", run: () => navigateTab("ck3-exam") },
-      { kind: "exam", icon: "quiz", title: "Bộ 100 Câu TDTT Nâng Cao", sub: "100 câu trắc nghiệm tổng hợp", run: () => navigateTab("tdtt100-exam") },
-      { kind: "exam", icon: "shuffle", title: "Thi Ngẫu Nhiên 20 Câu", sub: "Đề trộn ngẫu nhiên luyện phản xạ", run: () => navigateTab("exam") },
-      { kind: "code", icon: "terminal", title: "Viết Code · Lập trình Python", sub: "10 bài thực hành VS Code IDE", run: () => navigateCoding("python") },
-      { kind: "code", icon: "hub", title: "Viết Code · Roadmap Thuật Toán", sub: "Binary Search, DP, Graph, Tree, Greedy", run: () => navigateCoding("algorithm") },
-      { kind: "code", icon: "assignment_turned_in", title: "Viết Code · Đề Lập Trình", sub: "Đề kiểm tra thực hành chấm test", run: () => navigateCoding("exam") },
-      { kind: "code", icon: "bolt", title: "Viết Code · LeetCode 75", sub: "75 bài lập trình phỏng vấn", run: () => navigateCoding("lc75") },
-      { kind: "exam", icon: "timer", title: "Thi thử Code Python ngẫu nhiên (5 câu · 60 phút)", sub: "Random 5 bài Python chấm test tự động thang 100 điểm", run: () => openRandomPyCodeExam() },
+      { kind: "code", icon: "terminal", title: "Viết Code · Lập trình Python (Roadmap 10 Bước)", sub: "266 bài thực hành VS Code IDE từ Cơ bản đến OOP", run: () => navigateCoding("python") },
+      { kind: "exam", icon: "timer", title: "Thi thử Code Python ngẫu nhiên (5 câu · 60 phút)", sub: "2 Dễ + 3 Trung bình/Khó · Chấm test tự động thang 100đ", run: () => openRandomPyCodeExam() },
+      { kind: "code", icon: "hub", title: "Viết Code · Thuật Toán & CTDL (TheAlgorithms)", sub: "110 bài: Binary Search, DP, Graph, Segment Tree, KMP", run: () => navigateCoding("algorithm") },
+      { kind: "code", icon: "bolt", title: "Viết Code · LeetCode 75 (Blind 75)", sub: "75 bài lập trình phỏng vấn kinh điển", run: () => navigateCoding("lc75") },
+      { kind: "code", icon: "assignment_turned_in", title: "Viết Code · Đề Kiểm Tra Lập Trình UET", sub: "55 bài đề thi thực hành COM1050 & Kho đề chấm test", run: () => navigateCoding("exam") },
+      { kind: "nav", icon: "space_dashboard", title: "Tổng quan (Trang chủ Luyện Code)", sub: "Trung tâm Luyện Code & tiến độ học tập", run: () => navigateTab("home") },
+      { kind: "nav", icon: "emoji_events", title: "Hồ sơ & Thành tựu (108 Huy hiệu & Heatmap)", sub: "Biểu đồ nhiệt 1 năm & kho huy hiệu", run: () => navigateTab("profile") },
+      { kind: "nav", icon: "menu_book", title: "Ôn Lý Thuyết · 120 Câu Python & Trace Code", sub: "Trắc nghiệm đọc hiểu code & lỗi hệ thống", run: () => navigateTab("list") },
+      { kind: "nav", icon: "psychology", title: "Ôn Lý Thuyết · 100 Câu Tư Duy Tính Toán UET", sub: "Ngân hàng câu hỏi lý thuyết bổ trợ", run: () => navigateTab("ct-list") },
+      { kind: "exam", icon: "description", title: "Đề Trắc Nghiệm · Đề GK UET (100đ)", sub: "Phòng thi thử lý thuyết 60 phút", run: () => navigateTab("gk-midterm") },
+      { kind: "exam", icon: "fact_check", title: "Đề Trắc Nghiệm · Đề Thi Thử Tổng Hợp (100đ)", sub: "Trắc nghiệm + Tự luận bổ trợ", run: () => navigateTab("mock-synth") },
+      { kind: "exam", icon: "school", title: "Đề Trắc Nghiệm · Đề CK File 1 (20 câu)", sub: "Đề ôn cuối kỳ trắc nghiệm", run: () => navigateTab("ck-exam") },
+      { kind: "exam", icon: "auto_stories", title: "Đề Trắc Nghiệm · Đề Ôn 50 Câu TDTT", sub: "Ôn thi cuối kỳ 50 câu", run: () => navigateTab("ck3-exam") },
+      { kind: "exam", icon: "quiz", title: "Đề Trắc Nghiệm · 100 Câu TDTT Nâng Cao", sub: "100 câu trắc nghiệm tổng hợp", run: () => navigateTab("tdtt100-exam") },
+      { kind: "exam", icon: "shuffle", title: "Đề Trắc Nghiệm · Thi Ngẫu Nhiên 20 Câu", sub: "Đề trộn ngẫu nhiên luyện phản xạ", run: () => navigateTab("exam") },
     ];
 
     const b = window.UET_APP_BRIDGE;
+    // Index all 506 Coding Problems FIRST so searching in Ctrl+K prioritizes Coding!
+    if (
+      window.UET_CODING_UI &&
+      typeof window.UET_CODING_UI.getCodingSearchCatalog === "function" &&
+      b &&
+      typeof b.openCodingProblem === "function"
+    ) {
+      for (const cp of window.UET_CODING_UI.getCodingSearchCatalog() || []) {
+        const cleanTitle =
+          cp.code && String(cp.title || "").includes(cp.code)
+            ? cp.title
+            : `[${cp.code}] ${cp.title}`;
+        items.push({
+          kind: "code",
+          icon: "terminal",
+          title: cleanTitle,
+          sub: `${cp.catLabel} · ${cp.lessonBadge}${cp.topic ? ` · ${cp.topic}` : ""}`,
+          run: () => b.openCodingProblem(cp.modKey, cp.probId),
+        });
+      }
+    }
+
     if (b && typeof b.getSearchCatalog === "function") {
       const cat = b.getSearchCatalog();
       for (const ex of cat.py || []) {
@@ -587,7 +718,7 @@
           kind: "py",
           icon: "code_blocks",
           title: `Bài ${String(ex.id).padStart(3, "0")}: ${ex.title}`,
-          sub: `120 Python · ${ex.section || "Python"}`,
+          sub: `Lý thuyết 120 Python · ${ex.section || "Python"}`,
           run: () => b.openExercise("py", ex.id),
         });
       }
@@ -596,7 +727,7 @@
           kind: "ct",
           icon: "help_outline",
           title: `Câu ${String(ex.id).padStart(3, "0")}: ${ex.title}`,
-          sub: `100 CT UET · ${ex.section || "TDTT"}`,
+          sub: `Lý thuyết 100 CT UET · ${ex.section || "TDTT"}`,
           run: () => b.openExercise("ct", ex.id),
         });
       }
@@ -734,6 +865,20 @@
     const navTabBtn = e.target.closest("[data-nav-tab]");
     if (navTabBtn) {
       navigateTab(navTabBtn.getAttribute("data-nav-tab"));
+      return;
+    }
+
+    const navCodeLessonBtn = e.target.closest("[data-nav-coding-lesson]");
+    if (navCodeLessonBtn) {
+      setMobileSidebarOpen(false);
+      const modKey = navCodeLessonBtn.getAttribute("data-nav-coding-lesson");
+      if (
+        modKey &&
+        window.UET_APP_BRIDGE &&
+        typeof window.UET_APP_BRIDGE.navigateToCodingLesson === "function"
+      ) {
+        window.UET_APP_BRIDGE.navigateToCodingLesson(modKey);
+      }
       return;
     }
 

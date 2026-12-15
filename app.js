@@ -3191,15 +3191,15 @@
             </div>
             <div>
               <div class="auth-gate-brand-title">Python UET</div>
-              <div class="auth-gate-brand-sub">Luyện tập Tư duy Tính toán &amp; Lập trình</div>
+              <div class="auth-gate-brand-sub">Luyện Viết Code Python, Thuật Toán &amp; Ôn Thi UET</div>
             </div>
           </div>
           <div class="auth-spotlight-chips" aria-hidden="true">
-            <span>120 Python</span>
+            <span>506+ Bài Viết Code</span>
             <span>·</span>
-            <span>100 CT UET</span>
+            <span>VS Code IDE</span>
             <span>·</span>
-            <span>506 Viết Code</span>
+            <span>LeetCode 75</span>
             <span>·</span>
             <span>Cloud Sync</span>
           </div>
@@ -3321,7 +3321,9 @@
     renderAccountBar();
 
     if (portalQuizBtnEl) {
-      const isQuiz = activePortal === "quiz" && activeTab !== "profile";
+      const isQuiz =
+        activePortal === "quiz" &&
+        (activeTab === "list" || (typeof activeTab === "string" && activeTab.startsWith("py:")));
       portalQuizBtnEl.classList.toggle("active", isQuiz);
       portalQuizBtnEl.setAttribute("aria-selected", isQuiz ? "true" : "false");
     }
@@ -3463,6 +3465,13 @@
       }
     }
 
+    const codingSummary =
+      window.UET_CODING_UI && typeof window.UET_CODING_UI.getDashboardSummary === "function"
+        ? window.UET_CODING_UI.getDashboardSummary()
+        : null;
+    const totalExamsWithCode =
+      examsCount + ((codingSummary && codingSummary.pyExamCount) || 0);
+
     window.UET_MENU_SHELL.renderBentoHome(homeWorkspaceEl, {
       user: authState.user,
       pyDone: pyStats.completed,
@@ -3472,17 +3481,15 @@
       codeDone,
       codeTotal: codingTotal,
       totalSubmissions: Number(statSubmissionsEl && statSubmissionsEl.textContent) || 0,
-      examsCount,
+      examsCount: totalExamsWithCode,
       nextExercise,
+      codingSummary,
       progress: payload,
       onContinue: () => {
-        if (nextExercise) {
-          openExerciseTab(`${nextExercise.bank}:${nextExercise.id}`, true);
-        } else {
-          activePortal = "quiz";
-          activeTab = "list";
-          syncUrl(false);
-          renderAll();
+        if (codingSummary && codingSummary.nextStep && window.UET_APP_BRIDGE) {
+          window.UET_APP_BRIDGE.navigateToCodingLesson(codingSummary.nextStep.modKey);
+        } else if (window.UET_APP_BRIDGE) {
+          window.UET_APP_BRIDGE.navigateToCodingCategory("python");
         }
       },
     });
@@ -6222,6 +6229,32 @@
       }
       syncUrl(false);
       renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    navigateToCodingLesson: (modKey) => {
+      if (!isLoggedIn()) return;
+      activePortal = "coding";
+      renderAll();
+      if (
+        window.UET_CODING_UI &&
+        typeof window.UET_CODING_UI.openLesson === "function"
+      ) {
+        window.UET_CODING_UI.openLesson(modKey, true);
+      }
+      syncUrl(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    openCodingProblem: (modKey, probId) => {
+      if (!isLoggedIn()) return;
+      activePortal = "coding";
+      renderAll();
+      if (
+        window.UET_CODING_UI &&
+        typeof window.UET_CODING_UI.openProblem === "function"
+      ) {
+        window.UET_CODING_UI.openProblem(Number(probId) || probId, true, modKey);
+      }
+      syncUrl(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
     openExercise: (bank, id) => {

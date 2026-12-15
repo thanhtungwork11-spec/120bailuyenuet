@@ -3794,7 +3794,12 @@
   }
 
   function openProblem(probId, pushUrl = true, modKey = activeModule) {
-    if (modKey && CODING_MODULES[modKey]) activeModule = modKey;
+    if (modKey && CODING_MODULES[modKey]) {
+      activeModule = modKey;
+      const cat = CODING_MODULES[modKey].category;
+      if (cat && CODING_CATEGORIES[cat]) activeCategory = cat;
+      if (CODING_MODULES[modKey].examSubTab) activeExamSubTab = CODING_MODULES[modKey].examSubTab;
+    }
     if (!activeModule) activeModule = "coding";
     const cfg = getModConfig();
     if (!cfg.probMap.has(probId)) return;
@@ -4451,11 +4456,117 @@
 
   restorePyRandomExamSession();
 
+  function getDashboardSummary() {
+    const cats = {
+      python: { done: 0, total: 0, modules: 0 },
+      algorithm: { done: 0, total: 0, modules: 0 },
+      lc75: { done: 0, total: 0, modules: 0 },
+      exam: { done: 0, total: 0, modules: 0 },
+    };
+
+    for (const [mKey, cfg] of Object.entries(CODING_MODULES)) {
+      if (!cfg || mKey === "py-random-exam" || !cats[cfg.category]) continue;
+      const bucket = cats[cfg.category];
+      const probs = Array.isArray(cfg.problems) ? cfg.problems : [];
+      bucket.modules++;
+      bucket.total += probs.length;
+      for (const p of probs) {
+        if (getProbProgress(p.id, mKey).completed) bucket.done++;
+      }
+    }
+
+    const roadmapSteps = [];
+    let nextStep = null;
+    for (const mKey of PYTHON_ROADMAP_ORDER) {
+      const cfg = CODING_MODULES[mKey];
+      if (!cfg) continue;
+      const probs = Array.isArray(cfg.problems) ? cfg.problems : [];
+      let done = 0;
+      let firstUnfinishedProb = null;
+      for (const p of probs) {
+        if (getProbProgress(p.id, mKey).completed) {
+          done++;
+        } else if (!firstUnfinishedProb) {
+          firstUnfinishedProb = p;
+        }
+      }
+      const total = probs.length;
+      const stepNum = String(cfg.pyStep || cfg.lessonNum).padStart(2, "0");
+      const isComplete = total > 0 && done === total;
+      const isNext = !nextStep && !isComplete;
+      const stepObj = {
+        modKey: mKey,
+        stepNum,
+        lessonBadge: cfg.lessonBadge,
+        lessonTitle: cfg.lessonTitle,
+        trackKey: cfg.pyTrack || "foundation",
+        icon: cfg.pyIcon || "code",
+        done,
+        total,
+        isComplete,
+        isNext,
+        nextProbId: firstUnfinishedProb ? firstUnfinishedProb.id : probs[0] ? probs[0].id : null,
+        nextProbCode: firstUnfinishedProb ? firstUnfinishedProb.code : probs[0] ? probs[0].code : "",
+        nextProbTitle: firstUnfinishedProb ? firstUnfinishedProb.title : probs[0] ? probs[0].title : "",
+      };
+      if (isNext) nextStep = stepObj;
+      roadmapSteps.push(stepObj);
+    }
+
+    if (!nextStep && roadmapSteps.length > 0) {
+      nextStep = roadmapSteps[0];
+    }
+
+    const pyExamBest10 = pyRandomExamHistory.reduce(
+      (mx, h) => Math.max(mx, Number(h.score10) || 0),
+      0
+    );
+
+    return {
+      categories: cats,
+      roadmapSteps,
+      nextStep,
+      pyExamCount: pyRandomExamHistory.length,
+      pyExamBest10,
+      hasActivePyExam: Boolean(pyRandomExam && pyRandomExam.active && getPyExamRemainingSec() > 0),
+    };
+  }
+
+  function getCodingSearchCatalog() {
+    const out = [];
+    for (const [mKey, cfg] of Object.entries(CODING_MODULES)) {
+      if (!cfg || mKey === "py-random-exam" || !Array.isArray(cfg.problems)) continue;
+      const catLabel =
+        cfg.category === "algorithm"
+          ? "Thuật toán"
+          : cfg.category === "lc75"
+          ? "LeetCode 75"
+          : cfg.category === "exam"
+          ? "Đề Lập Trình"
+          : "Code Python";
+      for (const p of cfg.problems) {
+        out.push({
+          modKey: mKey,
+          probId: p.id,
+          code: p.code,
+          title: p.title,
+          topic: p.topic || "",
+          difficulty: p.difficulty || "",
+          catLabel,
+          lessonBadge: cfg.lessonBadge || "",
+        });
+      }
+    }
+    return out;
+  }
+
   window.UET_CODING_UI = {
     render: renderCodingPortal,
     openLessonsHub,
     openRandomPythonExam,
     startNewRandomPythonExam,
+    getDashboardSummary,
+    getCodingSearchCatalog,
     openCategory: (cat) => {
       activeCategory = CODING_CATEGORIES[cat] ? cat : "python";
       activeModule = null;

@@ -49,7 +49,7 @@
           </span>
           <span class="brand-text-compact sidebar-label">
             <span class="brand-title">Python UET</span>
-            <span class="brand-subtitle">Noel Study Atelier</span>
+            <span class="brand-subtitle">Code &amp; Algo Lab</span>
           </span>
         </button>
         <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" aria-label="Thu gọn menu trái" title="Thu gọn / Mở rộng thanh bên">
@@ -59,79 +59,86 @@
 
       <nav class="sidebar-nav" aria-label="Danh mục học tập">
         <div class="sidebar-group">
-          <button type="button" class="sidebar-item is-active" data-nav-tab="home" title="Tổng quan học tập">
+          <button type="button" class="sidebar-item is-active" data-nav-tab="home" title="Tổng quan Luyện Code & Học tập">
             <span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>
             <span class="sidebar-label">Tổng quan</span>
             <span class="sidebar-pill sidebar-pill-gold sidebar-label">Home</span>
           </button>
         </div>
 
-        <div class="sidebar-group">
-          <div class="sidebar-group-label sidebar-label">Ôn luyện Trắc nghiệm</div>
-          <button type="button" class="sidebar-item" id="portalQuizBtn" data-nav-tab="list" title="120 Bài Tập Python">
+        <div class="sidebar-group sidebar-group-primary">
+          <div class="sidebar-group-label sidebar-group-label-primary sidebar-label">
+            <span>Luyện Viết Code</span>
+            <span class="sidebar-focus-tag">Trọng tâm</span>
+          </div>
+          <button type="button" class="sidebar-item sidebar-item-code" id="portalCodingBtn" data-portal="coding" data-nav-coding="python" title="Luyện Tập Viết Code Python (Roadmap 10 Bước)">
+            <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
+            <span class="sidebar-label">Lập trình Python</span>
+            <span class="sidebar-badge sidebar-label"><span class="portal-badge" id="portalCodingBadge">0/506</span></span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-item-code" data-nav-coding="algorithm" title="Roadmap Thuật Toán & CTDL (110 bài)">
+            <span class="material-symbols-outlined" aria-hidden="true">hub</span>
+            <span class="sidebar-label">Thuật toán &amp; CTDL</span>
+            <span class="sidebar-pill sidebar-pill-emerald sidebar-label">110 bài</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-item-code" data-nav-coding="lc75" title="LeetCode 75 Study Plan (Blind 75)">
+            <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+            <span class="sidebar-label">LeetCode 75</span>
+            <span class="sidebar-pill sidebar-pill-emerald sidebar-label">75 bài</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-item-code" data-nav-coding="exam" title="Đề Kiểm Tra Thực Hành Lập Trình UET">
+            <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
+            <span class="sidebar-label">Đề Lập Trình</span>
+            <span class="sidebar-badge sidebar-label">55 bài</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-item-exam" data-start-py-code-exam title="Thi thử ngẫu nhiên 5 câu lập trình Python trong 60 phút">
+            <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+            <span class="sidebar-label">Thi Code 5 Câu</span>
+            <span class="sidebar-pill sidebar-pill-gold sidebar-label">60p</span>
+          </button>
+        </div>
+
+        <div class="sidebar-divider" aria-hidden="true"></div>
+
+        <div class="sidebar-group sidebar-group-secondary">
+          <div class="sidebar-group-label sidebar-label">Ôn Lý Thuyết &amp; Trace Code</div>
+          <button type="button" class="sidebar-item sidebar-item-theory" id="portalQuizBtn" data-nav-tab="list" title="120 Bài Tập Lý Thuyết & Trace Code Python">
             <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
-            <span class="sidebar-label">120 Bài Python</span>
+            <span class="sidebar-label">120 Câu Python</span>
             <span class="sidebar-badge sidebar-label" id="statCompleted">0/120</span>
           </button>
-          <button type="button" class="sidebar-item" data-nav-tab="ct-list" title="100 Câu Tư Duy Tính Toán UET">
+          <button type="button" class="sidebar-item sidebar-item-theory" data-nav-tab="ct-list" title="100 Câu Tư Duy Tính Toán UET">
             <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
             <span class="sidebar-label">100 Câu CT UET</span>
             <span class="sidebar-badge sidebar-label" id="statCtCompleted">0/100</span>
           </button>
         </div>
 
-        <div class="sidebar-group">
-          <div class="sidebar-group-label sidebar-label">Phòng Thi Thử</div>
-          <button type="button" class="sidebar-item" data-nav-tab="gk-midterm" title="Đề Thi Giữa Kỳ">
+        <div class="sidebar-group sidebar-group-secondary">
+          <div class="sidebar-group-label sidebar-label">Đề Trắc Nghiệm Bổ Trợ</div>
+          <button type="button" class="sidebar-item sidebar-item-theory" data-nav-tab="gk-midterm" title="Đề Thi Giữa Kỳ">
             <span class="material-symbols-outlined" aria-hidden="true">description</span>
             <span class="sidebar-label">Đề GK UET</span>
           </button>
-          <button type="button" class="sidebar-item" data-nav-tab="mock-synth" title="Đề Thi Thử Tổng Hợp 100đ">
+          <button type="button" class="sidebar-item sidebar-item-theory" data-nav-tab="mock-synth" title="Đề Thi Thử Tổng Hợp 100đ">
             <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
             <span class="sidebar-label">Đề Thi Thử 100đ</span>
           </button>
-          <button type="button" class="sidebar-item" data-nav-tab="ck-exam" title="Đề Kiểm Tra CK File 1">
+          <button type="button" class="sidebar-item sidebar-item-theory" data-nav-tab="ck-exam" title="Đề Kiểm Tra CK File 1">
             <span class="material-symbols-outlined" aria-hidden="true">school</span>
             <span class="sidebar-label">Đề CK UET (20 câu)</span>
           </button>
-          <button type="button" class="sidebar-item" data-nav-tab="ck3-exam" title="Đề Ôn Tập 50 Câu TDTT">
+          <button type="button" class="sidebar-item sidebar-item-theory" data-nav-tab="ck3-exam" title="Đề Ôn Tập 50 Câu TDTT">
             <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span>
             <span class="sidebar-label">Đề Ôn 50 Câu TDTT</span>
           </button>
-          <button type="button" class="sidebar-item" data-nav-tab="tdtt100-exam" title="Bộ 100 Câu TDTT Nâng Cao">
+          <button type="button" class="sidebar-item sidebar-item-theory" data-nav-tab="tdtt100-exam" title="Bộ 100 Câu TDTT Nâng Cao">
             <span class="material-symbols-outlined" aria-hidden="true">quiz</span>
             <span class="sidebar-label">100 Câu TDTT</span>
           </button>
-          <button type="button" class="sidebar-item" data-nav-tab="exam" title="Thi Ngẫu Nhiên 20 Câu">
+          <button type="button" class="sidebar-item sidebar-item-theory" data-nav-tab="exam" title="Thi Ngẫu Nhiên 20 Câu">
             <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
             <span class="sidebar-label">Thi Ngẫu Nhiên 20</span>
-          </button>
-        </div>
-
-        <div class="sidebar-group">
-          <div class="sidebar-group-label sidebar-label">Viết Code &amp; Thuật Toán</div>
-          <button type="button" class="sidebar-item" id="portalCodingBtn" data-portal="coding" data-nav-coding="python" title="Luyện Tập Viết Code Python">
-            <span class="material-symbols-outlined" aria-hidden="true">terminal</span>
-            <span class="sidebar-label">Lập trình Python</span>
-            <span class="sidebar-badge sidebar-label"><span class="portal-badge" id="portalCodingBadge">0/506</span></span>
-          </button>
-          <button type="button" class="sidebar-item" data-nav-coding="algorithm" title="Roadmap Thuật Toán">
-            <span class="material-symbols-outlined" aria-hidden="true">hub</span>
-            <span class="sidebar-label">Thuật toán</span>
-            <span class="sidebar-pill sidebar-pill-emerald sidebar-label">10 bài</span>
-          </button>
-          <button type="button" class="sidebar-item" data-nav-coding="exam" title="Đề Kiểm Tra Lập Trình">
-            <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
-            <span class="sidebar-label">Đề Lập Trình</span>
-          </button>
-          <button type="button" class="sidebar-item" data-nav-coding="lc75" title="LeetCode 75 Study Plan">
-            <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
-            <span class="sidebar-label">LeetCode 75</span>
-          </button>
-          <button type="button" class="sidebar-item sidebar-item-exam" data-start-py-code-exam title="Thi thử ngẫu nhiên 5 câu lập trình Python trong 60 phút">
-            <span class="material-symbols-outlined" aria-hidden="true">timer</span>
-            <span class="sidebar-label">Thi Code 5 Câu</span>
-            <span class="sidebar-pill sidebar-pill-gold sidebar-label">60p</span>
           </button>
         </div>
 
